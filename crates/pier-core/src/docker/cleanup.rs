@@ -11,6 +11,12 @@ use crate::state::SharedState;
 #[derive(Clone, Debug)]
 pub struct CleanupOptions {
     pub prune_images: bool,
+    /// `docker builder prune --all --reserved-space 10GB`: trims unused
+    /// build cache down to 10 GB, least recently used first (current
+    /// Docker CLIs no longer accept the old `--keep-storage`). Without
+    /// `--all` Docker removes only dangling records, which on a host of
+    /// compose-from-git stacks is close to nothing, so the cache grew
+    /// unbounded until the disk filled.
     pub prune_build_cache: bool,
     pub prune_containers: bool,
     /// Remove tagged images nothing references any more — see
@@ -57,7 +63,21 @@ pub async fn run_once(state: &SharedState, opts: &CleanupOptions) -> anyhow::Res
         summary.push(prune_pass(state, "images", &["image", "prune", "-f"]).await);
     }
     if opts.prune_build_cache {
-        summary.push(prune_pass(state, "build_cache", &["builder", "prune", "-f"]).await);
+        summary.push(
+            prune_pass(
+                state,
+                "build_cache",
+                &[
+                    "builder",
+                    "prune",
+                    "--all",
+                    "-f",
+                    "--reserved-space",
+                    "10GB",
+                ],
+            )
+            .await,
+        );
     }
     if opts.prune_containers {
         summary.push(prune_pass(state, "containers", &["container", "prune", "-f"]).await);
@@ -78,8 +98,10 @@ pub async fn run_once(state: &SharedState, opts: &CleanupOptions) -> anyhow::Res
                     "buildkit",
                     "buildctl",
                     "prune",
+                    // buildctl takes MB (decimal), unlike `docker buildx
+                    // prune`; 10000 = 10 GB.
                     "--keep-storage",
-                    "10737418240",
+                    "10000",
                     "--keep-duration",
                     "168h",
                 ],

@@ -385,7 +385,10 @@ pub async fn cleanup(
         }
 
         let args: &[&str] = match *target {
-            "build_cache" => &["builder", "prune", "-f"],
+            // `--all`: the row shows `Reclaimable`, which is all unused
+            // cache. Plain `-f` removes dangling records only and left the
+            // row unchanged after Clean.
+            "build_cache" => &["builder", "prune", "--all", "-f"],
             "images" => &["image", "prune", "-f"],
             "containers" => &["container", "prune", "-f"],
             // Operator pressed Clean on the Railpack row -> wipe the BuildKit
@@ -529,7 +532,10 @@ pub async fn cleanup_settings_get(
     };
 
     Ok(Json(serde_json::json!({
-        "enabled": get("cleanup.enabled") == "true",
+        // Unset means enabled, as in migration 49 and the update handler.
+        // `== "true"` showed the toggle off while the schedule ran, and the
+        // next save of any checkbox then disabled it for real.
+        "enabled": get("cleanup.enabled") != "false",
         "interval_hours": get("cleanup.interval_hours").parse::<u32>().unwrap_or(24),
         "prune_build_cache": get("cleanup.prune_build_cache") != "false",
         "prune_images": get("cleanup.prune_images") != "false",

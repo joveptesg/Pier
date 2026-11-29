@@ -352,7 +352,9 @@ async fn main() -> Result<()> {
                     "buildctl",
                     "prune",
                     "--keep-storage",
-                    "10737418240", // 10 GB in bytes
+                    // buildctl takes MB (decimal), unlike `docker buildx
+                    // prune`; the old byte count meant ~10 PB, a no-op.
+                    "10000", // 10 GB
                     "--keep-duration",
                     "168h", // 7 days
                 ])
