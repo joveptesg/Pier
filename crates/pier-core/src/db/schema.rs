@@ -1487,7 +1487,7 @@ const MIGRATIONS: &[&str] = &[
     //                         Its own column rather than MAX(deployments.commit_sha)
     //                         because manual/redeploy write synthetic non-git SHAs
     //                         (`manual-xxxx`, `api-xxxx`); we only ever store real
-    //                         40-hex SHAs here so the base is always fetchable.
+    //                         40/64-hex SHAs here so the base is always fetchable.
     //
     // All three NULLable → metadata-only ALTER, no backfill; existing rows read
     // NULL and behave exactly as before.

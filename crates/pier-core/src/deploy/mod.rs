@@ -629,7 +629,7 @@ pub async fn run_pipeline_with_id(
     }
 
     // Record the SHA we just deployed so the webhook can diff against it when a
-    // future push payload can't supply changed files. Only real 40-hex git SHAs
+    // future push payload can't supply changed files. Only real 40/64-hex git SHAs
     // — manual/api/redeploy use synthetic ids (`manual-…`, `api-…`, `dep-…`).
     if is_real_git_sha(&commit.sha) {
         if let Ok(db) = state.db.lock() {
@@ -720,11 +720,12 @@ fn find_compose_candidates(dir: &Path) -> Vec<String> {
     out
 }
 
-/// True for a full 40-char hex git SHA (not a synthetic `manual-…`/`api-…`/
-/// `dep-…` id). Used to decide whether a deployed commit is a real, fetchable
-/// git object worth recording as `services.last_deployed_sha`.
+/// True for a full hex git SHA — 40 chars (SHA-1 repo) or 64 chars (SHA-256
+/// repo) — not a synthetic `manual-…`/`api-…`/`dep-…` id. Used to decide
+/// whether a deployed commit is a real, fetchable git object worth recording
+/// as `services.last_deployed_sha`.
 pub(crate) fn is_real_git_sha(sha: &str) -> bool {
-    sha.len() == 40 && sha.bytes().all(|b| b.is_ascii_hexdigit())
+    matches!(sha.len(), 40 | 64) && sha.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
 /// Resolve the authenticated clone URL + configured branch for a service by id.
@@ -3371,7 +3372,8 @@ mod tests {
         apply_pier_networks, backfill_orphan_port_rows, env_json_to_env_content,
         find_compose_candidates, inject_env_file_into_services, inject_init_into_services,
         inject_mesh_extra_hosts_into_services, inject_pier_labels, inject_ports_into_yaml,
-        normalize_mesh_hostname, tcp_ports_from_exposed, upsert_port_rows, ComposeService, PortRow,
+        is_real_git_sha, normalize_mesh_hostname, tcp_ports_from_exposed, upsert_port_rows,
+        ComposeService, PortRow,
     };
     use crate::crypto::encrypt_env_json;
 
@@ -3395,6 +3397,17 @@ mod tests {
     fn pier_networks_replace_external_with_the_chosen_pair() {
         let yaml = "services:
   languagetool:
+    /// SHA-1 (40 hex) and SHA-256 (64 hex) commits are both real; synthetic
+    /// deploy ids and other lengths are not.
+    #[test]
+    fn real_git_sha_accepts_sha1_and_sha256() {
+        assert!(is_real_git_sha(&"a1".repeat(20)));
+        assert!(is_real_git_sha(&"a1".repeat(32)));
+        assert!(!is_real_git_sha(&"a".repeat(41)));
+        assert!(!is_real_git_sha("manual-1234"));
+        assert!(!is_real_git_sha(""));
+    }
+
     image: erikvl87/languagetool:latest
     networks:
       - pier-voxly
