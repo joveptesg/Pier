@@ -1018,6 +1018,18 @@ pub async fn pgvector(
     let clustered = cluster_mode
         .as_deref()
         .is_some_and(|m| !m.is_empty() && m != "standalone");
+    let on_remote = {
+        let db = state
+            .db
+            .lock()
+            .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+        crate::api::resources::service_on_remote_server(&db, &id)
+    };
+    if on_remote {
+        return Err(AppError::BadRequest(crate::i18n::te(
+            "errors.databases.pgvector_remote",
+        )));
+    }
     let item = state
         .catalog
         .iter()

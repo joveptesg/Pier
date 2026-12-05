@@ -2443,6 +2443,7 @@ errors:
     port_exposed_by_other_service: Port %{port} is already publicly exposed by another service (%{service})
     invalid_port_protocol: "Port protocol must be tcp, udp or both"
     port_protocol_fixed: "The protocol of port %{port} is set by the catalog template and cannot be changed"
+    port_protocol_remote: "The port protocol can be changed only for services on this server, not on a remote one"
     network_not_found: Network %{name} not found
     name_invalid_chars: Name must contain only lowercase letters, numbers, hyphens
     no_compose_content_for_service: No compose content found for this service
@@ -2497,6 +2498,7 @@ errors:
     privileges_unsupported_engine: User privileges can only be managed for PostgreSQL
     privileges_superuser: "%{name} is a superuser; its privileges are not managed here"
     pgvector_unsupported: pgvector can be switched only for a standalone PostgreSQL service
+    pgvector_remote: "pgvector can be switched only for a PostgreSQL service on this server, not on a remote one"
     pgvector_alpine: "This PostgreSQL runs on an alpine image; pgvector images are Debian-based and switching would need every text index rebuilt. Create a new PostgreSQL with the 18-pgvector version and restore a backup into it."
     pgvector_in_use: "pgvector is still installed in: %{dbs}. Run DROP EXTENSION vector there first."
     pgvector_not_enabled: Switch the service to pgvector first

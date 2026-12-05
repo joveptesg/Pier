@@ -2409,6 +2409,7 @@ errors:
     port_exposed_by_other_service: 端口 %{port} 已被另一个服务（%{service}）公开暴露
     invalid_port_protocol: "端口协议必须是 tcp、udp 或 both"
     port_protocol_fixed: "端口 %{port} 的协议由目录模板设定，不能更改"
+    port_protocol_remote: "只能更改本服务器上服务的端口协议，远程服务器上的不行"
     network_not_found: 未找到网络 %{name}
     name_invalid_chars: 名称只能包含小写字母、数字和连字符
     no_compose_content_for_service: 未找到此服务的 compose 内容
@@ -2460,6 +2461,7 @@ errors:
     owner_not_found: 找不到数据库 %{name} 的所有者
     container_not_found: "未找到容器 '%{name}'。请确保服务正在运行。"
     pgvector_unsupported: 只能为独立的 PostgreSQL 服务切换 pgvector
+    pgvector_remote: "只能为本服务器上的 PostgreSQL 服务切换 pgvector，远程服务器上的不行"
     pgvector_alpine: "此 PostgreSQL 使用 alpine 镜像；pgvector 镜像基于 Debian，切换需要重建所有文本索引。请新建版本为 18-pgvector 的 PostgreSQL 并从备份恢复。"
     pgvector_in_use: "以下数据库仍安装了 pgvector：%{dbs}。请先在其中执行 DROP EXTENSION vector。"
     pgvector_not_enabled: 请先将服务切换到 pgvector

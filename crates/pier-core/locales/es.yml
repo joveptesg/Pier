@@ -2408,6 +2408,7 @@ errors:
     port_exposed_by_other_service: El puerto %{port} ya está expuesto públicamente por otro servicio (%{service})
     invalid_port_protocol: "El protocolo del puerto debe ser tcp, udp o both"
     port_protocol_fixed: "El protocolo del puerto %{port} lo define la plantilla del catálogo y no se puede cambiar"
+    port_protocol_remote: "El protocolo del puerto solo se puede cambiar en servicios de este servidor, no en uno remoto"
     network_not_found: No se encontró la red %{name}
     name_invalid_chars: El nombre solo debe contener letras minúsculas, números y guiones
     no_compose_content_for_service: No se encontró contenido de compose para este servicio
@@ -2459,6 +2460,7 @@ errors:
     owner_not_found: No se pudo encontrar el propietario de la base de datos %{name}
     container_not_found: "El contenedor '%{name}' no se encontró. Asegúrate de que el servicio esté en ejecución."
     pgvector_unsupported: pgvector solo se puede activar en un servicio PostgreSQL independiente
+    pgvector_remote: "pgvector solo se puede activar en un servicio PostgreSQL de este servidor, no en uno remoto"
     pgvector_alpine: "Este PostgreSQL usa una imagen alpine; las imágenes de pgvector son Debian y el cambio obligaría a reconstruir todos los índices de texto. Cree un PostgreSQL nuevo con la versión 18-pgvector y restaure una copia de seguridad."
     pgvector_in_use: "pgvector sigue instalado en: %{dbs}. Ejecute DROP EXTENSION vector allí primero."
     pgvector_not_enabled: Primero cambie el servicio a pgvector

@@ -2845,6 +2845,9 @@ pub async fn get(
     let template_item = resource["catalog_id"]
         .as_str()
         .and_then(|cid| state.catalog.iter().find(|i| i.meta.id == cid));
+    // The protocol switch and pgvector act on the core's own Docker, so a
+    // service on a remote server gets neither.
+    let on_remote = service_on_remote_server(&db, &id);
     let ports_json: Vec<serde_json::Value> = port_allocs
         .iter()
         .map(|pa| {
@@ -2854,7 +2857,8 @@ pub async fn get(
                 "host": pa.host_port,
                 "container": pa.container_port,
                 "protocol": pa.protocol,
-                "protocol_fixed": template_item.is_some_and(|i| i.ports.contains_key(&pa.port_name)),
+                "protocol_fixed": on_remote
+                    || template_item.is_some_and(|i| i.ports.contains_key(&pa.port_name)),
                 "is_public": pa.is_public,
                 "public_port": pa.public_port,
                 "compose_service": pa.compose_service,
@@ -2919,7 +2923,7 @@ pub async fn get(
                 .unwrap_or_default();
         let version = env.get("version").map(String::as_str).unwrap_or_default();
         match template_item {
-            _ if clustered => None,
+            _ if clustered || on_remote => None,
             _ if version.ends_with("-pgvector") => Some("on"),
             Some(item) if crate::api::databases::pgvector_target(item, version).is_some() => {
                 Some("available")
@@ -5428,6 +5432,18 @@ pub async fn set_port_protocol(
             &[("port", &container_port.to_string())],
         )));
     }
+    let on_remote = {
+        let db = state
+            .db
+            .lock()
+            .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+        service_on_remote_server(&db, &id)
+    };
+    if on_remote {
+        return Err(AppError::BadRequest(crate::i18n::te(
+            "errors.resources.port_protocol_remote",
+        )));
+    }
     if prev_protocol == protocol {
         return Ok(Json(serde_json::json!({"ok": true, "protocol": protocol})));
     }
@@ -5474,6 +5490,19 @@ pub async fn set_port_protocol(
             )))
         }
     }
+}
+
+/// True when the service is placed on a remote (agent) server. The port
+/// protocol switch and the pgvector switch work on the core's own Docker
+/// (recreate, exec, env redeploy), so they would miss — or worse, redeploy
+/// locally — a service that lives on an agent.
+pub(crate) fn service_on_remote_server(db: &rusqlite::Connection, service_id: &str) -> bool {
+    db.query_row(
+        "SELECT srv.is_local FROM services s JOIN servers srv ON srv.id = s.server_id          WHERE s.id = ?1",
+        [service_id],
+        |r| r.get::<_, bool>(0),
+    )
+    .is_ok_and(|local| !local)
 }
 
 /// Re-inject ports into the stored compose YAML so the source of truth on
@@ -6154,5 +6183,23 @@ mod tests {
         // secondary rows are unaffected by it at service-level scope.
         let pp = compute_public_port(true, "api", 3052, Some(8080), 9000);
         assert_eq!(pp, 8080);
+    }
+
+    #[test]
+    fn service_on_remote_server_only_for_agent_servers() {
+        let db = rusqlite::Connection::open_in_memory().unwrap();
+        db.execute_batch(
+            "CREATE TABLE servers (id TEXT PRIMARY KEY, is_local INTEGER NOT NULL DEFAULT 0);
+             CREATE TABLE services (id TEXT PRIMARY KEY, server_id TEXT);
+             INSERT INTO servers VALUES ('local', 1), ('agent-1', 0);
+             INSERT INTO services VALUES ('on-core', 'local'), ('on-agent', 'agent-1'),
+                                         ('no-server', NULL), ('gone', 'deleted');",
+        )
+        .unwrap();
+        assert!(!super::service_on_remote_server(&db, "on-core"));
+        assert!(super::service_on_remote_server(&db, "on-agent"));
+        assert!(!super::service_on_remote_server(&db, "no-server"));
+        assert!(!super::service_on_remote_server(&db, "gone"));
+        assert!(!super::service_on_remote_server(&db, "missing"));
     }
 }
