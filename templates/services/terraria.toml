@@ -31,8 +31,8 @@ WORLDNAME = { default = "Pier World", description = "World name" }
 MAXPLAYERS = { default = "8", description = "Max players" }
 
 [versions]
-available = ["latest", "tshock-latest"]
-default = "latest"
+available = ["vanilla-1.4.5.8", "tshock-6.2.1"]
+default = "vanilla-1.4.5.8"
 
 [ui.fields.name]
 type = "text"

@@ -658,6 +658,19 @@ resources_detail:
   replica: Réplica
   ports: Puertos
   public: Público
+  port_protocol: Protocolo del puerto
+  toast_protocol_changed: Protocolo del puerto actualizado
+  pgvector_title: pgvector (búsqueda vectorial)
+  pgvector_on: Activado — este PostgreSQL usa la imagen pgvector. Cree la extensión en una base con el botón "vector".
+  pgvector_available: No activado. El cambio conserva los datos y reinicia el contenedor con la misma versión de PostgreSQL más pgvector.
+  pgvector_alpine_hint: "No disponible para este servicio: usa una imagen alpine. Cree un PostgreSQL nuevo con la versión 18-pgvector y restaure una copia de seguridad."
+  pgvector_enable_btn: Activar pgvector
+  pgvector_disable_btn: Desactivar pgvector
+  pgvector_enable_confirm: ¿Cambiar este PostgreSQL a la imagen pgvector? El contenedor se reinicia; los datos se conservan.
+  pgvector_disable_confirm: ¿Volver a la imagen normal de PostgreSQL? Solo es posible si ninguna base usa la extensión vector.
+  pgvector_db_btn_title: CREATE EXTENSION vector en esta base
+  toast_pgvector_switching: Cambiando la imagen, el servicio se está redesplegando…
+  toast_pgvector_extension: Extensión vector creada
   local: Local
   domains_plural: dominios
   domain_singular: dominio
@@ -2393,6 +2406,8 @@ errors:
     no_ports_for_resource: No hay puertos para el recurso %{id}
     port_exposed_by_own_port: El puerto %{port} ya está expuesto públicamente por otro puerto de este servicio
     port_exposed_by_other_service: El puerto %{port} ya está expuesto públicamente por otro servicio (%{service})
+    invalid_port_protocol: "El protocolo del puerto debe ser tcp, udp o both"
+    port_protocol_fixed: "El protocolo del puerto %{port} lo define la plantilla del catálogo y no se puede cambiar"
     network_not_found: No se encontró la red %{name}
     name_invalid_chars: El nombre solo debe contener letras minúsculas, números y guiones
     no_compose_content_for_service: No se encontró contenido de compose para este servicio
@@ -2443,6 +2458,10 @@ errors:
     password_required: La contraseña es obligatoria
     owner_not_found: No se pudo encontrar el propietario de la base de datos %{name}
     container_not_found: "El contenedor '%{name}' no se encontró. Asegúrate de que el servicio esté en ejecución."
+    pgvector_unsupported: pgvector solo se puede activar en un servicio PostgreSQL independiente
+    pgvector_alpine: "Este PostgreSQL usa una imagen alpine; las imágenes de pgvector son Debian y el cambio obligaría a reconstruir todos los índices de texto. Cree un PostgreSQL nuevo con la versión 18-pgvector y restaure una copia de seguridad."
+    pgvector_in_use: "pgvector sigue instalado en: %{dbs}. Ejecute DROP EXTENSION vector allí primero."
+    pgvector_not_enabled: Primero cambie el servicio a pgvector
   domains:
     domain_required: El dominio es obligatorio
     domain_not_found: No se encontró el dominio %{name}

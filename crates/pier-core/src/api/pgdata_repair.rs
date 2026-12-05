@@ -338,7 +338,7 @@ pub async fn repair(
                 d.pgdata
             );
             env.insert("PGDATA".to_string(), d.pgdata.clone());
-            crate::api::env::apply_env_update(&state, &id, env, true).await?;
+            crate::api::env::apply_env_update(&state, &id, env, true, true).await?;
             return Ok(Json(serde_json::json!({
                 "ok": true,
                 "changed": true,
@@ -422,7 +422,7 @@ pub async fn repair(
     // so compose regeneration stays in exactly one place.
     env.insert("PGDATA".to_string(), plan.target_pgdata.clone());
 
-    if let Err(e) = crate::api::env::apply_env_update(&state, &id, env, true).await {
+    if let Err(e) = crate::api::env::apply_env_update(&state, &id, env, true, true).await {
         // The data is copied and intact in both volumes; only the redeploy
         // failed. Bring the old container back so the service keeps serving
         // from its original location while the operator investigates.

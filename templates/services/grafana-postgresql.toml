@@ -65,8 +65,8 @@ placeholder = "my-grafana"
 [ui.fields.version]
 type = "select"
 label = "Grafana Version"
-options = ["13.2.3"]
-default = "13.2.3"
+options = ["13.3.2"]
+default = "13.3.2"
 
 [ui.fields.admin_password]
 type = "password"

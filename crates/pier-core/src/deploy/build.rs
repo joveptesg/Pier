@@ -63,12 +63,15 @@ pub async fn clone_repo(
 /// `auth_map` provides registry credentials keyed by host — Bollard forwards
 /// them as `X-Registry-Config` so that `FROM` pulls from private registries
 /// succeed. Pass `None` to fall back to the Docker daemon's default auth.
+///
+/// `no_cache` skips the layer cache and re-pulls the base images.
 pub async fn docker_build(
     docker: &Docker,
     context_dir: &Path,
     dockerfile_rel: &str,
     image_tag: &str,
     auth_map: Option<HashMap<String, DockerCredentials>>,
+    no_cache: bool,
 ) -> Result<String> {
     // Create a tar archive of the build context
     let tar_bytes = create_tar_archive(context_dir).await?;
@@ -78,6 +81,8 @@ pub async fn docker_build(
         dockerfile: dockerfile_rel.to_string(),
         rm: true,
         forcerm: true,
+        nocache: no_cache,
+        pull: no_cache.then(|| "true".to_string()),
         ..Default::default()
     };
 
@@ -306,6 +311,7 @@ pub fn parse_kv_lines(blob: Option<&str>) -> Vec<(String, String)> {
 /// `start_cmd`    — optional override for the container start command. When
 ///                  `None`, railpack auto-detects from the project (e.g.
 ///                  `npm start`, `python app.py`).
+/// `no_cache`     — pass `--no-cache` (force deploy).
 /// `log_sink`     — invoked once per stdout/stderr line; the caller is
 ///                  expected to batch writes into the `deployments.build_log`
 ///                  column (same flush-every-N-lines pattern as the
@@ -315,6 +321,7 @@ pub async fn railpack_build(
     image_tag: &str,
     env_vars: &[(String, String)],
     start_cmd: Option<&str>,
+    no_cache: bool,
     mut log_sink: impl FnMut(&str),
 ) -> Result<()> {
     use tokio::io::{AsyncBufReadExt, BufReader};
@@ -336,6 +343,9 @@ pub async fn railpack_build(
 
     let mut cmd = tokio::process::Command::new("railpack");
     cmd.arg("build").arg(repo_dir).args(["--name", image_tag]);
+    if no_cache {
+        cmd.arg("--no-cache");
+    }
 
     for (k, v) in env_vars {
         cmd.args(["--env", &format!("{k}={v}")]);

@@ -645,9 +645,10 @@ pub(crate) fn build_target_url(
             .db
             .lock()
             .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+        // UDP ports (e.g. a WireGuard VPN port) can never be an HTTP upstream.
         let mut stmt = db.prepare(
             "SELECT port_name, container_port, compose_service \
-             FROM port_allocations WHERE service_id = ?1",
+             FROM port_allocations WHERE service_id = ?1 AND protocol != 'udp'",
         )?;
         let rows: Vec<(String, u16, Option<String>)> = stmt
             .query_map([service_id], |row| {

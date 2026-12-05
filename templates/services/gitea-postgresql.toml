@@ -66,8 +66,8 @@ placeholder = "my-gitea"
 [ui.fields.version]
 type = "select"
 label = "Gitea Version"
-options = ["28.0"]
-default = "28.0"
+options = ["28.4"]
+default = "28.4"
 
 [ui.fields.db_password]
 type = "password"

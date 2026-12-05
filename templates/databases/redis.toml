@@ -42,8 +42,8 @@ timeout = "5s"
 retries = 5
 
 [versions]
-available = ["8.10-alpine", "8.4-alpine"]
-default = "8.10-alpine"
+available = ["8.12-alpine", "8.10-alpine", "8.4-alpine"]
+default = "8.12-alpine"
 
 [cluster]
 supported = true

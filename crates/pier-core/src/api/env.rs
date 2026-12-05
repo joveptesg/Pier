@@ -56,7 +56,7 @@ pub async fn update_env(
     Json(body): Json<UpdateEnvRequest>,
 ) -> AppResult<impl IntoResponse> {
     enforce_resource_role(&state, &user, &id, ProjectRole::Editor)?;
-    apply_env_update(&state, &id, body.env, body.redeploy).await?;
+    apply_env_update(&state, &id, body.env, body.redeploy, false).await?;
     Ok(Json(serde_json::json!({"ok": true})))
 }
 
@@ -102,15 +102,28 @@ fn keep_template_vars(
     // the image they were created with (template `mongo:{{version}}` +
     // stored `mongo:9.0` → `9.0`).
     if !env.contains_key("version") {
-        let template = catalog_id
+        let item = catalog_id
             .as_deref()
-            .and_then(|cid| state.catalog.iter().find(|i| i.meta.id == cid))
+            .and_then(|cid| state.catalog.iter().find(|i| i.meta.id == cid));
+        let template = item
             .and_then(|item| item.docker.as_ref())
             .map(|d| d.image.as_str());
-        if let Some(v) = template
+        // A whole-image alias (`18-pgvector` → `pgvector/pgvector:…`) does not
+        // follow the template's `repo:{{version}}` shape; match it first.
+        let from_alias = item
+            .and_then(|item| item.versions.as_ref())
             .zip(image.as_deref())
-            .and_then(|(t, i)| version_from_image(t, i))
-        {
+            .and_then(|(v, img)| {
+                v.aliases
+                    .iter()
+                    .find(|(_, target)| target.as_str() == img)
+                    .map(|(k, _)| k.clone())
+            });
+        if let Some(v) = from_alias.or_else(|| {
+            template
+                .zip(image.as_deref())
+                .and_then(|(t, i)| version_from_image(t, i))
+        }) {
             env.insert("version".to_string(), v);
         }
     }
@@ -135,11 +148,16 @@ fn version_from_image(template: &str, image: &str) -> Option<String> {
 /// Redeploy" click would run, with no second implementation to drift.
 ///
 /// Callers are responsible for authorization.
+///
+/// `wait` decides whether a catalog redeploy is awaited (its error returned)
+/// or detached. The HTTP handler detaches — the UI polls status — while
+/// platform repairs that must react to a failed redeploy wait.
 pub(crate) async fn apply_env_update(
     state: &SharedState,
     id: &str,
     env: HashMap<String, String>,
     redeploy: bool,
+    wait: bool,
 ) -> AppResult<()> {
     let state = state.clone();
     let id = id.to_string();
@@ -326,41 +344,82 @@ pub(crate) async fn apply_env_update(
                     .db
                     .lock()
                     .map_err(|e| AppError::Internal(anyhow::anyhow!("DB lock: {e}")))?;
+                // Keep `services.image` in step with the regenerated compose:
+                // a version change (e.g. switching to pgvector) changes it, and
+                // version recovery reads it back.
+                let image =
+                    catalog_item.and_then(|item| crate::catalog::resolve_image(item, &body.env));
                 db.execute(
-                    "UPDATE services SET compose_content = ?1, status = 'deploying', updated_at = datetime('now') WHERE id = ?2",
-                    rusqlite::params![new_yaml, id],
+                    "UPDATE services SET compose_content = ?1, status = 'deploying', \
+                     image = COALESCE(?3, image), updated_at = datetime('now') WHERE id = ?2",
+                    rusqlite::params![new_yaml, id, image],
                 )?;
             }
 
-            // Redeploy
-            let result =
-                docker::deploy_service_stack(&state, &id, &stack_name, &new_yaml, None).await;
-            let status = if result.is_ok() { "running" } else { "failed" };
-            if result.is_ok() {
-                // Record the real docker-compose container name so the Logs
-                // tab and container discovery resolve it after an env update.
-                crate::deploy::persist_container_name(&state, &id, &stack_name).await;
-                // Re-sync port_allocations / services.port in case the env
-                // change altered `${VAR}`-templated ports in the compose file.
-                crate::deploy::update_ports_from_compose(&state, &id, &new_yaml);
+            // Redeploy. Detached unless the caller needs the outcome: a pull can
+            // take minutes, and when the client went away mid-way axum dropped
+            // this future and left the service stuck in `deploying`. The UI
+            // polls status after a save, so it does not need the result inline.
+            if wait {
+                deploy_env_stack(state, id, stack_name, new_yaml)
+                    .await
+                    .map_err(|e| AppError::Internal(anyhow::anyhow!("Redeploy failed: {e}")))?;
+            } else {
+                tokio::spawn(async move {
+                    let _ = deploy_env_stack(state, id, stack_name, new_yaml).await;
+                });
             }
-            {
-                let db = state
-                    .db
-                    .lock()
-                    .map_err(|e| AppError::Internal(anyhow::anyhow!("DB lock: {e}")))?;
-                // On success clear env_dirty — the running container now has the new env
-                let dirty_reset = if status == "running" { 0 } else { 1 };
-                db.execute(
-                    "UPDATE services SET status = ?1, env_dirty = ?2, updated_at = datetime('now') WHERE id = ?3",
-                    rusqlite::params![status, dirty_reset, id],
-                )?;
-            }
-            result.map_err(|e| AppError::Internal(anyhow::anyhow!("Redeploy failed: {e}")))?;
         }
     }
 
     Ok(())
+}
+
+/// Deploy a stack regenerated by an env update and record the outcome
+/// (service status, `env_dirty`, Action History). Shared by the detached
+/// "Save & Redeploy" path and callers that wait for the result.
+async fn deploy_env_stack(
+    state: SharedState,
+    id: String,
+    stack_name: String,
+    new_yaml: String,
+) -> anyhow::Result<()> {
+    let result = docker::deploy_service_stack(&state, &id, &stack_name, &new_yaml, None).await;
+    let status = if result.is_ok() { "running" } else { "failed" };
+    if result.is_ok() {
+        // Record the real docker-compose container name so the Logs
+        // tab and container discovery resolve it after an env update.
+        crate::deploy::persist_container_name(&state, &id, &stack_name).await;
+        // Re-sync port_allocations / services.port in case the env
+        // change altered `${VAR}`-templated ports in the compose file.
+        crate::deploy::update_ports_from_compose(&state, &id, &new_yaml);
+    }
+    let log_output = match &result {
+        Ok(o) => o.clone(),
+        Err(e) => format!("{e}"),
+    };
+    if let Err(e) = &result {
+        tracing::warn!("Env redeploy of {id} failed: {e}");
+    }
+    match state.db.lock() {
+        Ok(db) => {
+            crate::api::resources::record_deployment_log(
+                &db,
+                &id,
+                "redeploy",
+                if result.is_ok() { "success" } else { "failed" },
+                &log_output,
+            );
+            // On success clear env_dirty — the running container now has the new env
+            let dirty_reset = if status == "running" { 0 } else { 1 };
+            let _ = db.execute(
+                "UPDATE services SET status = ?1, env_dirty = ?2, updated_at = datetime('now') WHERE id = ?3",
+                rusqlite::params![status, dirty_reset, id],
+            );
+        }
+        Err(e) => tracing::error!("Env redeploy of {id}: DB lock failed, status not recorded: {e}"),
+    }
+    result.map(|_| ())
 }
 
 #[cfg(test)]

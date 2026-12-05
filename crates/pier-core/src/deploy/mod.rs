@@ -31,7 +31,7 @@ pub async fn run_pipeline(
     triggered_by: &str,
 ) {
     let deploy_id = uuid::Uuid::new_v4().to_string();
-    run_pipeline_with_id(state, service_id, commit, triggered_by, deploy_id).await;
+    run_pipeline_with_id(state, service_id, commit, triggered_by, deploy_id, false).await;
 }
 
 /// Run the full deploy pipeline for a service using a caller-supplied
@@ -43,12 +43,16 @@ pub async fn run_pipeline(
 /// 3. Build (Dockerfile or docker-compose)
 /// 4. Swap image and redeploy containers
 /// 5. Record result
+///
+/// `no_cache` ("Force deploy") rebuilds without the layer cache and re-pulls
+/// base images for the Dockerfile and docker-compose strategies.
 pub async fn run_pipeline_with_id(
     state: Arc<AppState>,
     service_id: String,
     commit: CommitInfo,
     triggered_by: &str,
     deploy_id: String,
+    no_cache: bool,
 ) {
     let start = Instant::now();
 
@@ -231,6 +235,7 @@ pub async fn run_pipeline_with_id(
                 "Dockerfile",
                 &image_tag,
                 build_auth.clone(),
+                no_cache,
             )
             .await
             {
@@ -388,6 +393,15 @@ pub async fn run_pipeline_with_id(
                     };
 
                     // Merge stderr into stdout so we get all output in one stream
+                    // `up --build` has no cache switch, so a force deploy runs an
+                    // explicit uncached build first.
+                    let no_cache_build = if no_cache {
+                        format!(
+                            "docker compose -p {stack_name} -f docker-compose.yml build --no-cache --pull 2>&1 && "
+                        )
+                    } else {
+                        String::new()
+                    };
                     let mut shell_cmd = tokio::process::Command::new("sh");
                     shell_cmd
                         .args([
@@ -397,7 +411,7 @@ pub async fn run_pipeline_with_id(
                                 // same directory, so a repo whose file is named
                                 // `compose.yaml` outranks the cleaned one Pier wrote
                                 // and every injection below is silently discarded.
-                                "docker compose -p {} -f docker-compose.yml up -d --build 2>&1",
+                                "{no_cache_build}docker compose -p {} -f docker-compose.yml up -d --build 2>&1",
                                 stack_name
                             ),
                         ])
@@ -503,16 +517,22 @@ pub async fn run_pipeline_with_id(
             // deployment page renders progress live — same cadence as the
             // docker-compose branch above.
             let mut line_count: u32 = 0;
-            let build_result =
-                build::railpack_build(&context_dir, &image_tag, &env_vars, start_cmd, |line| {
+            let build_result = build::railpack_build(
+                &context_dir,
+                &image_tag,
+                &env_vars,
+                start_cmd,
+                no_cache,
+                |line| {
                     log.push_str(line);
                     log.push('\n');
                     line_count += 1;
                     if line_count.is_multiple_of(3) {
                         flush_log(&state, &deploy_id, &log);
                     }
-                })
-                .await;
+                },
+            )
+            .await;
             flush_log(&state, &deploy_id, &log);
 
             if let Err(e) = build_result {
@@ -1581,6 +1601,20 @@ pub struct ComposeService {
     pub container_name: String,
     /// Resolved (host, container) port pairs after `${VAR}` substitution.
     pub ports: Vec<(u16, u16)>,
+    /// Protocol per container port as declared by the `/tcp` / `/udp`
+    /// suffixes: `udp` when every line for it is `/udp`, `both` when it is
+    /// published on TCP and UDP, absent (= `tcp`) otherwise.
+    pub protocols: std::collections::HashMap<u16, &'static str>,
+}
+
+impl ComposeService {
+    /// `port_allocations.protocol` value for a container port (`tcp` by default).
+    pub fn protocol_of(&self, container_port: u16) -> &'static str {
+        self.protocols
+            .get(&container_port)
+            .copied()
+            .unwrap_or("tcp")
+    }
 }
 
 /// Lightweight parser for the `services:` block of a docker-compose file.
@@ -1607,15 +1641,27 @@ pub fn parse_compose_services(
     let mut in_ports = false;
     let mut ports_item_indent: Option<usize> = None;
 
+    // (declared on TCP, declared on UDP) per container port of the current service.
+    type ProtoSeen = std::collections::HashMap<u16, (bool, bool)>;
     let push_current = |services: &mut Vec<ComposeService>,
                         name: &mut Option<String>,
                         container: &mut String,
-                        ports: &mut Vec<(u16, u16)>| {
+                        ports: &mut Vec<(u16, u16)>,
+                        seen: &mut ProtoSeen| {
+        let protocols = std::mem::take(seen)
+            .into_iter()
+            .filter_map(|(cp, (tcp, udp))| match (tcp, udp) {
+                (true, true) => Some((cp, "both")),
+                (false, true) => Some((cp, "udp")),
+                _ => None,
+            })
+            .collect();
         if let Some(n) = name.take() {
             services.push(ComposeService {
                 name: n,
                 container_name: std::mem::take(container),
                 ports: std::mem::take(ports),
+                protocols,
             });
         }
     };
@@ -1623,6 +1669,7 @@ pub fn parse_compose_services(
     let mut current_name: Option<String> = None;
     let mut current_container = String::new();
     let mut current_ports: Vec<(u16, u16)> = Vec::new();
+    let mut current_protos: ProtoSeen = ProtoSeen::new();
 
     for raw_line in yaml.lines() {
         // Strip trailing comment (after a `#` preceded by whitespace).
@@ -1643,6 +1690,7 @@ pub fn parse_compose_services(
                 &mut current_name,
                 &mut current_container,
                 &mut current_ports,
+                &mut current_protos,
             );
             in_services = trimmed == "services:";
             service_indent = None;
@@ -1669,10 +1717,12 @@ pub fn parse_compose_services(
                 &mut current_name,
                 &mut current_container,
                 &mut current_ports,
+                &mut current_protos,
             );
             current_name = Some(trimmed.trim_end_matches(':').to_string());
             current_container.clear();
             current_ports.clear();
+            current_protos.clear();
             prop_indent = None;
             in_ports = false;
             ports_item_indent = None;
@@ -1714,7 +1764,11 @@ pub fn parse_compose_services(
                     .trim_matches('"')
                     .trim_matches('\'');
                 let substituted = substitute_compose_vars(port_str, env);
-                let port_str = substituted.split('/').next().unwrap_or(&substituted);
+                let mut split = substituted.split('/');
+                let port_str = split.next().unwrap_or(&substituted);
+                let is_udp = split
+                    .next()
+                    .is_some_and(|p| p.trim().eq_ignore_ascii_case("udp"));
                 let parts: Vec<&str> = port_str.split(':').collect();
                 let parsed = match parts.len() {
                     2 => parts[0]
@@ -1730,6 +1784,12 @@ pub fn parse_compose_services(
                 };
                 if let Some(p) = parsed {
                     current_ports.push(p);
+                    let seen = current_protos.entry(p.1).or_insert((false, false));
+                    if is_udp {
+                        seen.1 = true;
+                    } else {
+                        seen.0 = true;
+                    }
                 }
             }
             continue;
@@ -1741,6 +1801,7 @@ pub fn parse_compose_services(
         &mut current_name,
         &mut current_container,
         &mut current_ports,
+        &mut current_protos,
     );
     services
 }
@@ -1855,6 +1916,8 @@ pub(crate) fn update_ports_from_compose(state: &AppState, service_id: &str, yaml
     // tagging so the per-service domain wiring (Patch C) can resolve upstreams.
     let multi_service = services.len() > 1;
     let mut flat: Vec<(Option<String>, String, u16, u16)> = Vec::new();
+    // Parallel to `flat`: the protocol the compose declares for that port.
+    let mut flat_protocols: Vec<&'static str> = Vec::new();
     for svc in &services {
         // One row per container port. A compose with both `10000:5432` and
         // `5432:5432` used to produce `primary` and `port-1` for the same
@@ -1890,6 +1953,7 @@ pub(crate) fn update_ports_from_compose(state: &AppState, service_id: &str, yaml
                 None
             };
             flat.push((compose_svc, port_name, *host_port, *container_port));
+            flat_protocols.push(svc.protocol_of(*container_port));
         }
     }
 
@@ -1909,12 +1973,19 @@ pub(crate) fn update_ports_from_compose(state: &AppState, service_id: &str, yaml
             backfill_orphan_port_rows(&db, service_id, &services);
         }
 
-        upsert_port_rows(&db, service_id, &flat);
+        upsert_port_rows(&db, service_id, &flat, &flat_protocols);
 
         // Update services.port with the first host port (legacy single-port
         // field; UI prefers port_allocations now, but other code paths still
-        // read this).
-        if let Some((_, _, host_port, _)) = flat.first() {
+        // read this). Prefer a port reachable over TCP: a UDP-only port is
+        // never an HTTP/connection-URL target.
+        let first_tcp = flat
+            .iter()
+            .zip(flat_protocols.iter())
+            .find(|(_, proto)| **proto != "udp")
+            .map(|(f, _)| f)
+            .or(flat.first());
+        if let Some((_, _, host_port, _)) = first_tcp {
             let _ = db.execute(
                 "UPDATE services SET port = ?1 WHERE id = ?2",
                 rusqlite::params![*host_port as i64, service_id],
@@ -1925,9 +1996,10 @@ pub(crate) fn update_ports_from_compose(state: &AppState, service_id: &str, yaml
         // which number was which. Name the port and show the mapping instead.
         let summary: String = flat
             .iter()
-            .map(|(svc, port_name, host_port, container_port)| {
+            .zip(flat_protocols.iter())
+            .map(|((svc, port_name, host_port, container_port), proto)| {
                 let prefix = svc.as_deref().map(|s| format!("{s}/")).unwrap_or_default();
-                format!("{prefix}{port_name} {host_port}->{container_port}/tcp")
+                format!("{prefix}{port_name} {host_port}->{container_port}/{proto}")
             })
             .collect::<Vec<_>>()
             .join(", ");
@@ -1958,12 +2030,20 @@ pub(crate) fn update_ports_from_compose(state: &AppState, service_id: &str, yaml
 /// ones aren't injected back). Earlier code used DELETE+INSERT and silently
 /// dropped any port absent from the yaml passed in — that's why port-1=1883
 /// vanished from myhome-back on every redeploy.
+///
+/// `protocols[i]` is the protocol the compose declares for `flat[i]`
+/// (`tcp` when missing). New rows take it as-is. An existing row only changes
+/// protocol when the compose explicitly asks for UDP (`udp`/`both`): a line
+/// without a suffix never overwrites a protocol the operator set in the UI,
+/// so composes without `/udp` leave every existing row untouched.
 fn upsert_port_rows(
     db: &rusqlite::Connection,
     service_id: &str,
     flat: &[(Option<String>, String, u16, u16)],
+    protocols: &[&str],
 ) {
-    for (compose_svc, port_name, host_port, container_port) in flat {
+    for (i, (compose_svc, port_name, host_port, container_port)) in flat.iter().enumerate() {
+        let protocol = protocols.get(i).copied().unwrap_or("tcp");
         let existing: Option<String> = db
             .query_row(
                 "SELECT id FROM port_allocations \
@@ -1979,13 +2059,15 @@ fn upsert_port_rows(
             Some(row_id) => {
                 if let Err(e) = db.execute(
                     "UPDATE port_allocations \
-                     SET host_port = ?1, container_port = ?2, compose_service = ?3 \
+                     SET host_port = ?1, container_port = ?2, compose_service = ?3, \
+                         protocol = CASE WHEN ?5 = 'tcp' THEN protocol ELSE ?5 END \
                      WHERE id = ?4",
                     rusqlite::params![
                         *host_port as i64,
                         *container_port as i64,
                         compose_svc,
                         row_id,
+                        protocol,
                     ],
                 ) {
                     tracing::error!(
@@ -1998,7 +2080,7 @@ fn upsert_port_rows(
                 let id = uuid::Uuid::new_v4().to_string();
                 match db.execute(
                     "INSERT INTO port_allocations (id, service_id, port_name, host_port, container_port, protocol, is_public, public_port, compose_service) \
-                     VALUES (?1, ?2, ?3, ?4, ?5, 'tcp', 0, NULL, ?6)",
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?7, 0, NULL, ?6)",
                     rusqlite::params![
                         id,
                         service_id,
@@ -2006,6 +2088,7 @@ fn upsert_port_rows(
                         *host_port as i64,
                         *container_port as i64,
                         compose_svc,
+                        protocol,
                     ],
                 ) {
                     Ok(_) => {}
@@ -2159,8 +2242,9 @@ pub(crate) fn strip_compose_ports(yaml: &str) -> String {
 /// the operator's toggle state survive `git pull` + redeploy without a
 /// post-deploy Bollard recreate.
 /// One `port_allocations` row distilled to the bits inject needs.
-/// `(compose_service, container_port, is_public, host_port, public_port)`
-pub(crate) type PortRow = (Option<String>, u16, bool, u16, Option<u16>);
+/// `(compose_service, container_port, is_public, host_port, public_port, protocol)`;
+/// `protocol` is the `port_allocations.protocol` value (`tcp` | `udp` | `both`).
+pub(crate) type PortRow = (Option<String>, u16, bool, u16, Option<u16>, String);
 
 pub(crate) fn inject_ports_from_db(state: &AppState, service_id: &str, yaml: &str) -> String {
     let rows: Vec<PortRow> = {
@@ -2168,7 +2252,7 @@ pub(crate) fn inject_ports_from_db(state: &AppState, service_id: &str, yaml: &st
             return yaml.to_string();
         };
         let Ok(mut stmt) = db.prepare(
-            "SELECT compose_service, container_port, is_public, host_port, public_port \
+            "SELECT compose_service, container_port, is_public, host_port, public_port, protocol \
              FROM port_allocations WHERE service_id = ?1 ORDER BY rowid",
         ) else {
             return yaml.to_string();
@@ -2180,6 +2264,7 @@ pub(crate) fn inject_ports_from_db(state: &AppState, service_id: &str, yaml: &st
                 row.get::<_, i64>(2)? != 0,
                 row.get::<_, i64>(3)? as u16,
                 row.get::<_, Option<i64>>(4)?.map(|p| p as u16),
+                row.get::<_, String>(5)?,
             ))
         });
         match iter {
@@ -2324,7 +2409,7 @@ pub(crate) fn inject_ports_into_yaml(yaml: &str, rows: &[PortRow]) -> String {
     for (svc_name, start, end) in service_ranges.iter().rev() {
         let svc_rows: Vec<&PortRow> = rows
             .iter()
-            .filter(|(cs, _, _, _, _)| match cs {
+            .filter(|(cs, _, _, _, _, _)| match cs {
                 Some(name) => name == svc_name,
                 None => only_one_service,
             })
@@ -2385,16 +2470,23 @@ pub(crate) fn inject_ports_into_yaml(yaml: &str, rows: &[PortRow]) -> String {
         let mut port_lines: Vec<String> = Vec::new();
         let mut seen_container_ports: std::collections::HashSet<u16> =
             std::collections::HashSet::new();
-        for (_, container_port, is_public, host_port, public_port) in &svc_rows {
+        for (_, container_port, is_public, host_port, public_port, protocol) in &svc_rows {
             if !seen_container_ports.insert(*container_port) {
                 continue;
             }
-            if *is_public {
+            let (bind, host) = if *is_public {
                 let Some(pp) = public_port else { continue };
-                port_lines.push(format!("{item_pad}- \"0.0.0.0:{pp}:{container_port}\""));
+                ("0.0.0.0", *pp)
             } else {
+                ("127.0.0.1", *host_port)
+            };
+            // One line per published protocol (two for `both`). TCP keeps the
+            // bare `host:container` form so existing stacks render unchanged;
+            // Docker publishes TCP unless told otherwise.
+            for proto in crate::db::ports::docker_protocols(protocol) {
+                let suffix = if *proto == "tcp" { "" } else { "/udp" };
                 port_lines.push(format!(
-                    "{item_pad}- \"127.0.0.1:{host_port}:{container_port}\""
+                    "{item_pad}- \"{bind}:{host}:{container_port}{suffix}\""
                 ));
             }
         }
@@ -3377,6 +3469,17 @@ mod tests {
     };
     use crate::crypto::encrypt_env_json;
 
+    /// SHA-1 (40 hex) and SHA-256 (64 hex) commits are both real; synthetic
+    /// deploy ids and other lengths are not.
+    #[test]
+    fn real_git_sha_accepts_sha1_and_sha256() {
+        assert!(is_real_git_sha(&"a1".repeat(20)));
+        assert!(is_real_git_sha(&"a1".repeat(32)));
+        assert!(!is_real_git_sha(&"a".repeat(41)));
+        assert!(!is_real_git_sha("manual-1234"));
+        assert!(!is_real_git_sha(""));
+    }
+
     /// EXPOSE is the only statement a portless compose makes about what the
     /// service listens on, so the parse has to survive both spellings and drop
     /// what Pier cannot route.
@@ -3397,17 +3500,6 @@ mod tests {
     fn pier_networks_replace_external_with_the_chosen_pair() {
         let yaml = "services:
   languagetool:
-    /// SHA-1 (40 hex) and SHA-256 (64 hex) commits are both real; synthetic
-    /// deploy ids and other lengths are not.
-    #[test]
-    fn real_git_sha_accepts_sha1_and_sha256() {
-        assert!(is_real_git_sha(&"a1".repeat(20)));
-        assert!(is_real_git_sha(&"a1".repeat(32)));
-        assert!(!is_real_git_sha(&"a".repeat(41)));
-        assert!(!is_real_git_sha("manual-1234"));
-        assert!(!is_real_git_sha(""));
-    }
-
     image: erikvl87/languagetool:latest
     networks:
       - pier-voxly
@@ -3818,6 +3910,7 @@ networks:
             name: name.to_string(),
             container_name: String::new(),
             ports: ports.to_vec(),
+            protocols: std::collections::HashMap::new(),
         }
     }
 
@@ -3945,6 +4038,7 @@ networks:
                 (Some("app".into()), "primary".into(), 3050, 8080),
                 (Some("db".into()), "primary".into(), 5432, 5432),
             ],
+            &[],
         );
 
         let rows = dump_ports(&db, "svc-web");
@@ -3972,6 +4066,7 @@ networks:
             &db,
             "svc-web",
             &[(Some("app".into()), "primary".into(), 3051, 8080)],
+            &[],
         );
 
         let rows = dump_ports(&db, "svc-web");
@@ -4007,7 +4102,7 @@ networks:
             ),
         ];
 
-        upsert_port_rows(&db, "svc-flowfin", &flat);
+        upsert_port_rows(&db, "svc-flowfin", &flat, &[]);
 
         let rows = dump_ports(&db, "svc-flowfin");
         assert_eq!(
@@ -4061,7 +4156,7 @@ networks:
             ),
         ];
 
-        upsert_port_rows(&db, "svc-multi", &flat);
+        upsert_port_rows(&db, "svc-multi", &flat, &[]);
 
         let rows = dump_ports(&db, "svc-multi");
         assert_eq!(
@@ -4112,7 +4207,7 @@ networks:
             ),
         ];
 
-        upsert_port_rows(&db, "svc-flowfin", &flat);
+        upsert_port_rows(&db, "svc-flowfin", &flat, &[]);
 
         let rows = dump_ports(&db, "svc-flowfin");
         assert_eq!(
@@ -4136,8 +4231,8 @@ networks:
         let db = fresh_ports_db();
         let flat = vec![(None, "primary".to_string(), 8080u16, 8080u16)];
 
-        upsert_port_rows(&db, "svc-single", &flat);
-        upsert_port_rows(&db, "svc-single", &flat);
+        upsert_port_rows(&db, "svc-single", &flat, &[]);
+        upsert_port_rows(&db, "svc-single", &flat, &[]);
 
         let rows = dump_ports(&db, "svc-single");
         assert_eq!(
@@ -4161,7 +4256,7 @@ networks:
             3050u16,
         )];
 
-        upsert_port_rows(&db, "svc-x", &flat);
+        upsert_port_rows(&db, "svc-x", &flat, &[]);
 
         // Operator flips is_public + assigns a public_port via the UI.
         db.execute(
@@ -4173,7 +4268,7 @@ networks:
         .unwrap();
 
         // Redeploy with the same compose declaration.
-        upsert_port_rows(&db, "svc-x", &flat);
+        upsert_port_rows(&db, "svc-x", &flat, &[]);
 
         let (is_public, public_port): (i64, Option<i64>) = db
             .query_row(
@@ -4385,7 +4480,100 @@ networks:
     // ─── inject_ports_into_yaml: idempotence + dedup ────────────────────
 
     fn row(cs: Option<&str>, cp: u16, is_public: bool, pp: Option<u16>) -> PortRow {
-        (cs.map(String::from), cp, is_public, cp, pp)
+        (
+            cs.map(String::from),
+            cp,
+            is_public,
+            cp,
+            pp,
+            "tcp".to_string(),
+        )
+    }
+
+    /// A UDP row keeps its protocol through the rewrite; TCP rows render
+    /// exactly as before (no suffix), so existing services are unaffected.
+    #[test]
+    fn inject_ports_keeps_udp_and_leaves_tcp_unchanged() {
+        let yaml = "services:\n  amneziawg:\n    image: wg:15\n";
+        let rows: Vec<PortRow> = vec![
+            (None, 51820, true, 51820, Some(51820), "udp".to_string()),
+            (None, 51821, false, 51821, None, "tcp".to_string()),
+        ];
+        let out = inject_ports_into_yaml(yaml, &rows);
+        assert!(out.contains("- \"0.0.0.0:51820:51820/udp\""), "{out}");
+        assert!(out.contains("- \"127.0.0.1:51821:51821\"\n"), "{out}");
+        assert_eq!(inject_ports_into_yaml(&out, &rows), out, "idempotent");
+    }
+
+    /// `both` publishes one port number on TCP and UDP (DNS, TURN): two
+    /// compose lines from one row, and never a literal `/both`.
+    #[test]
+    fn inject_ports_both_emits_tcp_and_udp_lines() {
+        let yaml = "services:\n  turn:\n    image: coturn:4\n";
+        let rows: Vec<PortRow> = vec![(None, 3478, true, 3478, Some(3478), "both".to_string())];
+        let out = inject_ports_into_yaml(yaml, &rows);
+        assert!(out.contains("- \"0.0.0.0:3478:3478\"\n"), "{out}");
+        assert!(out.contains("- \"0.0.0.0:3478:3478/udp\""), "{out}");
+        assert!(!out.contains("both"), "{out}");
+        assert_eq!(inject_ports_into_yaml(&out, &rows), out, "idempotent");
+    }
+
+    /// `/udp` only → udp, `/tcp` + `/udp` on one container port → both,
+    /// anything else → tcp. The port list itself is parsed exactly as before.
+    #[test]
+    fn parse_compose_services_reads_port_protocols() {
+        let yaml = "services:\n  turn:\n    image: coturn:4\n    ports:\n      - \"3478:3478\"\n      - \"3478:3478/udp\"\n      - \"5349:5349/udp\"\n      - \"8080:8080\"\n      - \"53:53/tcp\"\n";
+        let svcs = super::parse_compose_services(yaml, &std::collections::HashMap::new());
+        let s = &svcs[0];
+        assert_eq!(s.ports.len(), 5, "{:?}", s.ports);
+        assert_eq!(s.protocol_of(3478), "both");
+        assert_eq!(s.protocol_of(5349), "udp");
+        assert_eq!(s.protocol_of(8080), "tcp");
+        assert_eq!(s.protocol_of(53), "tcp");
+    }
+
+    fn proto_of(db: &rusqlite::Connection, service_id: &str, port_name: &str) -> String {
+        db.query_row(
+            "SELECT protocol FROM port_allocations WHERE service_id = ?1 AND port_name = ?2",
+            rusqlite::params![service_id, port_name],
+            |r| r.get(0),
+        )
+        .unwrap()
+    }
+
+    /// New rows take the declared protocol; an unsuffixed line never
+    /// overwrites an existing protocol (UI choice); an explicit `/udp`
+    /// heals a row that older versions stored as tcp.
+    #[test]
+    fn upsert_port_rows_records_protocol_without_touching_tcp_rows() {
+        let db = fresh_ports_db();
+        let flat = vec![
+            (None, "primary".to_string(), 3478u16, 3478u16),
+            (None, "port-1".to_string(), 8080u16, 8080u16),
+        ];
+        upsert_port_rows(&db, "svc-p", &flat, &["both", "tcp"]);
+        assert_eq!(proto_of(&db, "svc-p", "primary"), "both");
+        assert_eq!(proto_of(&db, "svc-p", "port-1"), "tcp");
+
+        // Operator switched port-1 to udp in the UI; a compose line without a
+        // suffix must not undo that.
+        db.execute(
+            "UPDATE port_allocations SET protocol = 'udp' WHERE port_name = 'port-1'",
+            [],
+        )
+        .unwrap();
+        upsert_port_rows(&db, "svc-p", &flat, &["tcp", "tcp"]);
+        assert_eq!(proto_of(&db, "svc-p", "primary"), "both");
+        assert_eq!(proto_of(&db, "svc-p", "port-1"), "udp");
+
+        // A row stored as tcp by an older version heals once the compose says /udp.
+        db.execute(
+            "UPDATE port_allocations SET protocol = 'tcp' WHERE port_name = 'primary'",
+            [],
+        )
+        .unwrap();
+        upsert_port_rows(&db, "svc-p", &flat, &["udp", "tcp"]);
+        assert_eq!(proto_of(&db, "svc-p", "primary"), "udp");
     }
 
     #[test]
@@ -4455,16 +4643,16 @@ services:
     image: postgres:17
 ";
         let rows: Vec<PortRow> = vec![
-            (None, 5432, false, 10000, None),
-            (None, 5432, false, 5432, None),
+            (None, 5432, false, 10000, None, "tcp".to_string()),
+            (None, 5432, false, 5432, None, "tcp".to_string()),
         ];
         let out = inject_ports_into_yaml(yaml, &rows);
         assert!(out.contains("- \"127.0.0.1:10000:5432\""), "yaml = {out}");
         assert!(!out.contains("127.0.0.1:5432:5432"), "yaml = {out}");
 
         let rows: Vec<PortRow> = vec![
-            (None, 5432, true, 10000, Some(5432)),
-            (None, 5432, true, 5432, Some(5432)),
+            (None, 5432, true, 10000, Some(5432), "tcp".to_string()),
+            (None, 5432, true, 5432, Some(5432), "tcp".to_string()),
         ];
         let out = inject_ports_into_yaml(yaml, &rows);
         assert_eq!(out.matches("0.0.0.0:5432:5432").count(), 1, "yaml = {out}");

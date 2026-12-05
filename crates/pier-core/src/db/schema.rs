@@ -1686,6 +1686,30 @@ const MIGRATIONS: &[&str] = &[
     r#"
     ALTER TABLE s3_storages ADD COLUMN path_style INTEGER NOT NULL DEFAULT 1;
     "#,
+    // Migration 75: Docker's `postgres:latest` moved to 19. Services created
+    // with the "latest" option ran 18, and their stored compose (what Redeploy
+    // and a force deploy's `--pull always` use) would start that cluster on 19,
+    // which refuses to open it. Pin them to 18, matching the catalog alias.
+    r#"
+    UPDATE services
+    SET compose_content = replace(compose_content, 'image: postgres:latest', 'image: postgres:18')
+    WHERE catalog_id = 'postgresql'
+      AND compose_content LIKE '%image: postgres:latest%';
+    "#,
+    // Migration 76: port allocation recorded every catalog port as TCP, so the
+    // AmneziaWG VPN port (UDP) was published as TCP and its auto-domain routed
+    // HTTP to the VPN port. It is the only catalog template with a UDP port.
+    // The stored compose (what Redeploy uses) gets the same `/udp` suffix on
+    // lines publishing container port 51820; no other service is touched.
+    r#"
+    UPDATE port_allocations SET protocol = 'udp'
+    WHERE port_name = 'vpn'
+      AND service_id IN (SELECT id FROM services WHERE catalog_id = 'amneziawg');
+    UPDATE services
+    SET compose_content = replace(compose_content, ':51820"', ':51820/udp"')
+    WHERE catalog_id = 'amneziawg'
+      AND compose_content LIKE '%:51820"%';
+    "#,
 ];
 
 /// One-time cleanup of `port_allocations` rows that repeat a container port.

@@ -267,6 +267,10 @@ pub fn api_router(state: SharedState) -> Router<SharedState> {
             "/resources/{id}/port-public",
             put(resources::set_port_public),
         )
+        .route(
+            "/resources/{id}/port-protocol",
+            put(resources::set_port_protocol),
+        )
         .route("/resources/{id}/network", put(resources::set_network))
         .route("/resources/{id}/settings", put(resources::update_settings))
         .route("/resources/{id}/rename", put(resources::rename))
@@ -328,6 +332,7 @@ pub fn api_router(state: SharedState) -> Router<SharedState> {
             "/resources/{id}/databases",
             get(databases::list_databases).post(databases::create_database),
         )
+        .route("/resources/{id}/pgvector", post(databases::pgvector))
         .route(
             "/resources/{id}/databases/{dbname}",
             delete(databases::delete_database),

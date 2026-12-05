@@ -43,7 +43,7 @@ retries = 5
 start_period = "30s"
 
 [versions]
-available = ["26.8", "26.9"]
+available = ["26.8", "26.11"]
 default = "26.8"
 
 [ui.fields.name]

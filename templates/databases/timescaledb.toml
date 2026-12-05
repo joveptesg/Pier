@@ -10,7 +10,7 @@ TimescaleDB is a PostgreSQL extension that turns Postgres into a high-performanc
 
 Use it for application metrics, IoT sensor data, financial tick data, real-time analytics, or any workload where rows are mostly append-only and queried by time range. Because it speaks PostgreSQL on the wire, your existing ORMs, drivers, dashboards, and admin tooling (psql, pg_dump, pgBouncer) keep working unchanged.
 
-Default version on Pier: latest-pg17 (PostgreSQL 17 + TimescaleDB latest). The latest-pg18 build is also available. This is the single-node Community Edition; HA via the timescaledb-ha image is a separate variant.
+Default version on Pier: latest-pg18 (PostgreSQL 18 + TimescaleDB latest). This is the single-node Community Edition; HA via the timescaledb-ha image is a separate variant.
 
 Connect on port 5432 using the standard postgresql:// URI. Pier creates the timescaledb extension automatically in the initial POSTGRES_DB; for additional databases created through the UI, run CREATE EXTENSION IF NOT EXISTS timescaledb; manually once.
 """
@@ -23,6 +23,8 @@ internal = 5432
 protocol = "tcp"
 description = "PostgreSQL wire protocol"
 
+# Do NOT move this mount: existing (pg17) services keep their cluster at this
+# path, and moving it would strand them on an empty volume.
 [volumes.data]
 mount = "/var/lib/postgresql/data"
 
@@ -30,6 +32,12 @@ mount = "/var/lib/postgresql/data"
 POSTGRES_DB = { default = "{{name}}", description = "Default database" }
 POSTGRES_USER = { default = "postgres", description = "Superuser name" }
 POSTGRES_PASSWORD = { default = "{{password}}", description = "Password", secret = true }
+# The pg18 image defaults PGDATA to /var/lib/postgresql/18/docker and its
+# entrypoint refuses to start when that default meets a volume mounted at
+# /var/lib/postgresql/data ("unused mount/volume") — every new service
+# crash-looped. An explicit PGDATA inside the named volume skips that check and
+# keeps the cluster on the volume that backups and recreates preserve.
+PGDATA = { default = "/var/lib/postgresql/data/pgdata", description = "Cluster directory — keep it inside the mounted volume" }
 
 [healthcheck]
 test = ["CMD-SHELL", "pg_isready -U postgres"]

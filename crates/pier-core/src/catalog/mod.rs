@@ -130,6 +130,10 @@ fn default_retries() -> u32 {
 pub struct VersionsConfig {
     pub available: Vec<String>,
     pub default: String,
+    /// Option → image tag actually deployed, for options whose upstream tag
+    /// would move under existing services (postgres `latest` jumping a major).
+    #[serde(default)]
+    pub aliases: HashMap<String, String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -298,6 +302,27 @@ pub fn generate_password(len: usize) -> String {
 
 // ── Compose Builder ─────────────────────────────────────────
 
+/// The image a `[docker]` template deploys for these vars, honouring
+/// `[versions].aliases`: an alias naming a whole image
+/// (`pgvector/pgvector:0.8.7-pg18`) replaces the template image, a bare tag
+/// (`18`) fills `{{version}}`. `None` for templates without `[docker]`.
+pub fn resolve_image(item: &CatalogItem, env_vars: &HashMap<String, String>) -> Option<String> {
+    let docker = item.docker.as_ref()?;
+    let pinned = item
+        .versions
+        .as_ref()
+        .and_then(|v| env_vars.get("version").and_then(|ver| v.aliases.get(ver)));
+    Some(match pinned {
+        Some(target) if target.contains('/') || target.contains(':') => target.clone(),
+        Some(tag) => {
+            let mut vars = env_vars.clone();
+            vars.insert("version".to_string(), tag.clone());
+            substitute(&docker.image, &vars)
+        }
+        None => substitute(&docker.image, env_vars),
+    })
+}
+
 /// Build docker-compose.yml for a simple single-container template.
 ///
 /// Thin wrapper over `build_compose_yaml_scaled` for backward compatibility.
@@ -360,7 +385,7 @@ pub fn build_compose_yaml_scaled(
         None => return String::new(),
     };
 
-    let image = substitute(&docker.image, env_vars);
+    let image = resolve_image(item, env_vars).unwrap_or_default();
     let net = network_name.unwrap_or("pier-net");
     let bind_addr = if remote { "0.0.0.0" } else { "127.0.0.1" };
     let single_replica = replicas.len() == 1;
@@ -430,16 +455,31 @@ pub fn build_compose_yaml_scaled(
 
         if !ports.is_empty() {
             yaml.push_str("    ports:\n");
-            for (_, host, container, public) in ports {
-                yaml.push_str(&format!("      - \"{bind_addr}:{host}:{container}\"\n"));
-                // When the operator marked this port public, expose it on the
-                // requested public port on 0.0.0.0 directly via Docker — no
-                // Traefik TCP routing needed. Skip if it would duplicate the
-                // base binding (remote-server `0.0.0.0:host:container` with the
-                // same `public == host`).
-                if let Some(p) = public {
-                    if !(remote && *p == *host) {
-                        yaml.push_str(&format!("      - \"0.0.0.0:{p}:{container}\"\n"));
+            for (port_name, host, container, public) in ports {
+                // Docker publishes TCP unless told otherwise, so a UDP port (the
+                // WireGuard VPN port) needs the explicit `/udp` suffix, and a
+                // `both` port gets one line per protocol. TCP stays suffix-free.
+                let protocol = item
+                    .ports
+                    .get(port_name)
+                    .map(|p| p.protocol.to_ascii_lowercase())
+                    .unwrap_or_default();
+                for proto in crate::db::ports::docker_protocols(&protocol) {
+                    let suffix = if *proto == "tcp" { "" } else { "/udp" };
+                    yaml.push_str(&format!(
+                        "      - \"{bind_addr}:{host}:{container}{suffix}\"\n"
+                    ));
+                    // When the operator marked this port public, expose it on the
+                    // requested public port on 0.0.0.0 directly via Docker — no
+                    // Traefik TCP routing needed. Skip if it would duplicate the
+                    // base binding (remote-server `0.0.0.0:host:container` with the
+                    // same `public == host`).
+                    if let Some(p) = public {
+                        if !(remote && *p == *host) {
+                            yaml.push_str(&format!(
+                                "      - \"0.0.0.0:{p}:{container}{suffix}\"\n"
+                            ));
+                        }
                     }
                 }
             }
@@ -646,5 +686,74 @@ mod compose_builder_tests {
         assert_eq!(it.ports["primary"].scheme, "http");
         let yaml = yaml_for(&it, 9443);
         assert!(!yaml.contains("shm_size"), "yaml = {yaml}");
+    }
+
+    fn yaml_with_version(it: &CatalogItem, version: &str) -> String {
+        let vars = HashMap::from([("version".to_string(), version.to_string())]);
+        build_compose_yaml(
+            it,
+            "svc-1",
+            "db",
+            &vars,
+            &[("primary".to_string(), 10001, 5432, None)],
+            Some("pier-net"),
+        )
+    }
+
+    /// UDP ports must be published as UDP — without `/udp` Docker maps TCP and
+    /// the WireGuard port is unreachable. TCP ports stay suffix-free.
+    #[test]
+    fn udp_ports_are_published_as_udp() {
+        let it = item("amneziawg");
+        let yaml = build_compose_yaml(
+            &it,
+            "svc-1",
+            "vpn",
+            &HashMap::new(),
+            &[
+                ("vpn".to_string(), 51820, 51820, Some(51820)),
+                ("web".to_string(), 51821, 51821, None),
+            ],
+            Some("pier-net"),
+        );
+        assert!(
+            yaml.contains("\"127.0.0.1:51820:51820/udp\""),
+            "yaml = {yaml}"
+        );
+        assert!(
+            yaml.contains("\"0.0.0.0:51820:51820/udp\""),
+            "yaml = {yaml}"
+        );
+        assert!(
+            yaml.contains("\"127.0.0.1:51821:51821\"\n"),
+            "yaml = {yaml}"
+        );
+    }
+
+    /// postgres `latest` now means 19; the "latest" option must keep deploying
+    /// 18 so an existing cluster is not started on a newer major. Options without
+    /// an alias render their tag unchanged.
+    #[test]
+    fn version_alias_pins_postgres_latest_to_18() {
+        let it = item("postgresql");
+        assert!(yaml_with_version(&it, "latest").contains("    image: postgres:18\n"));
+        assert!(yaml_with_version(&it, "19-alpine").contains("    image: postgres:19-alpine\n"));
+        assert!(yaml_with_version(&it, "18-alpine").contains("    image: postgres:18-alpine\n"));
+    }
+
+    /// A whole-image alias swaps the repository: the pgvector options deploy
+    /// `pgvector/pgvector` while the service stays a PostgreSQL service.
+    #[test]
+    fn version_alias_can_name_a_whole_image() {
+        let it = item("postgresql");
+        assert!(yaml_with_version(&it, "18-pgvector")
+            .contains("    image: pgvector/pgvector:0.8.7-pg18-trixie\n"));
+        assert!(yaml_with_version(&it, "19-pgvector")
+            .contains("    image: pgvector/pgvector:0.8.7-pg19-trixie\n"));
+        let vars = HashMap::from([("version".to_string(), "18-pgvector".to_string())]);
+        assert_eq!(
+            resolve_image(&it, &vars).as_deref(),
+            Some("pgvector/pgvector:0.8.7-pg18-trixie")
+        );
     }
 }

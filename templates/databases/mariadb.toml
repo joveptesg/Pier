@@ -38,7 +38,7 @@ retries = 5
 start_period = "30s"
 
 [versions]
-available = ["12.3", "13.0"]
+available = ["12.3", "13.1"]
 default = "12.3"
 
 [cluster]

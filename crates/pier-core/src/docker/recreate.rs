@@ -268,7 +268,15 @@ pub async fn recreate_with_port_bindings(state: &AppState, service_id: &str) -> 
                 // free it, or it's already free because we own the slot.
                 continue;
             }
-            if let Err(e) = std::net::TcpListener::bind(("0.0.0.0", pp)) {
+            // Probe the protocol(s) the row actually publishes: a UDP port is
+            // free for TCP and vice versa.
+            let probe = crate::db::ports::docker_protocols(&a.protocol)
+                .iter()
+                .find_map(|proto| match *proto {
+                    "udp" => std::net::UdpSocket::bind(("0.0.0.0", pp)).err(),
+                    _ => std::net::TcpListener::bind(("0.0.0.0", pp)).err(),
+                });
+            if let Some(e) = probe {
                 let owner_id = find_port_owner_id(&containers_list, pp);
                 let is_our_target = owner_id
                     .as_ref()
@@ -801,29 +809,26 @@ pub(crate) fn build_port_bindings_for_container(
         } else {
             ("127.0.0.1", a.host_port)
         };
-        let proto = if a.protocol.is_empty() {
-            "tcp"
-        } else {
-            a.protocol.as_str()
-        };
-        let key = format!("{}/{}", a.container_port, proto);
+        for proto in crate::db::ports::docker_protocols(&a.protocol) {
+            let key = format!("{}/{}", a.container_port, proto);
 
-        let binding = PortBinding {
-            host_ip: Some(host_ip.to_string()),
-            host_port: Some(host_port.to_string()),
-        };
-        out.entry(key.clone()).or_insert_with(|| Some(Vec::new()));
-        if let Some(list) = out.get_mut(&key) {
-            if let Some(v) = list.as_mut() {
-                // Duplicate rows for one container port (e.g. a compose with
-                // both `10000:5432` and `5432:5432`) collapse to the same
-                // public binding. Docker would try to bind it twice and fail
-                // with "address already in use" against itself.
-                let dup = v
-                    .iter()
-                    .any(|b| b.host_ip == binding.host_ip && b.host_port == binding.host_port);
-                if !dup {
-                    v.push(binding);
+            let binding = PortBinding {
+                host_ip: Some(host_ip.to_string()),
+                host_port: Some(host_port.to_string()),
+            };
+            out.entry(key.clone()).or_insert_with(|| Some(Vec::new()));
+            if let Some(list) = out.get_mut(&key) {
+                if let Some(v) = list.as_mut() {
+                    // Duplicate rows for one container port (e.g. a compose with
+                    // both `10000:5432` and `5432:5432`) collapse to the same
+                    // public binding. Docker would try to bind it twice and fail
+                    // with "address already in use" against itself.
+                    let dup = v
+                        .iter()
+                        .any(|b| b.host_ip == binding.host_ip && b.host_port == binding.host_port);
+                    if !dup {
+                        v.push(binding);
+                    }
                 }
             }
         }
@@ -885,14 +890,11 @@ fn build_exposed_ports(
         if a.container_port <= 0 {
             continue;
         }
-        let proto = if a.protocol.is_empty() {
-            "tcp"
-        } else {
-            a.protocol.as_str()
-        };
-        let key = format!("{}/{}", a.container_port, proto);
-        if seen.insert(key.clone()) {
-            out.push(key);
+        for proto in crate::db::ports::docker_protocols(&a.protocol) {
+            let key = format!("{}/{}", a.container_port, proto);
+            if seen.insert(key.clone()) {
+                out.push(key);
+            }
         }
     }
     out

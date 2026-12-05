@@ -12,7 +12,7 @@ Pier deploys the official postgres Docker image with /var/lib/postgresql mounted
 
 For high availability, the PostgreSQL template supports clusters of 2 to 5 nodes (1 primary + N read replicas) via the bitnami/postgresql image with streaming replication. Per-database and cluster-wide backups (pg_dump custom format) run on schedule with optional S3 upload.
 
-Need extensions? Use the PostGIS template for spatial data, TimescaleDB for time-series, or install pgvector / others manually via CREATE EXTENSION.
+Need extensions? Pick the "18-pgvector" / "19-pgvector" version for vector search (pgvector), or use the PostGIS template for spatial data and TimescaleDB for time-series. A running Debian-based PostgreSQL (the "latest" version) can switch to pgvector from its Databases tab; then run CREATE EXTENSION vector in each database that needs it.
 """
 
 [docker]
@@ -55,8 +55,16 @@ retries = 5
 start_period = "30s"
 
 [versions]
-available = ["18-alpine", "17-alpine", "latest"]
+available = ["18-alpine", "19-alpine", "17-alpine", "latest", "18-pgvector", "19-pgvector"]
 default = "18-alpine"
+# Docker's `latest` moved to 19; a cluster initialised on 18 does not start on
+# 19 without pg_upgrade, so this option stays on 18. 19 is offered explicitly.
+# "N-pgvector" is the official postgres:N image with the pgvector extension.
+# Use the -trixie builds: postgres:18/19 are Debian 13 (glibc 2.41); the
+# untagged pgvector builds are Debian 12 (glibc 2.36) and a switch would
+# change text collation under existing indexes.
+# The service stays a PostgreSQL service (Data tab, backups).
+aliases = { latest = "18", "18-pgvector" = "pgvector/pgvector:0.8.7-pg18-trixie", "19-pgvector" = "pgvector/pgvector:0.8.7-pg19-trixie" }
 
 [cluster]
 supported = true

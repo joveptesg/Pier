@@ -891,6 +891,221 @@ fn pg_bool(field: Option<&&str>) -> serde_json::Value {
     }
 }
 
+#[derive(Deserialize)]
+pub struct PgvectorRequest {
+    /// `enable` — switch the service to the pgvector image of its major;
+    /// `disable` — switch back; `extension` — `CREATE EXTENSION vector` in
+    /// `database`.
+    pub action: String,
+    #[serde(default)]
+    pub database: Option<String>,
+}
+
+/// The `N-pgvector` version a PostgreSQL template `version` can switch to.
+///
+/// Only Debian builds qualify (`latest`, or any non-alpine tag): the pgvector
+/// images are Debian, and moving a cluster from musl (alpine) to glibc changes
+/// text collation, which would need a REINDEX of every text index. Aliases
+/// are followed (`latest` → `18`), and the target must be offered by the
+/// template.
+pub(crate) fn pgvector_target(item: &crate::catalog::CatalogItem, version: &str) -> Option<String> {
+    let versions = item.versions.as_ref()?;
+    let tag = versions
+        .aliases
+        .get(version)
+        .map(String::as_str)
+        .unwrap_or(version);
+    if tag.contains("alpine") || tag.contains('/') || tag.contains(':') {
+        return None;
+    }
+    let major: String = tag.chars().take_while(|c| c.is_ascii_digit()).collect();
+    let target = format!("{major}-pgvector");
+    (!major.is_empty() && versions.available.contains(&target)).then_some(target)
+}
+
+/// Databases of the cluster that have the `vector` extension installed.
+async fn databases_with_vector(
+    docker: &bollard::Docker,
+    container: &str,
+) -> Result<Vec<String>, AppError> {
+    let list = exec_checked(
+        docker,
+        container,
+        &[
+            "psql",
+            "-U",
+            "postgres",
+            "-t",
+            "-A",
+            "-c",
+            "SELECT datname FROM pg_database WHERE datallowconn AND NOT datistemplate",
+        ],
+    )
+    .await?;
+    let mut in_use = Vec::new();
+    // psql prints server WARNING/NOTICE lines (e.g. a collation version
+    // notice) into the same stream; only the bare result rows are names.
+    let is_message = |l: &str| {
+        ["WARNING:", "NOTICE:", "DETAIL:", "HINT:", "ERROR:"]
+            .iter()
+            .any(|p| l.starts_with(p))
+    };
+    for db in list
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !is_message(l))
+    {
+        let has = exec_checked(
+            docker,
+            container,
+            &[
+                "psql",
+                "-U",
+                "postgres",
+                "-d",
+                db,
+                "-t",
+                "-A",
+                "-c",
+                "SELECT 1 FROM pg_extension WHERE extname = 'vector'",
+            ],
+        )
+        .await?;
+        if has.lines().any(|l| l.trim() == "1") {
+            in_use.push(db.to_string());
+        }
+    }
+    Ok(in_use)
+}
+
+/// POST /api/v1/resources/{id}/pgvector — turn pgvector on/off for a running
+/// PostgreSQL service, or create the extension in one of its databases.
+///
+/// The service stays a `postgresql` service (Data tab, backups, repairs keep
+/// working); only its version — and so its image — changes, through the same
+/// path as "Save & Redeploy". Switching off is refused while any database
+/// still uses the extension, since its tables would no longer open.
+pub async fn pgvector(
+    State(state): State<SharedState>,
+    axum::Extension(user): axum::Extension<AuthUser>,
+    Path(id): Path<String>,
+    Json(body): Json<PgvectorRequest>,
+) -> AppResult<impl IntoResponse> {
+    enforce_resource_role(&state, &user, &id, ProjectRole::Editor)?;
+    let (catalog_id, name, cluster_mode) = {
+        let db = state
+            .db
+            .lock()
+            .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+        db.query_row(
+            "SELECT catalog_id, name, cluster_mode FROM services WHERE id = ?1",
+            [&id],
+            |row| {
+                Ok((
+                    row.get::<_, Option<String>>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, Option<String>>(2)?,
+                ))
+            },
+        )
+        .map_err(|_| {
+            AppError::NotFound(crate::i18n::te_args(
+                "errors.databases.resource_not_found",
+                &[("id", &id)],
+            ))
+        })?
+    };
+    let clustered = cluster_mode
+        .as_deref()
+        .is_some_and(|m| !m.is_empty() && m != "standalone");
+    let item = state
+        .catalog
+        .iter()
+        .find(|i| i.meta.id == "postgresql")
+        .filter(|_| catalog_id.as_deref() == Some("postgresql") && !clustered)
+        .ok_or_else(|| {
+            AppError::BadRequest(crate::i18n::te("errors.databases.pgvector_unsupported"))
+        })?;
+
+    let mut env = crate::deploy::load_env_map(&state, &id);
+    let version = env.get("version").cloned().unwrap_or_default();
+    let enabled = version.ends_with("-pgvector");
+    let container = format!("pier-{}", name.to_lowercase().replace(' ', "-"));
+
+    match body.action.as_str() {
+        "enable" => {
+            if enabled {
+                return Ok(Json(serde_json::json!({"ok": true, "version": version})));
+            }
+            let target = pgvector_target(item, &version).ok_or_else(|| {
+                AppError::BadRequest(crate::i18n::te("errors.databases.pgvector_alpine"))
+            })?;
+            env.insert("pgvector_prev_version".to_string(), version);
+            env.insert("version".to_string(), target.clone());
+            crate::api::env::apply_env_update(&state, &id, env, true, false).await?;
+            tracing::info!("pgvector enabled for {id} ({name}): version {target}");
+            Ok(Json(
+                serde_json::json!({"ok": true, "status": "deploying", "version": target}),
+            ))
+        }
+        "disable" => {
+            if !enabled {
+                return Ok(Json(serde_json::json!({"ok": true, "version": version})));
+            }
+            let in_use = databases_with_vector(&state.docker, &container).await?;
+            if !in_use.is_empty() {
+                return Err(AppError::BadRequest(crate::i18n::te_args(
+                    "errors.databases.pgvector_in_use",
+                    &[("dbs", &in_use.join(", "))],
+                )));
+            }
+            let prev = env
+                .get("pgvector_prev_version")
+                .cloned()
+                .filter(|v| !v.is_empty() && !v.ends_with("-pgvector"))
+                .unwrap_or_else(|| "latest".to_string());
+            env.insert("version".to_string(), prev.clone());
+            crate::api::env::apply_env_update(&state, &id, env, true, false).await?;
+            tracing::info!("pgvector disabled for {id} ({name}): version {prev}");
+            Ok(Json(
+                serde_json::json!({"ok": true, "status": "deploying", "version": prev}),
+            ))
+        }
+        "extension" => {
+            if !enabled {
+                return Err(AppError::BadRequest(crate::i18n::te(
+                    "errors.databases.pgvector_not_enabled",
+                )));
+            }
+            let db_name = body.database.as_deref().unwrap_or_default();
+            if db_name.is_empty() || !db_name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+                return Err(AppError::BadRequest(crate::i18n::te(
+                    "errors.databases.invalid_name_chars",
+                )));
+            }
+            exec_checked(
+                &state.docker,
+                &container,
+                &[
+                    "psql",
+                    "-U",
+                    "postgres",
+                    "-d",
+                    db_name,
+                    "-c",
+                    "CREATE EXTENSION IF NOT EXISTS vector",
+                ],
+            )
+            .await?;
+            tracing::info!("pgvector extension created in {id}/{db_name}");
+            Ok(Json(serde_json::json!({"ok": true})))
+        }
+        _ => Err(AppError::BadRequest(crate::i18n::te(
+            "errors.databases.pgvector_unsupported",
+        ))),
+    }
+}
+
 /// SQL string literal: wrap in single quotes, doubling any inside.
 fn pg_literal(s: &str) -> String {
     format!("'{}'", s.replace('\'', "''"))
@@ -1132,6 +1347,23 @@ const POSTGIS_EXTENSIONS: &[&str] = &[
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Only Debian builds may switch to pgvector; `latest` follows its alias.
+    #[test]
+    fn pgvector_target_only_for_debian_versions() {
+        let item = crate::catalog::load_catalog()
+            .into_iter()
+            .find(|i| i.meta.id == "postgresql")
+            .expect("postgresql template");
+        assert_eq!(
+            pgvector_target(&item, "latest").as_deref(),
+            Some("18-pgvector")
+        );
+        assert_eq!(pgvector_target(&item, "18-alpine"), None);
+        assert_eq!(pgvector_target(&item, "19-alpine"), None);
+        assert_eq!(pgvector_target(&item, "18-pgvector"), None);
+        assert_eq!(pgvector_target(&item, ""), None);
+    }
 
     #[test]
     fn pg_literal_doubles_single_quotes() {

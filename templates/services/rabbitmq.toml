@@ -43,8 +43,8 @@ retries = 5
 start_period = "30s"
 
 [versions]
-available = ["4.3-management-alpine"]
-default = "4.3-management-alpine"
+available = ["4.4-management-alpine"]
+default = "4.4-management-alpine"
 
 [ui.fields.name]
 type = "text"

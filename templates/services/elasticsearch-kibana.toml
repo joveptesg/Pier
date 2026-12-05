@@ -59,8 +59,8 @@ placeholder = "my-elk"
 [ui.fields.version]
 type = "select"
 label = "Version"
-options = ["9.5.4"]
-default = "9.5.4"
+options = ["9.5.7"]
+default = "9.5.7"
 
 [ui.fields.port]
 type = "number"

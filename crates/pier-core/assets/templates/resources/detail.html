@@ -219,6 +219,18 @@
                                 <span class="text-xs px-1.5 py-0.5 rounded"
                                       :class="p.is_public ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400' : 'bg-gray-100 dark:bg-gray-800 text-gray-500'"
                                       x-text="p.is_public ? '{{ t('resources_detail.public') }}' : '{{ t('resources_detail.local') }}'"></span>
+                                <span x-show="p.protocol_fixed && p.protocol !== 'tcp'"
+                                      class="text-xs px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-500"
+                                      x-text="p.protocol === 'both' ? 'TCP+UDP' : p.protocol.toUpperCase()"></span>
+                                <select x-show="!p.protocol_fixed && replicaCount <= 1"
+                                        :value="p.protocol"
+                                        @change="setPortProtocol(p, $event.target.value)"
+                                        title="{{ t('resources_detail.port_protocol') }}"
+                                        class="text-xs bg-gray-100 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded px-2 py-1 text-gray-900 dark:text-gray-100">
+                                    <option value="tcp">TCP</option>
+                                    <option value="udp">UDP</option>
+                                    <option value="both">TCP+UDP</option>
+                                </select>
                                 <span x-show="domainsForPort(p, i).length > 0"
                                       class="text-xs px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400"
                                       :title="domainsForPort(p, i).map(d => d.domain).join(', ')"
@@ -780,10 +792,12 @@
         </div>
 
         <div x-show="dbEngineKind === 'sql'" :class="dbb.maxed ? 'fixed inset-0 z-50 bg-gray-50 dark:bg-gray-950 p-4 overflow-auto' : 'relative'">
-            <button @click="dbb.maxed = !dbb.maxed" class="absolute top-1 right-1 z-10 text-xs px-2 py-1 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 inline-flex items-center gap-1.5" :title="dbb.maxed ? '{{ t('resources_detail.exit_fullscreen') }}' : '{{ t('resources_detail.fullscreen') }}'">
+            <div class="flex justify-end mb-2">
+            <button @click="dbb.maxed = !dbb.maxed" class="text-xs px-2 py-1 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 inline-flex items-center gap-1.5" :title="dbb.maxed ? '{{ t('resources_detail.exit_fullscreen') }}' : '{{ t('resources_detail.fullscreen') }}'">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M8 20H4m0 0v-4m0 4l5-5m7 5h4m0 0v-4m0 4l-5-5"/></svg>
                 <span x-text="dbb.maxed ? '{{ t('resources_detail.minimize') }}' : '{{ t('resources_detail.maximize') }}'"></span>
             </button>
+            </div>
             <div class="flex gap-4 items-start">
             <!-- Left: object tree -->
             <div class="w-64 shrink-0 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800/50 rounded-xl p-3 space-y-3">
@@ -1007,6 +1021,18 @@
                 <button @click="showCreateDb = true"
                         class="px-3 py-1.5 text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors">{{ t('resources_detail.create_database_btn') }}</button>
             </div>
+            <div x-show="resource.pgvector" x-cloak class="mb-4 flex items-center justify-between gap-3 text-xs border border-gray-200 dark:border-gray-700 rounded-lg p-3">
+                <div>
+                    <div class="font-medium text-gray-700 dark:text-gray-300">{{ t('resources_detail.pgvector_title') }}</div>
+                    <div class="text-gray-500 mt-0.5" x-show="resource.pgvector === 'on'">{{ t('resources_detail.pgvector_on') }}</div>
+                    <div class="text-gray-500 mt-0.5" x-show="resource.pgvector === 'available'">{{ t('resources_detail.pgvector_available') }}</div>
+                    <div class="text-gray-500 mt-0.5" x-show="resource.pgvector === 'alpine'">{{ t('resources_detail.pgvector_alpine_hint') }}</div>
+                </div>
+                <button x-show="resource.pgvector === 'available'" @click="pgvectorAction('enable')" :disabled="pgvectorBusy"
+                        class="shrink-0 px-3 py-1.5 text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:opacity-50">{{ t('resources_detail.pgvector_enable_btn') }}</button>
+                <button x-show="resource.pgvector === 'on'" @click="pgvectorAction('disable')" :disabled="pgvectorBusy"
+                        class="shrink-0 px-3 py-1.5 text-xs font-medium bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 rounded-lg transition-colors disabled:opacity-50">{{ t('resources_detail.pgvector_disable_btn') }}</button>
+            </div>
             <div x-show="dbList.length > 0" class="overflow-x-auto">
                 <table class="w-full text-sm">
                     <thead>
@@ -1061,6 +1087,9 @@
                                 </td>
                                 <td class="py-2 px-2 text-right">
                                     <div class="flex items-center justify-end gap-1">
+                                        <button x-show="resource.pgvector === 'on'" @click="pgvectorAction('extension', d.name)" :disabled="pgvectorBusy"
+                                                class="px-1.5 py-0.5 text-[10px] font-mono rounded border border-gray-200 dark:border-gray-700 text-gray-500 hover:text-blue-500 transition-colors disabled:opacity-50"
+                                                title="{{ t('resources_detail.pgvector_db_btn_title') }}">vector</button>
                                         <button x-show="d.name !== 'postgres' && d.name !== 'mysql'"
                                                 @click="restoreDb = {db: d.name, owner: d.owner}; restoreFile = null; showRestoreDb = true"
                                                 class="text-gray-400 hover:text-green-500 p-1" title="{{ t('resources_detail.restore_from_file') }}">
@@ -2446,6 +2475,7 @@ function resourceDetail(id) {
         restoreFile: null,
         newDb: { database: '', username: '', password: '', createrole: false, createdb: false, extensions: ['postgis', 'postgis_topology', 'fuzzystrmatch'] },
         dbPrivBusy: '',
+        pgvectorBusy: false,
         postgisExtensions: [
             { id: 'postgis',                 label: 'postgis',                 hint: '{{ t('resources_detail.ext_postgis_hint') }}' },
             { id: 'postgis_topology',        label: 'postgis_topology',        hint: '{{ t('resources_detail.ext_postgis_topology_hint') }}' },
@@ -2473,12 +2503,15 @@ function resourceDetail(id) {
                 const key = (p.compose_service || '') + ':' + p.container + ':' + (p.is_public ? 'pub' : 'priv');
                 if (seen.has(key)) continue;
                 seen.set(key, {
+                    id: p.id,
                     name: (p.name && !/^replica_\d+$/.test(p.name)) ? p.name : 'http',
                     container: p.container,
                     host: p.host,
                     is_public: p.is_public,
                     public_port: p.public_port,
                     compose_service: p.compose_service || null,
+                    protocol: p.protocol || 'tcp',
+                    protocol_fixed: !!p.protocol_fixed,
                 });
             }
             return Array.from(seen.values());
@@ -2574,6 +2607,14 @@ function resourceDetail(id) {
             const c = (this.resource.catalog_id || '').toLowerCase();
             return ['postgresql', 'postgis', 'timescaledb', 'mysql', 'mariadb',
                     'mongodb', 'redis', 'valkey', 'clickhouse', 'elasticsearch'].includes(c);
+        },
+        async setPortProtocol(p, protocol) {
+            if (!p.id || protocol === p.protocol) return;
+            try {
+                await api('/api/v1/resources/'+this.id+'/port-protocol', {method:'PUT', body: JSON.stringify({port_id: p.id, protocol})});
+                toast('{{ t('resources_detail.toast_protocol_changed') }}');
+            } catch (e) { toast(e.message, 'error'); }
+            await this.refresh();
         },
         async togglePublic() {
             const newState = !this.portIsPublic;
@@ -3014,6 +3055,26 @@ function resourceDetail(id) {
             this.dbLoading = true;
             try { this.dbList = await fetch('/api/v1/resources/'+this.id+'/databases').then(r => r.ok ? r.json() : []); } catch { this.dbList = []; }
             this.dbLoading = false;
+        },
+        // pgvector switch (Databases tab): enable/disable swaps the image via
+        // the env path and redeploys in the background; `extension` creates
+        // the extension in one database.
+        async pgvectorAction(action, database) {
+            if (this.pgvectorBusy) return;
+            if (action === 'enable' && !confirm('{{ t('resources_detail.pgvector_enable_confirm') }}')) return;
+            if (action === 'disable' && !confirm('{{ t('resources_detail.pgvector_disable_confirm') }}')) return;
+            this.pgvectorBusy = true;
+            try {
+                await api('/api/v1/resources/'+this.id+'/pgvector', {method:'POST', body: JSON.stringify({action, database: database || null})});
+                if (action === 'extension') {
+                    toast('{{ t('resources_detail.toast_pgvector_extension') }}');
+                } else {
+                    toast('{{ t('resources_detail.toast_pgvector_switching') }}');
+                    this.tab = 'deployments'; this.selectedDeploy = null; this.pollDeployStatus();
+                }
+            } catch (e) { toast(e.message, 'error'); }
+            this.pgvectorBusy = false;
+            await this.refresh();
         },
         isPgFamily() {
             return ['postgresql', 'postgis', 'timescaledb'].includes(this.catalogId);

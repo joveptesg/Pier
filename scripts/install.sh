@@ -167,7 +167,7 @@ if [[ "${PIER_SKIP_RAILPACK:-0}" != "1" ]]; then
                 --restart=unless-stopped \
                 --memory="$BUILDKIT_MEM" \
                 --memory-swap="$BUILDKIT_MEM" \
-                moby/buildkit:latest >/dev/null 2>&1 \
+                moby/buildkit:v0.35.1 >/dev/null 2>&1 \
                 || warn "Failed to start buildkit container — Auto-build will be unavailable until manual fix"
         else
             info "buildkit container already running"
@@ -706,8 +706,8 @@ echo -e "  Docker Hub rate-limit (common on shared-IP VPS — log contains"
 echo -e "  \"unauthenticated pull rate limit\"), pier will retry and fall"
 echo -e "  back to public mirrors automatically. To force it right now:"
 echo ""
-echo -e "    docker pull mirror.gcr.io/library/traefik:v3.7.14"
-echo -e "    docker tag mirror.gcr.io/library/traefik:v3.7.14 traefik:v3.7.14"
+echo -e "    docker pull mirror.gcr.io/library/traefik:v3.7.20"
+echo -e "    docker tag mirror.gcr.io/library/traefik:v3.7.20 traefik:v3.7.20"
 echo -e "    sudo systemctl restart pier"
 echo ""
 echo -e "  Pier detects the cached image locally and skips Docker Hub."

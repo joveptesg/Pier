@@ -32,8 +32,8 @@ description = "gRPC API"
 mount = "/qdrant/storage"
 
 [versions]
-available = ["1.19.1"]
-default = "1.19.1"
+available = ["1.20.3"]
+default = "1.20.3"
 
 [ui.fields.name]
 type = "text"

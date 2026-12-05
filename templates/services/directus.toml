@@ -37,16 +37,18 @@ ADMIN_PASSWORD = { default = "{{password}}", description = "Admin password", sec
 DB_CLIENT = { default = "sqlite3", description = "Database client" }
 DB_FILENAME = { default = "/directus/database/data.db", description = "Database file" }
 
+# /server/ping, not /server/health: since 12.x the health endpoint answers 403
+# without an admin token, which kept the container permanently "unhealthy".
 [healthcheck]
-test = ["CMD-SHELL", "wget --spider -q http://127.0.0.1:8055/server/health || exit 1"]
+test = ["CMD-SHELL", "wget --spider -q http://127.0.0.1:8055/server/ping || exit 1"]
 interval = "10s"
 timeout = "5s"
 retries = 5
 start_period = "120s"
 
 [versions]
-available = ["12.4.1"]
-default = "12.4.1"
+available = ["12.7.0"]
+default = "12.7.0"
 
 [ui.fields.name]
 type = "text"

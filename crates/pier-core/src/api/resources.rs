@@ -882,6 +882,62 @@ pub async fn create(
         Ok(resolve_port_range(&state, db, body.project_id.as_deref()))
     })?;
 
+    // `[compose]` templates publish the host ports of their form fields
+    // ({{port}}, {{ssh_port}}, {{kibana_port}}) verbatim. Check them against
+    // Pier's allocations and this host first: a taken default (3000 for
+    // Grafana) moves to a free pool port instead of failing `docker compose
+    // up`; a port the operator typed must be free. Nothing is recorded in
+    // port_allocations, so these stacks publish exactly as before.
+    if item.compose.is_some() {
+        if let Some(ui) = &item.ui {
+            let fields: Vec<(String, u16, bool)> = ui
+                .fields
+                .iter()
+                .filter(|(key, f)| {
+                    f.field_type == "number" && (key.as_str() == "port" || key.ends_with("_port"))
+                })
+                .filter_map(|(key, f)| {
+                    let port = vars.get(key)?.trim().parse::<u16>().ok()?;
+                    let explicit = body.config.get(key).is_some_and(|v| {
+                        let v = v.trim();
+                        !v.is_empty() && Some(v) != f.default.as_deref().map(str::trim)
+                    });
+                    Some((key.clone(), port, explicit))
+                })
+                .collect();
+            if !fields.is_empty() {
+                let wanted: Vec<(u16, bool)> = fields.iter().map(|(_, p, e)| (*p, *e)).collect();
+                let picked = with_db(&state, |db| {
+                    // Probe only when the stack lands on this host (same rule
+                    // as the allocation below).
+                    let target_is_local = body
+                        .server_id
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .is_none_or(|sid| {
+                            db.query_row("SELECT is_local FROM servers WHERE id = ?1", [sid], |r| {
+                                r.get::<_, bool>(0)
+                            })
+                            .unwrap_or(true)
+                        });
+                    let probe = target_is_local.then_some(ports::HostProbe { exempt: &[] });
+                    ports::pick_free_host_ports(db, &wanted, port_start, port_end, probe)
+                        .map_err(|e| AppError::BadRequest(e.to_string()))
+                })?;
+                for ((key, requested, _), port) in fields.iter().zip(picked) {
+                    if port != *requested {
+                        tracing::info!(
+                            "{}: host port {requested} for {key} is taken; using {port}",
+                            body.catalog_id
+                        );
+                        vars.insert(key.clone(), port.to_string());
+                    }
+                }
+            }
+        }
+    }
+
     // Allocate ports
     let port_specs: Vec<(String, u16)> = if body.catalog_id == "docker-image" {
         let container_port: u16 = body
@@ -932,7 +988,7 @@ pub async fn create(
                 body.catalog_id,
                 item.meta.category,
                 crate::crypto::encrypt_env_json(&serde_json::to_string(&vars).unwrap_or_else(|_| "{}".into())),
-                item.docker.as_ref().map(|d| catalog::substitute(&d.image, &vars)),
+                catalog::resolve_image(&item, &vars),
             ],
         )?;
         // Catalog flow: honour body.host_port for single-port templates only.
@@ -965,7 +1021,7 @@ pub async fn create(
         } else {
             None
         };
-        ports::allocate_ports(
+        let allocated = ports::allocate_ports(
             db,
             &service_id,
             &port_specs,
@@ -975,7 +1031,20 @@ pub async fn create(
             false,
             probe,
         )
-        .map_err(|e| abort_create(db, &service_id, e))
+        .map_err(|e| abort_create(db, &service_id, e))?;
+        // allocate_ports records every port as TCP. Keep the template's UDP /
+        // both ports (the AmneziaWG VPN port) as declared so public-port
+        // recreates bind `/udp` and the domain router never targets UDP.
+        for (pname, p) in &item.ports {
+            let proto = p.protocol.to_ascii_lowercase();
+            if proto == "udp" || proto == "both" {
+                db.execute(
+                    "UPDATE port_allocations SET protocol = ?3 WHERE service_id = ?1 AND port_name = ?2",
+                    rusqlite::params![service_id, pname, proto],
+                )?;
+            }
+        }
+        Ok(allocated)
     })?;
 
     // Add allocated ports to vars. New services start with is_public=0, so
@@ -2771,6 +2840,11 @@ pub async fn get(
     // content (catalog services) or the rows have NULL compose_service.
     let port_allocs =
         sort_ports_by_compose_order(port_allocs, resource["compose_content"].as_str());
+    // Ports a catalog template declares keep the template's protocol; the UI
+    // only offers the TCP/UDP/both switch for the others.
+    let template_item = resource["catalog_id"]
+        .as_str()
+        .and_then(|cid| state.catalog.iter().find(|i| i.meta.id == cid));
     let ports_json: Vec<serde_json::Value> = port_allocs
         .iter()
         .map(|pa| {
@@ -2780,6 +2854,7 @@ pub async fn get(
                 "host": pa.host_port,
                 "container": pa.container_port,
                 "protocol": pa.protocol,
+                "protocol_fixed": template_item.is_some_and(|i| i.ports.contains_key(&pa.port_name)),
                 "is_public": pa.is_public,
                 "public_port": pa.public_port,
                 "compose_service": pa.compose_service,
@@ -2825,8 +2900,40 @@ pub async fn get(
             }
         });
 
+    // pgvector switch state for the Databases tab: "on" (pgvector image),
+    // "available" (Debian build that can switch), "alpine" (needs a new
+    // service + restore), absent for anything else (other engines, clusters).
+    let pgvector_state: Option<&str> = if resource["catalog_id"].as_str() == Some("postgresql") {
+        let (env_json, cluster_mode): (Option<String>, Option<String>) = db
+            .query_row(
+                "SELECT env_json, cluster_mode FROM services WHERE id = ?1",
+                [&id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap_or((None, None));
+        let clustered = cluster_mode
+            .as_deref()
+            .is_some_and(|m| !m.is_empty() && m != "standalone");
+        let env: HashMap<String, String> =
+            serde_json::from_str(&crate::crypto::decrypt_env_json(env_json.as_deref()))
+                .unwrap_or_default();
+        let version = env.get("version").map(String::as_str).unwrap_or_default();
+        match template_item {
+            _ if clustered => None,
+            _ if version.ends_with("-pgvector") => Some("on"),
+            Some(item) if crate::api::databases::pgvector_target(item, version).is_some() => {
+                Some("available")
+            }
+            Some(_) => Some("alpine"),
+            None => None,
+        }
+    } else {
+        None
+    };
+
     let mut result = resource;
     result["ports"] = serde_json::json!(ports_json);
+    result["pgvector"] = serde_json::json!(pgvector_state);
     result["public_ip"] = serde_json::json!(public_ip);
     result["container_name"] = serde_json::json!(container_name);
     // `null` when the containers match the stored status; otherwise
@@ -3412,8 +3519,17 @@ pub async fn redeploy(
             }
             let state_clone = std::sync::Arc::clone(&state);
             let sid = id.clone();
+            let deploy_id = uuid::Uuid::new_v4().to_string();
             tokio::spawn(async move {
-                crate::deploy::run_pipeline(state_clone, sid, commit, "redeploy").await;
+                crate::deploy::run_pipeline_with_id(
+                    state_clone,
+                    sid,
+                    commit,
+                    "redeploy",
+                    deploy_id,
+                    no_cache,
+                )
+                .await;
             });
             return Ok(Json(
                 serde_json::json!({"ok": true, "message": "Redeploy pipeline started"}),
@@ -3436,9 +3552,6 @@ pub async fn redeploy(
         catalog_id.as_deref().unwrap_or("docker-compose"),
     );
 
-    // Stop existing stack
-    let _ = docker::compose::down_stack(&stack_name, &state.config).await;
-
     // Set status to deploying
     {
         let db = state
@@ -3450,6 +3563,31 @@ pub async fn redeploy(
             [&id],
         );
     }
+
+    // Tear-down + rebuild run detached from the request: a (no-cache) build can
+    // take minutes, and when the client went away mid-way (tab closed, proxy
+    // timeout) axum dropped this future after `down_stack`, leaving the service
+    // removed and stuck in `deploying`. The UI polls status, so it does not
+    // need the result inline.
+    let state_clone = std::sync::Arc::clone(&state);
+    tokio::spawn(async move {
+        redeploy_catalog_stack(state_clone, id, stack_name, yaml, no_cache).await;
+    });
+    Ok(Json(serde_json::json!({"ok": true, "status": "deploying"})))
+}
+
+/// Background half of [`redeploy`] for catalog/compose services: stop the
+/// stack, bring it back up (optionally without build cache), then record the
+/// outcome in Action History and the service status.
+async fn redeploy_catalog_stack(
+    state: SharedState,
+    id: String,
+    stack_name: String,
+    yaml: String,
+    no_cache: bool,
+) {
+    // Stop existing stack
+    let _ = docker::compose::down_stack(&stack_name, &state.config).await;
 
     // Registry auth scoped to this service's project.
     let auth_map = state
@@ -3496,11 +3634,23 @@ pub async fn redeploy(
         // never did, so a stack redeployed from before the compose-level
         // injection stayed on whatever networks it came up with.
         crate::proxy::reconcile_service_networks(&state, &id).await;
+        // Rebuild the domain routes from the domains table, as the git
+        // pipeline does after every deploy, so a route left pointing at a
+        // stale port (the AmneziaWG VPN port) is corrected by a redeploy.
+        if let Err(e) = crate::api::domains::regenerate_for_service_routed(&state, &id).await {
+            tracing::warn!("Redeploy of {id}: regenerating Traefik routes failed: {e:?}");
+        }
     }
-    let db = state
-        .db
-        .lock()
-        .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+    if let Err(e) = &result {
+        tracing::warn!("Redeploy of {id} failed: {}", action_failure_summary(e));
+    }
+    let db = match state.db.lock() {
+        Ok(db) => db,
+        Err(e) => {
+            tracing::error!("Redeploy of {id}: DB lock failed, status not recorded: {e}");
+            return;
+        }
+    };
     record_deployment_log(
         &db,
         &id,
@@ -3516,11 +3666,6 @@ pub async fn redeploy(
         "UPDATE services SET status = ?1, env_dirty = ?2, updated_at = datetime('now') WHERE id = ?3",
         rusqlite::params![status, dirty_reset, id],
     );
-
-    if let Err(e) = result {
-        return Err(AppError::OperationFailed(action_failure_summary(&e)));
-    }
-    Ok(Json(serde_json::json!({"ok": true, "status": "running"})))
 }
 
 /// GET /api/v1/resources/{id}/nodes — get cluster node info
@@ -3945,11 +4090,11 @@ pub async fn load_balance(
         )));
     }
 
-    let docker = item.docker.as_ref().ok_or_else(|| {
-        AppError::BadRequest(crate::i18n::te(
+    if item.docker.is_none() {
+        return Err(AppError::BadRequest(crate::i18n::te(
             "errors.resources.catalog_no_docker_section",
-        ))
-    })?;
+        )));
+    }
 
     // Pick primary container port (first catalog port, deterministic order).
     let mut port_entries: Vec<(&String, &crate::catalog::PortConfig)> = item.ports.iter().collect();
@@ -4101,7 +4246,7 @@ pub async fn load_balance(
         None
     };
 
-    let image = crate::catalog::substitute(&docker.image, &env_vars);
+    let image = crate::catalog::resolve_image(&item, &env_vars).unwrap_or_default();
 
     // Allocate N fresh host ports for all replicas across all servers
     let port_specs: Vec<(String, u16)> = (1..=total_replicas)
@@ -4536,7 +4681,7 @@ fn finish_deployment_log(db: &rusqlite::Connection, log_id: &str, status: &str, 
 /// Still used by every action that finishes fast enough to have nothing worth
 /// watching (stop / start / restart / redeploy / load-balance). Deploys go
 /// through [`begin_deployment_log`] + [`finish_deployment_log`] instead.
-fn record_deployment_log(
+pub(crate) fn record_deployment_log(
     db: &rusqlite::Connection,
     service_id: &str,
     action: &str,
@@ -5221,6 +5366,116 @@ pub async fn set_port_public(
     }
 }
 
+#[derive(Deserialize)]
+pub struct SetPortProtocolRequest {
+    /// `port_allocations.id` of the port to change.
+    pub port_id: String,
+    /// `tcp`, `udp` or `both`.
+    pub protocol: String,
+}
+
+/// PUT /api/v1/resources/{id}/port-protocol — publish a port over TCP, UDP
+/// or both. Applied like the public toggle: rewrite the row, recreate the
+/// container with the new bindings, then sync the stored compose YAML.
+/// Ports declared by a catalog template keep the template's protocol.
+pub async fn set_port_protocol(
+    State(state): State<SharedState>,
+    axum::Extension(user): axum::Extension<AuthUser>,
+    Path(id): Path<String>,
+    Json(body): Json<SetPortProtocolRequest>,
+) -> AppResult<impl IntoResponse> {
+    enforce_resource_role(&state, &user, &id, ProjectRole::Editor)?;
+    let protocol = body.protocol.trim().to_ascii_lowercase();
+    if !matches!(protocol.as_str(), "tcp" | "udp" | "both") {
+        return Err(AppError::BadRequest(crate::i18n::te(
+            "errors.resources.invalid_port_protocol",
+        )));
+    }
+
+    let (port_name, container_port, prev_protocol, catalog_id) = {
+        let db = state
+            .db
+            .lock()
+            .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+        db.query_row(
+            "SELECT pa.port_name, pa.container_port, pa.protocol, s.catalog_id \
+             FROM port_allocations pa JOIN services s ON s.id = pa.service_id \
+             WHERE pa.id = ?1 AND pa.service_id = ?2",
+            rusqlite::params![body.port_id, id],
+            |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, i64>(1)?,
+                    row.get::<_, String>(2)?,
+                    row.get::<_, Option<String>>(3)?,
+                ))
+            },
+        )
+        .map_err(|_| {
+            AppError::BadRequest(crate::i18n::te("errors.resources.port_id_wrong_service"))
+        })?
+    };
+
+    // A catalog template declares its own ports (e.g. the AmneziaWG VPN port
+    // is UDP); changing them would fight every template-driven redeploy.
+    let template_port = catalog_id
+        .as_deref()
+        .and_then(|cid| state.catalog.iter().find(|i| i.meta.id == cid))
+        .is_some_and(|item| item.ports.contains_key(&port_name));
+    if template_port {
+        return Err(AppError::BadRequest(crate::i18n::te_args(
+            "errors.resources.port_protocol_fixed",
+            &[("port", &container_port.to_string())],
+        )));
+    }
+    if prev_protocol == protocol {
+        return Ok(Json(serde_json::json!({"ok": true, "protocol": protocol})));
+    }
+
+    {
+        let db = state
+            .db
+            .lock()
+            .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+        db.execute(
+            "UPDATE port_allocations SET protocol = ?1 WHERE id = ?2",
+            rusqlite::params![protocol, body.port_id],
+        )?;
+    }
+
+    match crate::docker::recreate::recreate_with_port_bindings(&state, &id).await {
+        Ok(()) => {
+            if let Err(e) = sync_compose_after_port_toggle(&state, &id).await {
+                tracing::warn!("post-protocol compose sync failed for {id}: {e}");
+            }
+            tracing::info!(
+                "Port protocol for {id} {port_name} ({container_port}): {prev_protocol} -> {protocol}"
+            );
+            Ok(Json(serde_json::json!({"ok": true, "protocol": protocol})))
+        }
+        Err(e) => {
+            if let Ok(db) = state.db.lock() {
+                let _ = db.execute(
+                    "UPDATE port_allocations SET protocol = ?1 WHERE id = ?2",
+                    rusqlite::params![prev_protocol, body.port_id],
+                );
+            }
+            if !service_has_running_container(&state, &id).await {
+                if let Ok(db) = state.db.lock() {
+                    let _ = db.execute(
+                        "UPDATE services SET status = 'failed', updated_at = datetime('now') WHERE id = ?1",
+                        [&id],
+                    );
+                }
+            }
+            tracing::error!("Port protocol change for {id} failed; DB rolled back: {e}");
+            Err(AppError::Internal(anyhow::anyhow!(
+                "Failed to apply port protocol: {e}"
+            )))
+        }
+    }
+}
+
 /// Re-inject ports into the stored compose YAML so the source of truth on
 /// disk (and in `services.compose_content`) matches what the live container
 /// is publishing after a public-toggle. Without this, the next deploy would
@@ -5259,7 +5514,7 @@ async fn sync_compose_after_port_toggle(
             .lock()
             .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
         let mut stmt = db.prepare(
-            "SELECT compose_service, container_port, is_public, host_port, public_port \
+            "SELECT compose_service, container_port, is_public, host_port, public_port, protocol \
              FROM port_allocations WHERE service_id = ?1 ORDER BY rowid",
         )?;
         let iter = stmt.query_map([service_id], |row| {
@@ -5269,6 +5524,7 @@ async fn sync_compose_after_port_toggle(
                 row.get::<_, i64>(2)? != 0,
                 row.get::<_, i64>(3)? as u16,
                 row.get::<_, Option<i64>>(4)?.map(|p| p as u16),
+                row.get::<_, String>(5)?,
             ))
         })?;
         let out: Vec<crate::deploy::PortRow> = iter.filter_map(|r| r.ok()).collect();
@@ -5312,14 +5568,17 @@ async fn sync_compose_after_port_toggle(
     let ports_desc: String = rows
         .iter()
         .map(
-            |(compose_svc, container_port, is_public, _host_port, public_port)| {
+            |(compose_svc, container_port, is_public, _host_port, public_port, protocol)| {
                 let prefix = compose_svc
                     .as_deref()
                     .map(|s| format!("{s}/"))
                     .unwrap_or_default();
+                let proto = crate::db::ports::docker_protocols(protocol).join("+");
                 match (*is_public, public_port) {
-                    (true, Some(pp)) => format!("{prefix}0.0.0.0:{pp}->{container_port}/tcp"),
-                    _ => format!("{prefix}private->{container_port}/tcp"),
+                    (true, Some(pp)) => {
+                        format!("{prefix}0.0.0.0:{pp}->{container_port}/{proto}")
+                    }
+                    _ => format!("{prefix}private->{container_port}/{proto}"),
                 }
             },
         )

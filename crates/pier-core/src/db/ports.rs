@@ -3,6 +3,19 @@ use rusqlite::Connection;
 
 use super::models::PortAllocation;
 
+/// Docker protocols a `port_allocations.protocol` value publishes: `tcp`,
+/// `udp`, or both for `both` (DNS, TURN, HTTP/3 use one port number on each).
+/// Every place that builds `"<port>/<proto>"` bindings goes through this, so
+/// a `both` row can never reach Docker as `5432/both`. Unknown or empty
+/// values mean TCP, which is what every row was before protocols existed.
+pub fn docker_protocols(protocol: &str) -> &'static [&'static str] {
+    match protocol {
+        "udp" => &["udp"],
+        "both" => &["tcp", "udp"],
+        _ => &["tcp"],
+    }
+}
+
 /// Ask the host whether a port can actually be bound right now.
 ///
 /// `port_allocations` only knows what Pier itself handed out. Anything else
@@ -46,6 +59,71 @@ pub struct HostProbe<'a> {
     /// those ports, so without this the service would be handed different
     /// ports on every call. Mirrors `our_host_ports` in `docker::recreate`.
     pub exempt: &'a [u16],
+}
+
+/// Resolve the host ports a `[compose]` catalog template asks for (its
+/// `port` / `*_port` form fields) **without** recording them in
+/// `port_allocations` — those stacks keep publishing exactly what their
+/// template writes. Without this the form default (`3000`, `8055`, …) went
+/// into the YAML verbatim and `docker compose up` failed when anything else
+/// already held it.
+///
+/// `wanted[i] = (port, explicit)`. An explicit port (the operator typed a value
+/// other than the default) must be free or this bails, like an override in
+/// [`allocate_ports`]. A default that is taken falls back to the first free
+/// port in `[start, end)`.
+pub fn pick_free_host_ports(
+    conn: &Connection,
+    wanted: &[(u16, bool)],
+    start: u16,
+    end: u16,
+    host_probe: Option<HostProbe<'_>>,
+) -> Result<Vec<u16>> {
+    let mut stmt = conn.prepare("SELECT host_port FROM port_allocations ORDER BY host_port")?;
+    let all_used: Vec<u16> = stmt
+        .query_map([], |row| row.get::<_, i64>(0).map(|p| p as u16))?
+        .filter_map(|r| r.ok())
+        .collect();
+    let host_taken = |p: u16| match &host_probe {
+        Some(probe) => !probe.exempt.contains(&p) && !host_port_free(p),
+        None => false,
+    };
+    let mut chosen: Vec<u16> = Vec::with_capacity(wanted.len());
+    let is_used = |p: u16, chosen: &[u16]| {
+        all_used.binary_search(&p).is_ok() || chosen.contains(&p) || host_taken(p)
+    };
+
+    for &(port, explicit) in wanted {
+        if !is_used(port, &chosen) {
+            chosen.push(port);
+            continue;
+        }
+        if explicit {
+            if all_used.binary_search(&port).is_ok() || chosen.contains(&port) {
+                bail!(
+                    "Requested host port {port} is already in use by another Pier \
+                     allocation; pick a different one or leave the default."
+                );
+            }
+            bail!(
+                "Requested host port {port} is held by a process outside Pier. \
+                 Free it (e.g. `sudo ss -tlnp '( sport = :{port} )'`) or pick a \
+                 different port."
+            );
+        }
+        let mut p = start;
+        loop {
+            if p >= end {
+                bail!("Not enough free ports in pool range {start}-{end}");
+            }
+            if !is_used(p, &chosen) {
+                break;
+            }
+            p += 1;
+        }
+        chosen.push(p);
+    }
+    Ok(chosen)
 }
 
 /// Allocate N free host ports for a service, one per `port_specs` entry.
@@ -278,6 +356,48 @@ mod tests {
             rusqlite::params![id, port_name, host, compose_service],
         )
         .expect("insert alloc");
+    }
+
+    /// Compose-template port fields: a free default stays, a taken default
+    /// moves to the pool, a taken explicit port is refused, and two fields of
+    /// one template never get the same port. Nothing is written to the table.
+    #[test]
+    fn pick_free_host_ports_resolves_compose_template_fields() {
+        let conn = test_conn();
+        insert_alloc(&conn, "p1", "primary", 3000, None);
+        insert_alloc(&conn, "p2", "port-1", 10000, None);
+
+        let got = pick_free_host_ports(&conn, &[(3000, false), (2222, false)], 10000, 10100, None)
+            .unwrap();
+        assert_eq!(
+            got,
+            vec![10001, 2222],
+            "taken default → first free pool port"
+        );
+
+        let got = pick_free_host_ports(&conn, &[(3000, false), (3000, false)], 10000, 10100, None)
+            .unwrap();
+        assert_eq!(got, vec![10001, 10002], "two fields never share a port");
+
+        assert!(pick_free_host_ports(&conn, &[(3000, true)], 10000, 10100, None).is_err());
+        assert_eq!(
+            pick_free_host_ports(&conn, &[(4000, true)], 10000, 10100, None).unwrap(),
+            vec![4000]
+        );
+
+        let rows: i64 = conn
+            .query_row("SELECT COUNT(*) FROM port_allocations", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(rows, 2, "nothing is recorded");
+    }
+
+    #[test]
+    fn docker_protocols_never_yields_both() {
+        assert_eq!(docker_protocols("tcp"), &["tcp"]);
+        assert_eq!(docker_protocols("udp"), &["udp"]);
+        assert_eq!(docker_protocols("both"), &["tcp", "udp"]);
+        assert_eq!(docker_protocols(""), &["tcp"]);
+        assert_eq!(docker_protocols("weird"), &["tcp"]);
     }
 
     #[test]

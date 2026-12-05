@@ -3,7 +3,7 @@ id = "railpack"
 name = "Railpack (Auto-build)"
 description = "Push code without writing a Dockerfile — Railpack detects the language and builds automatically"
 category = "git"
-icon = "wand"
+icon = "railpack"
 tags = ["auto", "buildpack", "railpack", "git"]
 long_description = """
 Railpack is a modern image builder developed by Railway and released in 2024 as the successor to Nixpacks. It inspects a Git repository, identifies the language and framework (Node, Python, Go, Rust, Ruby, PHP, Java, Deno, Bun, Elixir, static sites), and produces a production-ready OCI image using BuildKit — no Dockerfile required.

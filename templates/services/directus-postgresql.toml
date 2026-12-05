@@ -68,8 +68,8 @@ placeholder = "my-directus"
 [ui.fields.version]
 type = "select"
 label = "Directus Version"
-options = ["12.4.1"]
-default = "12.4.1"
+options = ["12.7.0"]
+default = "12.7.0"
 
 [ui.fields.admin_email]
 type = "text"

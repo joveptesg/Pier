@@ -37,8 +37,8 @@ retries = 10
 start_period = "90s"
 
 [versions]
-available = ["2026.3"]
-default = "2026.3"
+available = ["2026.4"]
+default = "2026.4"
 
 [cluster]
 supported = true

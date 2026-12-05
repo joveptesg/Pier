@@ -381,7 +381,7 @@ async fn do_api_deploy(
     let sid = id.clone();
     let did = deploy_id.clone();
     tokio::spawn(async move {
-        deploy::run_pipeline_with_id(state_clone, sid, commit, "api", did).await;
+        deploy::run_pipeline_with_id(state_clone, sid, commit, "api", did, false).await;
     });
 
     Ok(Json(serde_json::json!({

@@ -444,7 +444,7 @@ fn build_cassandra(nodes: usize, vars: &HashMap<String, String>) -> Result<Strin
 
 fn build_scylladb(nodes: usize, vars: &HashMap<String, String>) -> Result<String> {
     let name = vars.get("name").map(|s| s.as_str()).unwrap_or("scylla");
-    let version = vars.get("version").map(|s| s.as_str()).unwrap_or("2026.3");
+    let version = vars.get("version").map(|s| s.as_str()).unwrap_or("2026.4");
     let port = vars.get("port").map(|s| s.as_str()).unwrap_or("9042");
     let smp = vars.get("smp").map(|s| s.as_str()).unwrap_or("1");
     let memory = vars.get("memory").map(|s| s.as_str()).unwrap_or("750M");
@@ -747,7 +747,7 @@ fn build_scylladb_distributed(
 ) -> Result<String> {
     ensure_one_node_per_server(nodes, "scylladb")?;
     let name = vars.get("name").map(|s| s.as_str()).unwrap_or("scylla");
-    let version = vars.get("version").map(|s| s.as_str()).unwrap_or("2026.3");
+    let version = vars.get("version").map(|s| s.as_str()).unwrap_or("2026.4");
     let smp = vars.get("smp").map(|s| s.as_str()).unwrap_or("1");
     let memory = vars.get("memory").map(|s| s.as_str()).unwrap_or("750M");
 

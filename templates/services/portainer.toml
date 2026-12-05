@@ -27,8 +27,8 @@ description = "Web UI (HTTPS)"
 mount = "/data"
 
 [versions]
-available = ["2.45.1"]
-default = "2.45.1"
+available = ["2.45.4"]
+default = "2.45.4"
 
 [ui.fields.name]
 type = "text"

@@ -27,8 +27,8 @@ description = "Web UI"
 mount = "/app/data"
 
 [versions]
-available = ["latest"]
-default = "latest"
+available = ["0.21.2"]
+default = "0.21.2"
 
 [ui.fields.name]
 type = "text"
