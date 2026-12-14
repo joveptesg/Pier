@@ -1,0 +1,2874 @@
+# Japanese (ja) — machine translation of en.yml (Pier admin panel).
+# Same key structure as en.yml; any missing key falls back to en (i18n! fallback).
+# Machine-translated — native review advisable before production.
+
+# Words/labels reused across many screens.
+common:
+  language: 言語
+  logout: ログアウト
+  view_all: すべて表示
+  loading: 読み込み中…
+  no_description: 説明なし
+  cancel: キャンセル
+  copy: コピー
+  optional: （任意）
+  # Client-side toast / fetch messages emitted from shared scripts.
+  copied: コピーしました
+  copy_failed: コピーに失敗しました
+  request_failed: リクエストに失敗しました
+
+
+# Sidebar navigation (labels + collapsed-sidebar tooltips share these keys).
+nav:
+  dashboard: ダッシュボード
+  projects: プロジェクト
+  servers: サーバー
+  sources: ソース
+  s3: S3ストレージ
+  registries: レジストリ
+  packages: パッケージ
+  domains: ドメイン
+  proxy: プロキシ
+  networks: ネットワーク
+  team: チーム
+  tasks: タスク
+  schedules: スケジュール
+  backups: "バックアップ"
+  settings: 設定
+  logs: ログ
+  updates: アップデート
+  notifications: 通知
+  # Sidebar section headers.
+  group:
+    integrations: 連携
+    networking: ネットワーキング
+    system: システム
+
+# Shared chrome rendered by base.html.
+layout:
+  support_pier: Pierを支援
+  deploy_in_progress: 進行中
+  # Deploy badge count: "N deployment(s)". JS picks singular/plural by count.
+  deployments_other: "%{count}件のデプロイ"
+
+# Login + two-factor screen (login.html).
+login:
+  title: ログイン
+  sign_in: ログイン
+  two_factor: 二要素認証（2FA）
+  username: ユーザー名
+  # Example username shown as the field placeholder (the default account name).
+  username_placeholder: admin
+  password: パスワード
+  signing_in: ログイン中…
+  totp_hint: 認証アプリに表示される6桁のコード、またはリカバリーコードを入力してください。
+  verify: 確認
+  verifying: 確認中…
+  back: ← 戻る
+  error:
+    login_failed: ログインに失敗しました
+    invalid_code: コードが正しくありません
+    request_failed: リクエストに失敗しました
+
+# Dashboard (dashboard.html).
+dashboard:
+  title: ダッシュボード
+  subtitle: システムの概要とリソース使用状況
+  architecture: アーキテクチャ
+  cpu_usage: CPU使用率
+  memory: メモリ
+  disk: ディスク
+  containers: コンテナ
+  # Suffixes/labels assembled in Alpine x-text expressions.
+  cores: コア
+  running: 実行中
+  stopped: 停止中
+  docker_engine: Docker Engine
+  version: バージョン
+  api_version: APIバージョン
+  storage_driver: ストレージドライバー
+  images: イメージ
+  projects: プロジェクト
+  no_projects: プロジェクトはまだありません
+  create_first_project: 最初のプロジェクトを作成
+  system: システム
+  hostname: ホスト名
+  os: OS
+  uptime: 稼働時間
+  servers: サーバー
+  memory_by_container: コンテナ別メモリ使用量
+  loading_stats: 統計を読み込み中…
+  no_running_containers: 実行中のコンテナはありません
+  disk_usage: ディスク使用量
+  volumes: ボリューム
+  build_cache: ビルドキャッシュ
+  total_disk_usage: Dockerディスク使用量の合計
+  cores_n_other: "%{count}コア"
+
+# Shared auth-page chrome (auth_base.html).
+auth:
+  tagline: 何でもデプロイ。すべてを自分の手に。
+
+# First-run admin setup (setup.html).
+setup:
+  title: セットアップ
+  proxy_error_title: リバースプロキシ（Traefik）の起動に失敗しました
+  proxy_error_hint: "共有IPのVPSでは、Docker Hubのレート制限が原因であることがよくあります。手動で修正するには、サーバーで次のコマンドを実行してください："
+  proxy_error_after: "再起動後、PierはTraefikを自動的に起動し直します。このバナーは /setup で表示されなくなります。"
+  create_admin: 管理者アカウントを作成
+  subtitle: 初回セットアップです。管理者アカウントを作成してください。
+  username: ユーザー名
+  username_placeholder: admin
+  email: メールアドレス
+  password: パスワード
+  generate_password: 強力なパスワードを生成
+  password_placeholder: 12文字以上、複数の文字種
+  confirm_password: パスワード（確認）
+  confirm_placeholder: パスワードを再入力
+  passwords_no_match: パスワードが一致しません
+  creating: 作成中…
+  strength:
+    very_weak: とても弱い
+    weak: 弱い
+    fair: 普通
+    good: 良い
+    strong: 強い
+  pw_copied: パスワードをクリップボードにコピーしました。今すぐ保存してください — 再表示されません。
+  pw_generated: パスワードを生成しました。フィールドからコピーしてください — 再表示されません。
+  fix_fields: 続行する前に、強調表示された項目を修正してください。
+  setup_failed: セットアップに失敗しました
+
+# CLI authorization page for `npm login --auth-type=web` (cli_login.html).
+cli_login:
+  title: CLIを承認
+  request_desc: コマンドラインツールが、このレジストリでnpmパッケージを公開またはインストールするためのトークンを要求しています。
+  authorizing_as: 承認するユーザー
+  hostname: ホスト名
+  source_ip: 送信元IP
+  user_agent: User-Agent
+  expires_in: 有効期限
+  expired_short: 期限切れ
+  token_name: トークン名
+  token_name_placeholder: ノートPC、CIランナー、…
+  authorize: 承認
+  issuing: トークンを発行中…
+  authorized: CLIを承認しました
+  authorized_hint: "数秒以内にターミナルがトークンを取得します。取得されない場合は、下のトークンをコピーして <code class=\"font-mono\">.npmrc</code> に貼り付けてください。"
+  token_fallback: トークン（フォールバック）
+  token_once: トークンがここに表示されるのはこの1回のみです。CLIが取得すると、このエントリは消去されます。
+  back_to_packages: パッケージに戻る
+  session_expired: セッションの有効期限が切れました
+  expired_hint: "ターミナルで <code class=\"font-mono\">npm login --auth-type=web --registry=…</code> を再実行して、新しいセッションを開始してください。"
+  auth_failed: 承認に失敗しました
+  clipboard_failed: クリップボードへのコピーに失敗しました — 手動で選択してコピーしてください。
+
+# Invitation acceptance (invitations/accept.html).
+invite:
+  title: 招待を承諾
+  verifying: 招待を確認中…
+  invalid_title: 招待が無効です
+  invalid_desc: このリンクは期限切れ、使用済み、または存在しません。招待した人に新しいリンクを送ってもらってください。
+  back_to_login: ログインに戻る
+  welcome: Pierへようこそ
+  invited_as: 招待先：
+  choose_credentials: ユーザー名とパスワードを設定して、アカウントのセットアップを完了してください。
+  username: ユーザー名
+  password: パスワード
+  password_hint: 12文字以上で、ユーザー名やメールアドレスに基づかないものにしてください。
+  create_account: アカウントを作成
+  working: 処理中…
+  created_title: アカウントを作成しました
+  created_desc: アカウントの準備ができました。設定した認証情報でログインしてください。
+  go_to_login: ログイン画面へ
+  accept_failed: 招待の承諾に失敗しました
+
+# Projects list (projects/list.html).
+projects_list:
+  title: プロジェクト
+  heading: プロジェクト
+  subtitle: プロジェクトとスタンドアロンリソースを管理
+  all_servers: すべてのサーバー
+  this_server: このサーバー
+  new: 新規
+  menu_project: プロジェクト
+  menu_project_desc: リソースの論理グループを作成
+  menu_resource: リソース
+  menu_resource_desc: データベース、アプリケーション、サービスをデプロイ
+  federated: フェデレーション
+  managed_on: 管理元：
+  opens_server_ui: そのサーバーのUIを開きます。
+  ports_label: 'ポート：'
+  created_label: '作成：'
+  synced_label: '同期：'
+  standalone_resources: スタンドアロンリソース
+  open_prefix: 開く
+  public: 公開
+  empty_title: プロジェクトはまだありません
+  empty_subtitle: プロジェクトを作成するか、リソースをデプロイして始めましょう
+  modal_title: 新規プロジェクト
+  name_label: 名前
+  description_label: 説明
+  description_placeholder: 説明（任意）
+  port_start_label: 開始ポート
+  port_end_label: 終了ポート
+  create: 作成
+  never: なし
+  sync_pending: 同期待ち
+  error: エラー
+  unknown: 不明
+  last_sync: 最終同期
+  project_created: プロジェクトを作成しました
+  peers_offline_other: "%{count}件のピアがオフライン"
+  synced_peers_other: "%{count}件のピアと同期済み"
+
+# Project detail (projects/detail.html).
+projects_detail:
+  title: プロジェクト
+  edit: 編集
+  delete: 削除
+  name: 名前
+  description: 説明
+  port_start: 開始ポート
+  port_end: 終了ポート
+  save_changes: 変更を保存
+  port_range: ポート範囲
+  not_set: 未設定
+  created: 作成日時
+  services: サービス
+  new_service: 新規サービス
+  open: 開く
+  public: 公開
+  no_services: このプロジェクトにはサービスがありません
+  registry_credentials: レジストリ認証情報
+  registry_credentials_desc: プロジェクト単位の認証情報は、同じレジストリホストのグローバル認証情報より優先されます。
+  add: 追加
+  registry: レジストリ
+  username: ユーザー名
+  label: ラベル
+  actions: 操作
+  test: テスト
+  no_project_creds: 'プロジェクト単位の認証情報はありません。<a href="/settings/registries" class="text-blue-500 hover:underline">グローバル認証情報</a>が使用されます。'
+  add_registry_credential: レジストリ認証情報を追加
+  registry_host: レジストリホスト
+  password_token: パスワード / トークン
+  saving: 保存中…
+  delete_project: プロジェクトを削除
+  delete_services_first: プロジェクトを削除する前に、各サービスを削除してください。
+  close: 閉じる
+  permanent_delete_warning: このプロジェクトは完全に削除されます。
+  type_to_confirm_prefix: 確認のため
+  type_to_confirm_suffix: 'と入力してください：'
+  account_password: アカウントのパスワード
+  enter_password_placeholder: パスワードを入力
+  deleting: 削除中…
+  toast_load_failed: プロジェクトの読み込みに失敗しました
+  confirm_delete_cred_prefix: '認証情報を削除：'
+  toast_cred_added: 認証情報を追加しました
+  toast_connection_ok: 接続に成功しました
+  toast_failed_prefix: '失敗：'
+  unknown: 不明
+  toast_project_updated: プロジェクトを更新しました
+  toast_project_deleted: プロジェクトを削除しました
+  has_services_other: "このプロジェクトには%{count}件のサービスがあります。"
+
+# Servers list (servers/list.html).
+servers_list:
+  title: サーバー
+  heading: サーバー
+  subtitle: "ローカルコア、リモートエージェント、フェデレーションされたピアコアを一か所で管理。"
+  add_server: サーバーを追加
+  add: 追加
+  edit: 編集
+  delete: 削除
+  save: 保存
+  create: 作成
+  done: 完了
+  working: 処理中…
+  rename: 名前を変更
+  test: テスト
+  remove: 削除
+  revoke: 失効
+  revoked: 失効済み
+  local: ローカル
+  peer: ピア
+  mesh_network: メッシュネットワーク
+  mesh_disabled_desc: すべてのPierノード間を結ぶWireGuardトンネル。無効です。
+  mesh_peers: ピア
+  mesh_on: ／サブネット
+  enable_mesh: メッシュを有効化
+  disable: 無効化
+  apply: 適用
+  applying: 適用中…
+  apply_title: すべてのピアでインストール・鍵ペア生成・適用を再実行
+  preflight_title: メッシュの事前チェック
+  preflight_desc: 'メッシュを起動するには、すべてのノードで <span class="font-mono">pier-net-helper</span> が実行されている必要があります。未導入の各ノードで下のコマンドを実行し、<em>再チェック</em>をクリックしてください。'
+  helper_online: ヘルパー稼働中
+  helper_missing: ヘルパーなし
+  helper_permission_denied: ヘルパーに接続できません — ソケットの権限
+  preflight_run_command: "上の赤いノードすべてで、rootとして次のコマンドを実行してください："
+  recheck: 再チェック
+  checking: 確認中…
+  preflight_unreachable: 事前チェックのエンドポイントに接続できません
+  service_dns: サービスDNS
+  service_dns_empty: マッピングはありません。論理名を登録すると、スタックはノードではなく役割でサービスを参照できます。
+  new_plus: + 新規
+  edit_prefix: 編集
+  service_dns_new_title: 新しいサービスDNSマッピング
+  service_dns_form_desc: '<span class="font-mono">db</span> のような名前は、すべてのスタックで <span class="font-mono">db.mesh</span> になります。小文字、[a-z0-9-]、1〜31文字。'
+  name_label: 名前
+  target_server_label: 対象サーバー
+  select_option: "— 選択 —"
+  local_suffix: （ローカル）
+  meshed_only_hint: 実際に注入されるのはメッシュ接続済みのサーバーのみです。メッシュ外のピアはデプロイ時に通知なくスキップされます。
+  port_label: ポート
+  federation_tokens: フェデレーショントークン
+  fed_tokens_empty: 発行済みのトークンはありません。トークンを発行すると、リモートのプライマリpier-coreがここにスタックをデプロイできるようになります。
+  new_token_plus: + 新規トークン
+  never_used: 未使用
+  fed_token_create_title: フェデレーショントークンを発行
+  fed_token_create_desc: 'プレーンテキストのトークンは<strong>一度だけ</strong>表示されます。作成後すぐに、プライマリの「ピアに接続」フォームにコピーしてください。'
+  label_label: ラベル
+  label_hint: このトークンを使用するプライマリを識別する任意の名前。
+  token_for: トークン：
+  reveal_warning: 今すぐコピーしてください — Pierでは二度と表示されません。このダイアログを閉じると、プレフィックスのみ表示されます。
+  reveal_instructions: 'プライマリのpier-coreで：<span class="font-mono">/servers</span> → このピアの行 → <strong>フェデレーショントークン</strong>フィールドにこの値を貼り付けます。'
+  copied_confirm: コピーしました
+  mesh_settings: メッシュ設定
+  mesh_settings_desc: メッシュが無効な間のみ編集できます — 稼働中のメッシュでサブネットを変更すると、割り当て済みのIPがすべて孤立します。
+  subnet_label: サブネット（CIDR）
+  subnet_hint: プレフィックス長は/30以下。/24で254ノードまで収容できます。
+  listen_port_label: 待受ポート
+  listen_port_hint: UDP。すべてのノードのファイアウォールで開放されている必要があります。
+  keepalive_label: PersistentKeepalive（秒）
+  keepalive_hint: 0でキープアライブを無効にします。NAT配下のノードがある場合は25以上を指定してください。
+  cpu: CPU
+  ram: RAM
+  disk: ディスク
+  hostname: ホスト名
+  host: ホスト
+  uptime: 稼働時間
+  os: OS
+  url: URL
+  last_heartbeat: 最終ハートビート
+  never: なし
+  view_snapshot: スナップショットを表示
+  open_panel: パネルを開く
+  kind_agent: エージェント
+  kind_agent_desc: 軽量ワーカー。メタデータはこちらに保持
+  kind_peer: ピアコア
+  kind_peer_desc: 独自のDBを持つ自律型pier-core
+  name_placeholder: 本番サーバー
+  peer_token_instructions: "対象サーバーで「設定 → 外部アクセス → トークンを発行」を開き、発行したトークンを下に貼り付けてください。"
+  peer_token_label: ピアトークン
+  peer_token_placeholder: リモートコアが発行したトークン
+  agent_created: エージェントを作成しました
+  agent_created_desc: リモートサーバーでインストールコマンドを実行してください
+  install_command_expires: インストールコマンド — ブートストラップトークンの有効期限
+  install_command_note: このコマンドはブートストラップを長期トークンと交換し、エージェントを起動します。ブートストラップは1回限りで、再表示されません。インストールに失敗した場合は、サーバーを削除して作成し直し、新しいブートストラップを発行してください。
+  expires_soon: まもなく
+  expires_now: 期限切れ（更新してください — ブートストラップの有効期限が切れました）
+  expires_lt_minute: 1分以内
+  expires_1_minute: あと1分
+  warn_ipv6_only: このホストはIPv6専用のようですが、このサーバーにはパブリックIPv6がありません — ハンドシェイクは失敗します。このサーバーにv6アドレスを追加するか、v4のホストを使用してください。
+  warn_ipv4_no_public: このホストはIPv4ですが、このサーバーにはパブリックIPv4がありません。エージェントからコアへの外向き接続は問題なく行える可能性がありますが、パブリックIPv4へのメッシュフォールバックは機能しません。
+  toast_name_required: 名前を入力してください
+  toast_agent_created: エージェントを作成しました — インストールコマンドを実行してください
+  toast_peer_registered: ピアを登録しました
+  toast_server_online: サーバーはオンラインです
+  remove_confirm_prefix: 削除するには
+  remove_confirm_suffix: "と入力してください："
+  toast_name_mismatch: 名前が一致しません
+  toast_server_removed: サーバーを削除しました
+  toast_renamed: 名前を変更しました
+  configure_aborted: ピアで設定が中断されました。詳細は下のピアの行を確認してください。
+  toast_mesh_active: メッシュが有効になりました
+  toast_mesh_partial: メッシュの設定が一部のみ完了しました
+  toast_enable_mesh_failed: メッシュの有効化に失敗しました
+  toast_command_copied: コマンドをコピーしました
+  toast_create_failed: 作成に失敗しました
+  revoke_confirm_prefix: フェデレーショントークン
+  revoke_confirm_suffix: "を失効させますか？これを使用するプライマリからの呼び出しは401を返すようになります。"
+  toast_token_revoked: トークンを失効させました
+  toast_revoke_failed: 失効に失敗しました
+  toast_token_copied: トークンをコピーしました
+  toast_mapping_updated: マッピングを更新しました。スタックを再デプロイしています
+  toast_mapping_created: マッピングを作成しました。スタックを再デプロイしています
+  toast_save_failed: 保存に失敗しました
+  delete_mapping_confirm_prefix: マッピング
+  delete_mapping_confirm_suffix: "を削除しますか？これを参照するスタックは、次回の再デプロイ時にこのホストを参照できなくなります。"
+  toast_mapping_removed: マッピングを削除しました。スタックを再デプロイしています
+  toast_delete_failed: 削除に失敗しました
+  toast_mesh_reapplied: メッシュを再適用しました
+  toast_apply_partial: 適用が一部失敗しました
+  toast_apply_failed: 適用に失敗しました
+  disable_confirm: メッシュを無効にしますか？すべてのピアでwg0が停止し、Pier側の割り当てが解除されます。
+  disable_uninstall_confirm: 各ピアのpier-net-helper / wireguardパッケージもアンインストールしますか？（OK = アンインストール、キャンセル = 残す）
+  toast_mesh_disabled: メッシュを無効にしました
+  toast_disable_failed: 無効化に失敗しました
+  toast_mesh_settings_saved: メッシュ設定を保存しました
+  service_dns_mappings_other: "%{count}件のマッピング — 変更時にスタックは自動で再デプロイされます"
+  fed_tokens_issued_other: "%{count}件のトークンを発行済み"
+  toast_mesh_partial_other: "メッシュを無効にしました — %{count}件のピアで問題が発生しました"
+  expires_in_minutes_other: "あと%{count}分"
+
+# Server detail (servers/detail.html).
+servers_detail:
+  title: サーバー詳細
+  rename_hint: ダブルクリックで名前を変更
+  save: 保存
+  testing: テスト中…
+  test_connection: 接続テスト
+  open_panel: パネルを開く
+  promote_to_standalone: スタンドアロンに昇格
+  remove: 削除
+  promote_modal_title: "エージェント → スタンドアロンpier-coreに昇格"
+  promote_modal_desc_pre: "サーバー "
+  promote_modal_desc_post: " に現在関連付けられているすべてのサービス、ドメイン、環境変数、バックアップスケジュール、グローバル設定をまとめたバンドルをエクスポートします。これをそのサーバーに適用すると、軽量エージェントではなく完全なPierパネルとして動作するようになります。"
+  promote_heads_up: 注意
+  promote_warn_core: 対象サーバーでpier-core（同じメジャーバージョン）が動作している必要があります。pier-agentしかない場合は、先にpier-coreをインストールしてください。
+  promote_warn_empty_db: 対象のデータベースは空（既存のサービスなし）である必要があります。インポートは上書きを行いません。
+  promote_warn_secrets: "このパネルのユーザー・セッション・シークレットはエクスポート<em>されません</em> — 新しいパネルの起動後に管理者を作成してください。"
+  promote_automatic_title: 自動（推奨）
+  promote_automatic_desc: コアがバンドルをエージェントに送信し、エージェントがpier-coreをダウンロードしてバンドルをインポートし、systemdユニットをインストールしたうえで自身を停止して新しいpier-coreを起動します。ログは対象サーバー上で確認できます。
+  promote_detach_label: エージェントが昇格を受け入れたら、このサーバーをパネルから削除する
+  promoting: 昇格中…
+  promote_now: 今すぐ昇格
+  log_label: "ログ："
+  manual_alternative: 手動で行う場合
+  manual_step1: 1. バンドルをダウンロード
+  download_bundle: バンドルをダウンロード（.json）
+  manual_step2: 2. 対象サーバーに適用
+  close: 閉じる
+  connection_info: 接続情報
+  host: ホスト
+  port: ポート
+  agent_token: エージェントトークン
+  agent_token_prefix_hint: プレフィックスのみ表示されます。完全なトークンはエージェントのsystemdユニット内にあります。
+  bootstrap_pending: ブートストラップ待ち
+  os: OS
+  hostname: ホスト名
+  uptime: 稼働時間
+  location_and_docker: "ロケーションとDocker"
+  location: ロケーション
+  docker_version: Dockerバージョン
+  containers: コンテナ
+  running: 実行中
+  total: 合計
+  images: イメージ
+  last_heartbeat: 最終ハートビート
+  local: ローカル
+  never: なし
+  system_metrics: システムメトリクス
+  unavailable: 利用不可
+  refreshes_every_5s: 5秒ごとに更新
+  cpu_usage: CPU使用率
+  memory: メモリ
+  disk: ディスク
+  no_containers: このサーバーにコンテナはありません
+  col_name: 名前
+  col_image: イメージ
+  col_state: 状態
+  col_status: ステータス
+  bootstrap_waiting: "リモートホストでインストールコマンドが実行されるのを待っています。ブートストラップトークンは1回限りで、作成時にのみ表示されました — コピーは保持していません。"
+  bootstrap_expires_pre: "ブートストラップの有効期限："
+  bootstrap_expires_post: "。インストールコマンドを紛失した場合は、このエージェントを削除して作成し直し、新しいブートストラップを発行してください。"
+  federation_token: フェデレーショントークン
+  paired: ペアリング済み
+  not_paired: 未ペアリング
+  federation_token_desc: "このピアで <span class=\"font-mono\">/servers</span> → フェデレーショントークン → <em>新規トークン</em> から発行したプレーンテキストのトークンを貼り付けてください。Pierはこれをプレーンテキストで保存します（<span class=\"font-mono\">agent_token</span> と同じトレードオフ）。保存後に再表示されることはありません。"
+  working: "処理中…"
+  clear: クリア
+  agent_credential: エージェント認証情報
+  rotate_hint: 新しい長期トークンを生成してエージェントに送信し、エージェントサービスを再起動します。
+  rotate: ローテーション
+  rotating: "ローテーション中…"
+  agent_credential_desc: 使用中の長期トークン（プレフィックスのみ表示。完全な値はリモートホスト上のエージェントのsystemdユニット内にあります）。
+  version: バージョン
+  last_rotated: 最終ローテーション
+  never_rotated: 未ローテーション
+  err_load_server: サーバーの読み込みに失敗しました
+  err_metrics_unavailable: メトリクスを利用できません
+  err_server_offline: サーバーはオフラインです
+  err_fetch_metrics: メトリクスを取得できませんでした
+  toast_renamed: サーバー名を変更しました
+  toast_agent_online: エージェントはオンラインです
+  confirm_promote: "%{name}をスタンドアロンpier-coreに昇格しますか？"
+  confirm_promote_detail: エージェントは自身を停止し、リモートホストではpier-coreが処理を引き継ぎます。
+  toast_promotion_started: 対象サーバーで昇格を開始しました
+  err_bundle_export: バンドルのエクスポートに失敗しました
+  toast_bundle_downloaded: バンドルをダウンロードしました
+  prompt_confirm_removal: "削除するには「%{name}」と入力してください："
+  toast_name_mismatch: 名前が一致しません
+  toast_server_removed: サーバーを削除しました
+  expires_soon: まもなく
+  expires_now: "期限切れ（エージェントを削除して作成し直してください）"
+  expires_lt_minute: 1分以内
+  expires_1_minute: 1分後
+  toast_federation_paired: フェデレーションのペアリングが完了しました
+  toast_save_failed: "保存に失敗しました："
+  confirm_unpair: フェデレーションのペアリングを解除しますか？新しいトークンを貼り付けるまで、プライマリはこのピア上のスタックをデプロイ・再起動できなくなります。
+  toast_federation_unpaired: フェデレーションのペアリングを解除しました
+  toast_unpair_failed: "ペアリングの解除に失敗しました："
+  confirm_rotate: エージェントトークンを今すぐローテーションしますか？エージェントはsystemdによって再起動され、古いトークンは直ちに無効になります。
+  toast_token_rotated: トークンをローテーションしました。エージェントを再起動しています
+  toast_rotate_failed: "ローテーションに失敗しました："
+  expires_in_minutes_other: "%{count}分後"
+  containers_n_other: "%{count}個のコンテナ"
+
+# Resource catalog picker (resources/catalog.html).
+resources_catalog:
+  title: 新しいリソース
+  heading: 新しいリソース
+  subtitle: サーバーにデプロイするリソースを選択してください
+  search_placeholder: 検索…
+  filter_all: すべてのカテゴリ
+  category_git: Gitベース
+  category_docker: Dockerベース
+  category_databases: データベース
+  category_services: サービス
+  loading: カタログを読み込み中…
+  about_aria: 詳細
+  empty_state: 検索に一致するテンプレートはありません
+  trademarks_note: このページに記載されている各商標はそれぞれの企業に帰属します。商標の使用は、提携関係や推奨を意味するものではありません。
+  load_failed: カタログの読み込みに失敗しました
+
+# Resource creation wizard (resources/create.html).
+resources_create:
+  page_title: リソースをデプロイ
+  deploy_heading: デプロイ
+  loading_template: テンプレートを読み込み中…
+  service_name_label: サービス名
+  service_name_fallback: service
+  service_name_hint: コンテナとスタックに使用される名前
+  railpack_first_build_title: 初回ビルドには1〜10分かかる場合があります
+  railpack_first_build_body: "Railpackは依存関係をダウンロードし、プロジェクトをソースからコンパイルします。ピーク時のRAM使用量：Node 約3 GB、Python 約4 GB、Rust 約8 GB。buildkitコンテナはビルド間でレイヤーキャッシュを保持するため、2回目以降のデプロイは大幅に速くなります。"
+  railpack_low_ram_title: "このサーバーのRAMは%{ram} GBしかありません"
+  railpack_low_ram_body: 'このホストでは、Railpackのビルドがメモリ不足で失敗する可能性が高いです。推奨：<strong>4 GB以上のRAM</strong>（Rustプロジェクトは8 GB）。小規模なVPSでも問題なく動作する軽量な代替手段：<a href="/resources/new/dockerfile" class="underline hover:no-underline">Dockerfile</a>、<a href="/resources/new/docker-image" class="underline hover:no-underline">Dockerイメージ</a>、<a href="/resources/new/docker-compose" class="underline hover:no-underline">Docker Compose</a>。'
+  railpack_pick_github: 接続済みのGitHub Appから選択
+  railpack_pick_github_note: （任意 — 公開リポジトリの場合は空欄のまま）
+  github_app_source_label: GitHub Appソース
+  source_none_option: "— なし（公開リポジトリ、または下にURLを貼り付け） —"
+  add_source_button: + 追加
+  railpack_no_sources: 'GitHub Appソースが設定されていません。非公開リポジトリをデプロイするには<a href="/sources" class="underline">接続</a>してください。'
+  repository_label: リポジトリ
+  select_repository_option: リポジトリを選択…
+  private_suffix: （非公開）
+  loading_repositories: リポジトリを読み込み中…
+  repo_filled_hint: URLとブランチを下に入力しました。必要に応じてポートや起動コマンドを調整してください。
+  auto_generated_placeholder: 空欄の場合は自動生成
+  generate_button: 生成
+  railpack_start_cmd_hint: "空欄にすると、Railpackがプロジェクトから自動検出します（例：Nodeでは<code>npm start</code>、Pythonでは<code>python app.py</code>）。独自のエントリーポイントが必要な場合のみ指定してください。"
+  railpack_env_vars_hint: "1行に1つの<code>KEY=VALUE</code>。<em>ビルド</em>時にのみ使用されます。実行時の環境変数は、サービス作成後に「環境」タブで設定してください。コメント（<code>#</code>）と空行は無視されます。"
+  deployment_mode_label: デプロイモード
+  standalone_button: スタンドアロン
+  cluster_button: クラスター
+  cluster_unavailable_hint: クラスターモードを有効にするにはリモートサーバーを追加してください
+  cluster_version_pinned_hint: クラスターモードは固定バージョンで動作します。より新しいバージョンはスタンドアロンインスタンスで利用できます
+  number_of_nodes_label: ノード数
+  node_distribution_label: ノードの配置
+  node_primary: プライマリ
+  node_replica: レプリカ
+  local_suffix: （ローカル）
+  select_github_app_label: GitHub Appを選択
+  select_github_app_source_option: GitHub Appソースを選択…
+  wizard_no_sources: 'GitHub Appソースがありません。<a href="/sources" class="underline">先に接続してください</a>。'
+  pick_from_list_button: 一覧から選択
+  enter_url_manually_button: URLを手動で入力
+  already_deployed_suffix: "— デプロイ済み"
+  change_repos_github: GitHubでリポジトリを変更 ↗
+  manual_url_hint: GitHub Appのインストールがアクセスできるリポジトリである必要があります。認証には上で選択したソースが使用されます。
+  configuration_heading: 構成
+  branch_label: ブランチ
+  loading_branches: ブランチを読み込み中…
+  build_pack_label: ビルドパック
+  build_pack_railpack_option: Railpack（自動ビルド）
+  dockerfile_path_label: Dockerfileのパス
+  compose_location_label: Composeファイルの場所
+  port_label: ポート
+  wizard_railpack_note: Railpackは言語と起動コマンドを自動検出します。初回ビルドには1〜10分かかり、約4 GBのRAM（Rustは8 GB）が必要です。起動コマンドやビルド時の環境変数を指定するには、スタンドアロンのRailpackテンプレートを使用してください。
+  project_label: プロジェクト（任意）
+  no_project_option: プロジェクトなし
+  network_label: ネットワーク
+  default_suffix: （デフォルト）
+  target_server_label: デプロイ先サーバー
+  local_dash_suffix: "— ローカル"
+  offline_suffix: "[オフライン]"
+  target_server_hint: リソースをデプロイするサーバー
+  host_port_label: ホストポート（任意）
+  host_port_auto_placeholder: 自動
+  host_port_hint: "空欄の場合は自動：Pierは標準ポート（例：Postgresなら5432）を試し、使用中の場合はプールから割り当てます。"
+  btn_creating: 作成中…
+  btn_continue: 続行
+  btn_deploy_cluster: クラスターをデプロイ
+  btn_deploy: デプロイ
+  toast_load_failed: テンプレートの読み込みに失敗しました
+  toast_name_required: 名前を入力してください
+  toast_select_source_first: 先にGitHub Appソースを選択してください
+  err_invalid_url: 完全なHTTPS URLを入力してください。例：
+  toast_repo_url_invalid: リポジトリURLが無効です
+  toast_deployed_success: のデプロイに成功しました
+  toast_deploy_started: — デプロイを開始しました。進行状況はサービスページで確認できます
+  toast_resource_exists: 'リソース「%{name}」はすでに存在します。開いています'
+  nodes_n_other: "%{count}ノード"
+  repos_already_deployed_other: "%{count}件のリポジトリはこのPierにデプロイ済みです。再度デプロイすることもできます（別のComposeファイルを使う場合など）。"
+
+# Catalog info modal partial (partials/catalog_info_modal.html).
+catalog_info_modal:
+  close: 閉じる
+  no_extended_description: このテンプレートの詳細な説明はまだありません。
+  deploy_this_service: このサービスをデプロイ
+
+# Resource detail (resources/detail.html). Large multi-tab screen.
+resources_detail:
+  page_title: リソース
+  rename_hint: ダブルクリックで名前を変更
+  save: 保存
+  deploy_in_progress: デプロイ中
+  toast_deploy_failed: デプロイに失敗しました。下のログを確認してください
+  toast_deploy_succeeded: デプロイが完了しました
+  redeploy: 再デプロイ
+  force_deploy: 強制デプロイ（キャッシュなし）
+  deploy: デプロイ
+  start: 起動
+  stop: 停止
+  restart: 再起動
+  env_dirty_title: 環境の変更が適用されていません
+  env_dirty_desc: 実行中のコンテナは以前の値を使用しています。新しい環境を適用するには再デプロイしてください。
+  redeploy_now: 今すぐ再デプロイ
+  tab_overview: 概要
+  tab_databases: データベース
+  tab_data: データ
+  tab_monitor: モニター
+  tab_environment: 環境
+  tab_domains: ドメイン
+  tab_scale: スケール
+  tab_git: Git
+  tab_deployments: デプロイ履歴
+  tab_logs: ログ
+  tab_backups: バックアップ
+  tab_danger: 危険な操作
+  cluster_nodes: クラスターノード
+  add_node: + ノードを追加
+  remove_node: "- ノードを削除"
+  primary: プライマリ
+  replica: レプリカ
+  ports: ポート
+  public: 公開
+  port_protocol: ポートのプロトコル
+  toast_protocol_changed: ポートのプロトコルを更新しました
+  pgvector_title: pgvector（ベクトル検索）
+  pgvector_on: 有効 — このPostgreSQLはpgvectorイメージで動作しています。データベースで拡張機能を作成するには「vector」ボタンを使用してください。
+  pgvector_available: 無効です。切り替えてもデータは保持され、同じPostgreSQLバージョンにpgvectorを追加した状態でコンテナが再起動します。
+  pgvector_alpine_hint: このサービスはalpineイメージで動作しているため利用できません。18-pgvectorバージョンで新しいPostgreSQLを作成し、そこにバックアップを復元してください。
+  pgvector_enable_btn: pgvectorを有効化
+  pgvector_disable_btn: pgvectorを無効化
+  pgvector_enable_confirm: このPostgreSQLをpgvectorイメージに切り替えますか？コンテナは再起動しますが、データは保持されます。
+  pgvector_disable_confirm: 通常のPostgreSQLイメージに戻しますか？vector拡張機能を使用しているデータベースがない場合のみ可能です。
+  pgvector_db_btn_title: このデータベースでCREATE EXTENSION vectorを実行
+  toast_pgvector_switching: イメージを切り替えています。サービスを再デプロイ中…
+  toast_pgvector_extension: vector拡張機能を作成しました
+  local: ローカル
+  no_ports: 割り当てられたポートはありません
+  public_port: 公開ポート
+  make_public: 外部に公開する
+  make_public_desc: "DockerのポートバインディングによるTCPの直接公開です（DBクライアントなど）。切り替えるとこのサービスのコンテナが再作成されます（約3秒の停止）。プラットフォームは稼働を続けます。HTTPでアクセスする場合は「ドメイン」タブを使用してください。"
+  public_toggle_db_confirm: "データベースコンテナを停止して再作成します。続行する前に最新のバックアップがあることを確認してください。続行しますか？"
+  pgdata_at_risk_title: データベースファイルが匿名ボリュームに保存されています
+  live_problem_hint: 前回のデプロイは成功しましたが、現在コンテナが起動していません。「ログ」タブを確認してください。
+  pgdata_at_risk_desc: "このクラスターはサービスの名前付きボリュームの外にあるため、ボリュームのバックアップ対象にならず、コンテナを再作成するたびに消去されます。修復するとデータが名前付きボリュームに移動され、PGDATAがそこに固定されます。"
+  pgdata_not_repairable: "自動修復は利用できません。このサービスにはデータの移動先となる名前付きボリュームがありません。データベースをバックアップしてから、サービスを再作成してください。"
+  pgdata_repair_btn: ストレージを修復
+  pgdata_repairing: 修復中…
+  pgdata_repair_confirm: "ファイルを名前付きボリュームにコピーする間、データベースは停止し、その後再デプロイされます。元のボリュームはそのまま残ります。最新のバックアップがあることを確認してください。続行しますか？"
+  pgdata_repair_done: データベースのストレージを修復しました
+  pgdata_repair_noop: ストレージはすでに正しい状態です。対応は不要です
+  pgdata_unpinned_title: データベースの場所がこのサービスに記録されていません
+  pgdata_unpinned_desc: "データは名前付きボリュームに安全に保存されていますが、パスは実行中のコンテナにのみ設定されています。次回の再デプロイではパスを含まない構成で再構築され、PostgreSQLが空のディレクトリで起動してしまいます。修復するとパスがサービスの環境に記録されます。"
+  recreating_container: 新しいポートバインディングでサービスコンテナを再作成中…
+  reachable_via_suffix: （Traefik経由のHTTPS）。この切り替えはTCPの直接公開にのみ影響し、ドメインは引き続き有効です。ドメインは下の「ドメイン」セクションで管理できます。
+  details: 詳細
+  image: イメージ
+  mode: モード
+  mode_cluster: クラスター
+  mode_standalone: スタンドアロン
+  created: 作成日時
+  project: プロジェクト
+  network: ネットワーク
+  domains: ドメイン
+  multi_service: 複数サービス
+  reload_compose_title: Gitからdocker-compose.ymlを再読み込みし、port_allocationsとTraefikのルートを更新します（再ビルドなし）
+  reload_from_git: ↻ Gitから再読み込み
+  reloading: 再読み込み中…
+  add_domain: + ドメインを追加
+  manage_in_domains_tab: 「ドメイン」タブで管理 →
+  no_domains: ドメインが設定されていません
+  th_domain: ドメイン
+  th_target: ターゲット
+  th_status: ステータス
+  th_ssl: SSL
+  th_actions: 操作
+  auto: 自動
+  inactive: 無効
+  active: 有効
+  activate_domain: ドメインを有効化
+  deactivate_domain: ドメインを無効化
+  edit_domain_title: 編集（パス、プレフィックスの除去）
+  remove_domain_title: ドメインを削除（元に戻せません）
+  internal_network: 内部ネットワーク
+  internal_network_hint: Dockerネットワーク（pier-net）内のサービス同士の接続に使用します
+  connection_urls: 接続URL
+  hide_passwords: パスワードを隠す
+  show_passwords: パスワードを表示
+  hide: 隠す
+  show: 表示
+  host_from_server: ホスト（サーバーから）
+  docker_from_containers: Docker（pier-net内のコンテナから）
+  public_from_anywhere: 公開（どこからでも）
+  advanced: 詳細設定
+  auto_deploy: 自動デプロイ
+  auto_deploy_desc: git pushを受信したら自動的にデプロイします
+  force_https: HTTPSを強制
+  force_https_desc: すべてのドメインでHTTPをHTTPSにリダイレクトします
+  inject_init: initプロセス（PID 1）
+  inject_init_desc: PID 1としてinitを実行し、孤立したプロセスを回収してSIGTERMで正常に停止できるようにします。イメージ自体がPID 1である必要がある場合はオフにしてください。
+  docker_compose: Docker Compose
+  raw: 生データ
+  load_from_git: Gitから読み込み
+  compose_empty_hint: 'デプロイするとComposeの内容が表示されます。プレビューするには「Gitから読み込み」をクリックしてください。'
+  command: コマンド
+  editor_audited_suffix: · 編集者 · 監査対象
+  run: 実行
+  scan: スキャン
+  no_keys: このDBにキーはありません。
+  load_more: さらに読み込む…
+  select_key: キーを選択すると値が表示されます。
+  th_field: フィールド
+  th_value: 値
+  th_member: メンバー
+  th_score: スコア
+  mongo_shell: Mongoシェル
+  running_ellipsis: 実行中…
+  database: データベース
+  no_collections: コレクションはありません。
+  select_collection: コレクションを選択するとドキュメントが表示されます。
+  skip: スキップ
+  total: 件
+  prev: 前へ
+  next: 次へ
+  no_documents: ドキュメントはありません。
+  sql_runner: SQLコンソール
+  sql_editor_role_hint: 編集者ロールが必要です。実行したステートメントは監査されます。
+  history: 履歴
+  history_load_title: クリックしてコンソールに読み込む
+  no_history: 履歴はまだありません。
+  truncated_1000: "— 先頭1000行のみ表示"
+  export: "エクスポート："
+  no_rows_returned: 返された行はありません。
+  exit_fullscreen: 全画面表示を終了
+  fullscreen: 全画面表示
+  minimize: 最小化
+  maximize: 最大化
+  no_tables: テーブルなし
+  no_tables_in_db: このデータベースにテーブルはありません。
+  select_table: テーブルを選択すると構造とデータが表示されます。
+  view_data: データ
+  view_structure: 構造
+  th_column: カラム
+  th_type: 型
+  th_nullable: NULL許可
+  th_default: デフォルト
+  primary_key: 主キー
+  "yes": "YES"
+  "no": "NO"
+  add_row: + 行
+  filter_column: "— 絞り込むカラム —"
+  value_placeholder: 値
+  apply: 適用
+  clear: クリア
+  click_to_view: クリックして表示
+  no_rows: 行はありません。
+  of: /
+  edit: 編集
+  delete_row: 行を削除
+  confirm_delete: 削除を確認
+  read_only_no_pk: 読み取り専用（主キーなし）
+  saving: 保存中…
+  set_null: NULLに設定
+  set_value: 値を設定
+  updates_by_pk_prefix: 更新対象：
+  updates_by_pk_suffix: （主キーで更新）· 編集者 · 監査対象。
+  insert_row: "行を挿入 —"
+  default_prefix: "デフォルト："
+  null_default: NULL / デフォルト
+  insert: 挿入
+  inserting: 挿入中…
+  empty_db_default: 空欄 = DBのデフォルト · 編集者 · 監査対象
+  monitor_intro: "<strong>MONITOR</strong>は、サーバーが実行するすべてのコマンド（とそのデータ）をストリーミングします。そのため、「データ」タブのスナップショットやDockerのログには現れない、一時的なキーやTTLの短いキーの動きを確認できます。<strong>編集者のみ · 監査対象。</strong>実行中はRedisに負荷がかかるため、デバッグ中のみ開いておいてください。<strong>停止</strong>を押すとストリームが閉じ、負荷はすぐに解消されます。"
+  live: ライブ
+  monitor_filter_placeholder: "フィルター（例：foooh:）"
+  autoscroll: 自動スクロール
+  monitor_idle_hint: '<strong>起動</strong>を押すと、Redisのコマンドをリアルタイムでストリーミングします。アプリで操作を行うと、キー（例：<span class="font-mono">"SET" "foooh:…"</span>）がDB番号付き（角括弧内）でリアルタイムに表示されます。'
+  databases: データベース
+  create_database_btn: + データベースを作成
+  th_database: データベース
+  th_owner: オーナー
+  th_privileges: 権限
+  privilege_createrole: ロールの作成を許可
+  privilege_createdb: データベースの作成を許可
+  privileges_label: ユーザー権限
+  privileges_hint: "権限はユーザーに付与され、そのユーザーが所有するすべてのデータベースに適用されます。アプリのマイグレーションが独自のロールを作成する場合に必要です。"
+  privilege_toggle_title: クリックしてオン/オフを切り替え
+  th_password: パスワード
+  th_size: サイズ
+  th_connection_url: 接続URL
+  restore_from_file: ファイルから復元
+  change_password_title: パスワードを変更
+  delete_database: データベースを削除
+  delete_database_title: データベースを削除
+  no_databases: データベースが見つかりません
+  create_database: データベースを作成
+  database_name: データベース名
+  username: ユーザー名
+  password: パスワード
+  auto_generated_placeholder: 空欄の場合は自動生成
+  generate: 生成
+  postgis_extensions: PostGIS拡張機能
+  creating: 作成中…
+  create: 作成
+  change_password: パスワードを変更
+  database_colon: "データベース："
+  user_colon: "ユーザー："
+  new_password: 新しいパスワード
+  changing: 変更中…
+  restore_database: データベースを復元
+  owner_colon: "オーナー："
+  restore_warning_prefix: ⚠ データベース
+  restore_warning_suffix: は<strong>削除されてから再作成</strong>されます。現在のデータはすべて失われます。
+  backup_file: バックアップファイル
+  restore_accepted_hint: "対応形式：.dump（Postgresカスタム形式）、.sql.gz、.tar.gz（クラスター）、.archive.gz（Mongo）。最大5 GB。"
+  restoring: 復元中…
+  restore: 復元
+  env_variables: 環境変数
+  add: + 追加
+  hide_values: 値を隠す
+  show_values: 値を表示
+  developer_view: 開発者ビュー
+  normal_view: 通常ビュー
+  no_env_variables: 環境変数はありません
+  env_dev_hint1: "これらの変数は<code>env_file: .env</code>によってすべてのサービスに自動で注入されます。上書きする場合のみ、<code>docker-compose.yml</code>で<code>environment:</code>を定義してください。"
+  env_dev_hint2: "#の前にスペースがあるインラインコメント（例：KEY=value #comment）は除去されます。"
+  reset: リセット
+  save_redeploy: 保存して再デプロイ
+  add_domain_btn: ドメインを追加
+  no_domains_service: このサービスにはドメインが設定されていません
+  activate: 有効化
+  deactivate: 無効化
+  delete: 削除
+  stack_defines_prefix: このスタックには
+  stack_defines_suffix: 個のサービスが定義されています。サービスごとに個別のドメインを設定でき、ルーティングは対応するコンテナに送られます。
+  domains_for: ドメイン：
+  container_label: "コンテナ："
+  port_label: · ポート
+  orphaned_domains: 孤立したドメイン
+  orphaned_domains_desc: 'これらのドメインは、<span class="font-mono">docker-compose.yml</span>に存在しなくなったComposeサービスを参照しています。削除するか、Composeファイルを修正してください。'
+  scale_load_balancer: スケールとロードバランサー
+  scale_desc1: このサービスのレプリカを複数実行し、Traefikでトラフィックを分散します。
+  scale_desc2: 公開URLとポートは変わりません。各レプリカには、ルーティング専用の内部ホストポートが割り当てられます。
+  total_replicas: レプリカの合計
+  strategy: 方式
+  strategy_round_robin: ラウンドロビン
+  strategy_weighted: 重み付け
+  strategy_sticky: スティッキーセッション（Cookie）
+  session_cookie_name: セッションCookie名
+  per_server_placement: サーバーごとの配置
+  per_server_placement_desc: レプリカを実行するサーバーと、サーバーごとのレプリカ数。
+  replicas_label: レプリカ数
+  weight_label: 重み
+  running: 実行中
+  applying: 適用中…
+  git_configuration: Gitの設定
+  repository_url: リポジトリURL
+  branch: ブランチ
+  build_strategy: ビルド方式
+  git_source_optional: Gitソース（任意）
+  none_public_repo: なし（公開リポジトリ）
+  monorepo_optional: モノレポ（任意）
+  compose_location: Composeファイルの場所
+  compose_location_hint: Composeファイルのパス。ルートディレクトリからの相対パスで解決されます。空欄 = docker-compose.yml。
+  root_directory: ルートディレクトリ
+  root_directory_hint: ビルドコンテキストとして使用するサブディレクトリ。空欄 = リポジトリのルート。
+  watch_paths: 監視パス
+  watch_paths_hint: 1行に1つのglob。変更されたファイルが一致した場合のみ、pushでこのサービスを再デプロイします。空欄 = ルートディレクトリから判定、またはすべてを監視。
+  save_git_config: Gitの設定を保存
+  dependencies: 依存関係
+  dependencies_desc: これらのいずれかがpushで再デプロイされると、このサービスも再デプロイされます。同じプロジェクト内のみ。
+  remove: 削除
+  no_dependencies: 依存関係は宣言されていません。
+  select_service: サービスを選択…
+  webhook: Webhook
+  github_webhook_url: GitHub Webhook URL
+  gitlab_webhook_url: GitLab Webhook URL
+  webhook_secret: Webhookシークレット
+  compose_in_git: Git内のdocker-compose.yml
+  compose_live_read_prefix: 読み込み元ブランチ：
+  compose_live_read_suffix: '<strong>再読み込み</strong>は、コンテナを再ビルド<em>せずに</em>port_allocationsとTraefikのルートを再同期します。Gitで<span class="font-mono">ports:</span>だけを変更した場合に便利です。'
+  refresh: 更新
+  reload_ports_from_git: Gitからポートを再読み込み
+  compose_refresh_hint: <strong>更新</strong>をクリックすると、Gitから現在のファイルを取得します。
+  deploy_now: 今すぐデプロイ
+  back_to_deployments: デプロイ履歴に戻る
+  cicd_deployments: CI/CDデプロイ
+  action_history: 操作履歴
+  never_deployed: このサービスはまだデプロイされていません
+  never_deployed_hint: 作成済みですが、まだビルドされていません。最初のデプロイを開始すると、リポジトリを取得して起動します。
+  no_deployments_yet: デプロイはまだありません
+  no_deployments_hint: デプロイ、停止、再起動の操作がここに表示されます。
+  view_log: ログを表示
+  hide_log: ログを隠す
+  rollback: ロールバック
+  manual_deployment: 手動デプロイ
+  cancelling: キャンセル中…
+  cancel_deploy: デプロイをキャンセル
+  commit: コミット
+  triggered_by: 実行者
+  duration: 所要時間
+  started: 開始
+  finished: 終了
+  build_log: ビルドログ
+  autoscroll_bottom: 末尾まで自動スクロール
+  copy_log: ログをコピー
+  page: ページ
+  services: サービス
+  logs: ログ
+  lines_label: "行数："
+  font_label: "フォント："
+  find_in_logs: ログ内を検索
+  stop_streaming: ストリーミングを停止
+  start_streaming: ストリーミングを開始
+  download_logs: ログをダウンロード
+  follow_autoscroll: 追従（自動スクロール）
+  no_logs: まだ出力はありません。このコンテナはログを出力していません
+  backup_now: 今すぐバックアップ
+  edit_schedule: スケジュールを編集
+  delete_schedule: スケジュールを削除
+  never: なし
+  add_schedule: スケジュールを追加
+  backup_schedules: "バックアップスケジュール"
+  backup_schedules_desc: "1つのデータベースに複数のスケジュールを設定できます。たとえば、あるストレージには毎日、別のストレージには毎時バックアップできます。"
+  th_storage: "ストレージ"
+  cluster_all_dbs: "すべてのデータベース（クラスター）"
+  no_schedules: "バックアップスケジュールはまだありません"
+  th_cron: Cron
+  th_keep: 保持数
+  th_last_run: 前回の実行
+  th_next_run: 次回の実行
+  run_now: 今すぐ実行
+  backup_history: バックアップ履歴
+  cluster_badge: クラスター
+  last: 最終
+  no_backups_yet: バックアップはまだありません
+  manual: 手動
+  download: ダウンロード
+  delete_backup_title: バックアップを削除（ストレージからも削除）
+  danger_zone: 危険な操作
+  danger_zone_intro: ここでの操作は取り消せません。内容を十分に理解したうえで実行してください。
+  delete_resource: リソースを削除
+  delete_resource_desc: コンテナを停止し、関連するすべてのデータなどを削除します。元に戻すことはできません。ご注意ください。
+  for: 対象：
+  domain_supports_hint: "対応形式：domain、https://domain、https://domain/path"
+  strip_path_prefix: 転送前にパスのプレフィックスを除去
+  strip_checked_default: "オン（デフォルト）："
+  strip_checked_text_prefix: バックエンドは
+  strip_checked_text_mid: "でリクエストを受け取ります —"
+  strip_checked_text_suffix: プレフィックスは除去されます。
+  strip_unchecked: "オフ："
+  strip_unchecked_text_prefix: バックエンドは
+  strip_unchecked_text_suffix: をそのまま受け取ります。バックエンドのルーター自体がそのパスで待ち受けている場合に使用します（Telegram型のWebhookボットなど）。
+  edit_domain: ドメインを編集
+  path_prefix: パスのプレフィックス
+  path_prefix_placeholder: /api/v1（または空欄）
+  path_prefix_hint: このパスに一致するリクエストのみをルーティングします。空欄 = ホスト全体。
+  strip_checked: "オン："
+  edit_strip_checked_text: 'バックエンドは<code class="text-[11px] px-1 rounded bg-gray-100 dark:bg-gray-800">/</code>でリクエストを受け取ります（プレフィックスは除去）。'
+  edit_strip_unchecked_text_prefix: バックエンドはフルパスをそのまま受け取ります（例：
+  edit_strip_unchecked_text_suffix: "）。ルーターがすでにプレフィックスを含むTelegram型のWebhookに使用します。"
+  hosts_databases_suffix: サービスを削除する前に、各データベースを削除してください。
+  open_databases_tab: 「データベース」タブを開く
+  delete_permanent_warning: コンテナを停止し、完全に削除します。
+  type_to_confirm_prefix: 確認のため
+  type_to_confirm_suffix: "と入力してください："
+  account_password: アカウントのパスワード
+  enter_password_placeholder: パスワードを入力
+  delete_volumes: ボリュームも削除する（データは完全に失われます）
+  delete_s3_backups: S3のバックアップも削除する（復元できません）
+  deleting: 削除中…
+  delete_db_warning: <strong>DROP DATABASE</strong>を実行し、その所有ユーザーをコンテナから削除します。
+  delete_db_s3_backups: このデータベースのS3バックアップも削除する
+  delete_db_s3_backups_hint: クラスター全体のバックアップ（すべてのデータベースを含む）はどちらの場合も保持されます。
+  restoring_from_prefix: 復元元のバックアップの開始日時：
+  source_label: "ソース："
+  cluster_wide_archive: クラスター全体のアーカイブ
+  target_database: 復元先データベース
+  select_database: データベースを選択…
+  target_database_hint: 「データベース」タブにすでに存在している必要があります。そのオーナーの認証情報が再利用されます。
+  restore_drop_warning_prefix: 復元先のデータベースを<strong>DROP</strong>し、バックアップの内容で置き換えます。現在
+  restore_drop_warning_suffix: にあるデータは失われます。
+  to_confirm: と入力してください
+  make_private_title: サービスを非公開にしますか？
+  make_private_desc: "公開アクセスを無効にすると、<strong>以下のドメインが削除</strong>され、HTTPSルートも削除されます："
+  make_private_note: TCPポート（ある場合）も閉じられます。この操作は元に戻せます。ドメインは後で再追加できます。
+  remove_domains_disable: ドメインを削除して無効化
+  s3_storage: S3ストレージ
+  select_storage: ストレージを選択…
+  schedule: スケジュール
+  cron_daily_2am: 毎日 2:00
+  cron_weekly_sunday: 毎週（日曜 2:00）
+  cron_every_6h: 6時間ごと
+  cron_every_hour: 1時間ごと
+  cron_custom: "カスタム（cron式）"
+  cron_custom_hint: "UTCの5フィールドcron：分 時 日 月 曜日。例：30 3 * * * — 毎日03:30。"
+  retention: 保持数（保持するバックアップの数）
+  ext_postgis_hint: "コア：ジオメトリ、ST_*関数（他の拡張機能に必須）"
+  ext_postgis_topology_hint: トポロジースキーマとトポロジー対応のジオメトリ型
+  ext_postgis_raster_hint: ラスターデータ型と解析関数
+  ext_fuzzystrmatch_hint: soundex、levenshtein — あいまい文字列マッチング
+  ext_tiger_geocoder_hint: "米国のみ：US Census TIGERデータに基づく住所ジオコーダー"
+  cluster_wide: クラスター全体
+  err_conflict: 競合
+  toast_public_enabled: 公開アクセスを有効にしました（ポート%{port}）
+  toast_public_disabled: 公開アクセスを無効にしました
+  toast_public_port_updated: 公開ポートを%{port}に更新しました
+  confirm_change_network: ネットワークを変更しますか？サービスが再デプロイされます。
+  toast_network_changed: ネットワークを変更しました
+  err_db_connect: データベースへの接続に失敗しました。
+  err_load_tables: テーブルの読み込みに失敗しました。
+  err_no_pk_editable: テーブルに主キーがないため、編集できません。
+  err_update_failed: 更新に失敗しました
+  err_no_pk: テーブルに主キーがありません。
+  err_delete_failed: 削除に失敗しました
+  err_enter_value: 少なくとも1つの値を入力してください（またはカラムをNULLに設定してください）。
+  err_insert_failed: 挿入に失敗しました
+  err_monitor_failed: "MONITORに失敗しました："
+  err_load_keys: キーの読み込みに失敗しました。
+  err_mongo_connect: MongoDBへの接続に失敗しました。
+  no_output: （出力なし）
+  confirm_destructive_sql: 破壊的なステートメントのようです（DROP/TRUNCATE、またはWHEREなしのDELETE/UPDATE）。それでも実行しますか？
+  err_query_failed: クエリに失敗しました
+  toast_all_fields_required: すべての項目を入力してください
+  toast_database_created: データベース%{name}を作成しました
+  toast_privileges_updated: "%{name}の権限を更新しました"
+  toast_database_deleted: データベースを削除しました
+  toast_password_required: パスワードを入力してください
+  toast_password_changed: パスワードを変更しました
+  toast_choose_backup_file: 先にバックアップファイルを選択してください
+  toast_database_restored: データベースを復元しました
+  toast_restore_failed: "復元に失敗しました："
+  building: ビルド中…
+  toast_load_resource_failed: リソースの読み込みに失敗しました
+  action_add_node: ノードを追加
+  action_remove_node: ノードを削除
+  confirm_scale_cluster: "クラスターをスケール：%{action}しますか？新しいノード数：%{count}"
+  toast_cluster_scaled: クラスターを%{count}ノードにスケールしました
+  strategy_desc_round_robin: リクエストをレプリカ間で均等に順番に振り分けます。シンプルで予測しやすく、レプリカが同一でステートレスな場合に最適です。
+  strategy_desc_weighted: 各レプリカに重みに比例したトラフィックを振り分けます。性能の異なるサーバーでレプリカを実行する場合に便利です。
+  strategy_desc_sticky: Traefikが最初のリクエストでCookieを設定し、そのクライアントからの以降のリクエストをすべて同じレプリカに固定します。メモリ内のHTTPセッションや長時間のWebSocket接続に必要です。
+  toast_min_replica: レプリカは1つ以上必要です
+  toast_sticky_cookie_required: スティッキー方式にはCookie名が必要です
+  err_scale_failed: スケールに失敗しました
+  toast_saved_redeploying: 保存しました。再デプロイ中…
+  toast_env_saved: 環境を保存しました。適用するには再デプロイしてください
+  toast_select_s3: S3ストレージを選択してください
+  toast_select_database: データベースを選択してください
+  toast_enter_cron: "cron式を入力してください"
+  toast_schedule_saved: スケジュールを保存しました
+  confirm_delete_schedule: このスケジュールを削除しますか？S3にある既存のバックアップは削除されません。
+  toast_schedule_deleted: スケジュールを削除しました
+  toast_backup_started: バックアップを開始しました
+  large_backup_warning: "%{name}のバックアップは%{size}です（上限%{limit}を超過）。データベースのバックアップはアップロード中パネルのメモリに保持されるため、データベースが大きくなり続けるとバックアップに失敗する可能性があります。大きなデータベースには、DBダンプ付きの環境エクスポートを使用してください。ディスクに書き込み、分割してアップロードします。"
+  confirm_delete_backup: "%{when}のバックアップを削除しますか？S3のオブジェクトも削除されます。"
+  toast_backup_deleted: バックアップを削除しました
+  toast_restore_complete: 復元が完了しました
+  toast_resource_started: リソースを起動しました
+  toast_resource_stopped: リソースを停止しました
+  toast_resource_restarted: リソースを再起動しました
+  toast_redeploying: 再デプロイ中…
+  toast_force_deploying: 強制デプロイ中…
+  toast_resource_deleted: リソースを削除しました
+  log_not_deployed: サービスはまだデプロイされていません
+  log_container_not_found: "コンテナが見つかりません：%{name}"
+  log_load_failed: ログの読み込みに失敗しました
+  no_log_output: ログ出力はありません
+  toast_domain_required: ドメインを入力してください
+  toast_domain_added: ドメインを追加しました
+  confirm_remove_domain: このドメインを削除しますか？
+  toast_domain_removed: ドメインを削除しました
+  toast_domain_activated: ドメインを有効化しました。SSL証明書を発行中です
+  toast_domain_deactivated: ドメインを無効化しました
+  confirm_deactivate_domain: "%{name}を無効化しますか？Traefikのルートは削除されますが、すぐに再有効化できるようSSL証明書はキャッシュに残ります。"
+  toast_domain_updated: ドメインを更新しました
+  toast_pick_service: サービスを選択してください
+  toast_dependency_added: 依存関係を追加しました
+  toast_dependency_removed: 依存関係を削除しました
+  toast_repo_url_required: リポジトリURLを入力してください
+  toast_git_config_saved: Gitの設定を保存しました
+  confirm_manual_deploy: 設定済みのGitリポジトリから新しいデプロイを開始しますか？
+  toast_deploy_started: デプロイを開始しました
+  confirm_reload_compose: GitからComposeを再読み込みしますか？ポートとTraefikのルートが再同期されます（実行中のコンテナは再ビルドされません）。
+  toast_compose_reloaded: Composeを再読み込みしました。ポートとTraefikのルートを更新しました
+  toast_no_git_source: Gitソースが設定されていません
+  toast_detected_ports: "検出されたポート："
+  toast_name_required: 名前を入力してください
+  confirm_rename: 名前を変更するとコンテナが再起動します。続行しますか？
+  toast_service_renamed: サービス名を変更しました
+  enabled: を有効にしました
+  disabled: を無効にしました
+  confirm_cancel_deploy: このデプロイをキャンセルしますか？ビルドタスクはバックグラウンドで完了する場合がありますが、デプロイはキャンセル済みとして記録されます。
+  toast_deployment_cancelled: デプロイをキャンセルしました
+  err_cancel_failed: キャンセルに失敗しました
+  confirm_rollback: 以前のバージョンにロールバックしますか？
+  toast_rollback_started: ロールバックを開始しました
+  replicas_lb_other: "%{count}個のレプリカ — Traefikが内部で負荷分散します"
+  rows_n_other: "%{count}行"
+  rows_affected_n_other: "%{count}行が影響を受けました"
+  rows_estimate_n_other: "%{count}行（推定）"
+  matches_n_other: "%{count}件一致"
+  nodes_n_other: "%{count}ノード"
+  deploying_n_other: "%{count}件デプロイ中"
+  running_of_requested_n_other: "%{count}個が実行中（要求数：%{total}）"
+  domains_n_other: "%{count}件のドメイン"
+  reachable_via_domains_other: "このサービスは%{count}件のドメインからアクセスできます"
+  replicas_n_other: "%{count}レプリカ"
+  backups_n_other: "%{count}件"
+  hosts_user_databases_other: "このサービスにはユーザーデータベースが%{count}個あります。"
+  toast_scaled_other: "レプリカを%{count}個にスケールしました"
+
+# Git sources list (sources/list.html).
+sources_list:
+  title: ソース
+  heading: ソース
+  subtitle: アプリケーション用のGitソース
+  connect_github: GitHubを接続
+  add_source: ソースを追加
+  empty_title: ソースが設定されていません
+  empty_description: Gitリポジトリを接続すると、ソースコードから直接アプリケーションをデプロイできます。
+  remove: 削除
+  modal_title: Gitソースを追加
+  name_label: 名前
+  name_placeholder: My GitHub
+  type_label: 種類
+  type_github: GitHub (PAT)
+  type_github_app: GitHub App
+  type_gitlab: GitLab
+  type_bitbucket: Bitbucket
+  type_custom: カスタムGit
+  base_url_label: ベースURL / 組織
+  access_token_label: アクセストークン
+  app_id_label: App ID
+  installation_id_label: Installation ID
+  private_key_label: 秘密鍵（PEM）
+  github_app_help: "github.com/settings/apps でGitHub Appを作成してください。インストール時に、アクセスを許可するリポジトリを選択します。"
+  project_label: プロジェクト
+  all_projects: すべてのプロジェクト
+  save: 保存
+  err_name_required: 名前を入力してください
+  err_github_app_required: "App ID、Installation ID、秘密鍵は必須です"
+  err_url_required: URLを入力してください
+  err_connect_github: GitHubの接続に失敗しました
+  confirm_remove: このソースを削除しますか？
+  toast_added: ソースを追加しました
+  toast_removed: ソースを削除しました
+
+# Git source detail (sources/detail.html).
+sources_detail:
+  title: ソースの詳細
+  github_app_for_private_repos: プライベートリポジトリ用のGitHub App
+  save: 保存
+  delete: 削除
+  app_name: App名
+  rename: 名前を変更
+  update_repos: リポジトリを更新
+  type: 種類
+  html_url: HTML URL
+  api_url: API URL
+  app_id: App ID
+  installation_id: Installation ID
+  not_installed_yet: 未インストール
+  client_id: Client ID
+  client_secret: Client Secret
+  webhook_secret: Webhookシークレット
+  base_url: ベースURL
+  created: 作成日時
+  repositories: リポジトリ
+  repositories_accessible: このGitHub Appからアクセスできるリポジトリです。
+  refresh: 更新
+  private: プライベート
+  no_repositories: リポジトリがありません。「更新」をクリックするか、インストールを更新してください。
+  installation_required: インストールが必要です
+  installation_required_note: このGitHub Appをリポジトリにインストールする必要があります。インストール後、Installation IDはWebhook経由で自動的に保存されます。
+  install_on_repositories: リポジトリにインストール
+  resources: リソース
+  resources_note: このソースを使用してデプロイされたサービスです。
+  col_name: 名前
+  col_status: ステータス
+  col_type: 種類
+  application: アプリケーション
+  open: 開く
+  no_resources: このソースを使用しているリソースはまだありません
+  failed_to_load_source: ソースの読み込みに失敗しました
+  source_saved: ソースを保存しました
+  confirm_deletion: '削除するには「%{name}」と入力してください：'
+  name_does_not_match: 名前が一致しません
+  source_deleted: ソースを削除しました
+
+# Registry credentials (registries/index.html).
+registries_index:
+  title: レジストリ認証情報
+  heading: レジストリ認証情報
+  subtitle: プライベートなコンテナレジストリにサインインして、デプロイ時にイメージをプルできるようにします。
+  add_docker_hub: + Docker Hubを追加
+  add_registry: レジストリを追加
+  scope_all: すべて
+  scope_global_only: グローバルのみ
+  col_registry: レジストリ
+  col_username: ユーザー名
+  col_scope: スコープ
+  col_label: ラベル
+  col_updated: 更新日時
+  col_actions: 操作
+  badge_global: グローバル
+  badge_project: プロジェクト
+  testing: テスト中…
+  test: テスト
+  edit: 編集
+  delete: 削除
+  empty_state: レジストリ認証情報はまだありません。
+  modal_title_edit: レジストリを編集
+  modal_title_add: レジストリを追加
+  field_registry_host: レジストリホスト
+  field_username: ユーザー名
+  field_password_edit: 新しいパスワード / トークン（空欄のままにすると変更しません）
+  field_password_add: パスワード / トークン
+  field_label: ラベル（任意）
+  field_label_placeholder: CIトークン
+  saving: 保存中…
+  save: 保存
+  add: 追加
+  toast_saved: 保存しました
+  toast_deleted: 削除しました
+  toast_connection_ok: 接続に成功しました
+  toast_failed: "失敗しました：%{error}"
+  unknown_error: 不明なエラー
+  confirm_delete: "%{registry} の認証情報を削除しますか？"
+
+# npm packages list (packages/list.html).
+packages_list:
+  title: パッケージ
+  heading: npmパッケージ
+  subtitle: '組み込みのnpm互換レジストリ（<code class="text-xs font-mono">/registry/npm/</code> で提供）です。'
+  configure_client: クライアントの設定
+  in_your_npmrc: 'プロジェクトの <code class="font-mono">.npmrc</code> に記述します：'
+  always_auth_note: 'yarn 1.xでは <code class="font-mono">always-auth=true</code> が必要です（指定しないとGETリクエストでBearerトークンが送信されません）。npm、pnpm、bunでは無視されるため問題ありません。'
+  col_package: パッケージ
+  col_latest: 最新
+  col_versions: バージョン数
+  col_total_size: 合計サイズ
+  col_updated: 更新日時
+  badge_unpublished: 公開取り消し済み
+  badge_deprecated: 非推奨
+  badge_deprecated_title: 最新バージョンは非推奨です。
+  bytes_unit: バイト
+  empty_packages: 'パッケージはまだありません。このレジストリに対して <code class="font-mono text-gray-700 dark:text-gray-300">npm publish</code> を実行すると、ここに表示されます。'
+  tokens_intro: npmレジストリ、CIランナー、外部連携用のBearerトークンです。
+  new_token: + 新しいトークン
+  copy_token_warning: このトークンを今すぐコピーしてください。再表示はされません。
+  dismiss: 閉じる
+  create_token: トークンを作成
+  token_name_placeholder: 例：CI公開用トークン
+  creating: 作成中…
+  create: 作成
+  col_name: 名前
+  col_prefix: プレフィックス
+  col_created: 作成日時
+  col_last_used: 最終使用
+  col_actions: 操作
+  never: なし
+  revoke: 失効
+  empty_tokens: 'トークンはまだありません。上の <strong>+ 新しいトークン</strong> をクリックして作成してください。'
+  proxy_intro: アップストリームのレジストリから公開パッケージをミラーリングします。
+  proxy_help: '有効にすると、このレジストリにまだないパッケージへのリクエスト時に、アップストリームURL（デフォルトは <code>registry.npmjs.org</code>）からpackumentを透過的に取得し、<code>is_proxy = 1</code> としてローカルにキャッシュします。tarballは初回アクセス時に遅延ダウンロードされます。プライベートに公開したパッケージには影響せず、常にプロキシのエントリより優先されます。'
+  enable_proxy: アップストリームプロキシを有効化
+  upstream_url: アップストリームURL
+  packument_ttl: packumentのTTL（秒）
+  max_cache_size: 最大キャッシュサイズ（MiB、0 = 無制限）
+  max_cache_help: '合計がこの上限を超えると、バックグラウンドGCが古いtarballから削除します。目安：<code>npm install next</code> 1回で約100 MiB、小規模チームで2〜5 GiB、CI / 共有ミラーで20 GiB以上。無制限にするには0のままにします（ディスクに余裕があるホストでは推奨）。'
+  on_disk_suffix: （ディスク使用量）
+  saving: 保存中…
+  save: 保存
+  mirror_intro: アップストリームのレジストリからキャッシュされたパッケージです。
+  mirror_help: 各行は、このPierが1回以上取得した公開パッケージです。tarballは遅延取得され、クライアントが実際にインストールしたバージョンだけがディスクに保存されます。メタデータのみのバージョンはSQLiteに保存され、キャッシュサイズの上限には含まれません。
+  pinned_only: 固定のみ
+  refreshing: 更新中…
+  refresh: 更新
+  col_versions_cached: キャッシュ済みバージョン
+  col_tarballs_on_disk: ディスク上のtarball
+  col_last_fetched: 最終取得
+  unpin: 固定解除
+  pin: 固定
+  empty_mirror: 'アップストリームからキャッシュされたパッケージはまだありません。このレジストリに対して <code class="font-mono">npm install &lt;pkg&gt;</code> を実行すると、キャッシュが作成されます。'
+  s3_intro: tarball用のコールドストレージです。
+  s3_help: 公開されたtarballのミラー先となるS3互換ストレージを選択します。tarballは引き続きローカルFSから低レイテンシで配信されます。S3は耐久性のためのバックアップで、VPSの再インストール後に復元できるようにします。ミラーリングを無効にするには未設定のままにします。
+  mirror_tarballs_to: tarballのミラー先
+  s3_disabled_option: "— 無効（ミラーリングしない）—"
+  empty_s3: 'S3ストレージがまだ定義されていません。先に <a href="/s3" class="text-blue-500 hover:underline">S3ストレージ</a> で作成してください。'
+  tab_packages: パッケージ
+  tab_mirror: ミラー
+  tab_tokens: トークン管理
+  tab_proxy: アップストリームプロキシ
+  tab_s3: S3設定
+  revoke_confirm: 'トークン「%{name}」を失効させますか？このトークンを使用しているクライアントは認証できなくなります。'
+  err_create_token: トークンの作成に失敗しました
+  err_save: 保存に失敗しました
+  saved: 保存しました
+  cached_packages_other: "%{count}件のキャッシュ済みパッケージ"
+
+# npm package detail (packages/detail.html).
+packages_detail:
+  title_suffix: パッケージ
+  back_all_packages: すべてのパッケージ
+  badge_unpublished: 公開取り消し済み
+  badge_deprecated: 非推奨
+  latest_deprecated_title: "`latest` バージョンは非推奨です。"
+  latest_label: 最新：
+  bytes_total: バイト（合計）
+  dist_tags_heading: Dist-tags
+  dist_tags_manage_html: 'ターミナルで <code class="font-mono text-gray-700 dark:text-gray-300">npm dist-tag add/rm</code> を使用して管理します。'
+  versions_heading_downloaded: ダウンロード済みバージョン
+  versions_heading: バージョン
+  unpublish_package_btn: パッケージの公開を取り消す
+  col_version: バージョン
+  col_size: サイズ
+  col_integrity: Integrity
+  col_published: 公開日時
+  col_cold_tier: コールドストレージ
+  col_actions: 操作
+  badge_deprecated_inline: 非推奨
+  bytes_unit: バイト
+  cold_tier_uploaded: アップロード済み
+  cold_tier_fs_only: FSのみ
+  undeprecate_btn: 非推奨を解除
+  deprecate_btn: 非推奨にする
+  unpublish_btn: 公開取り消し
+  no_tarballs_cached: ローカルにキャッシュされたtarballはまだありません。
+  download_latest: 最新版をダウンロード
+  proxy_run_prefix: または、このレジストリに対して
+  proxy_run_suffix: を実行します。tarballは遅延取得され、クライアントが実際に要求したバージョンだけがディスクに保存されます。
+  fetching_upstream: アップストリームから取得中…
+  downloaded_version: '✓ %{version} をダウンロードしました（%{size} KiB）'
+  reloading: 再読み込み中…
+  fetch_failed: '取得に失敗しました（%{status}）'
+  downloaded_reloading: ダウンロードしました。再読み込み中…
+  request_method_failed: '%{method} %{path} に失敗しました（%{status}）'
+  deprecate_prompt: '%{name}@%{version} の非推奨メッセージ：'
+  deprecate_prompt_default: 最新バージョンを使用してください
+  unpublish_version_confirm: '%{name}@%{version} の公開を取り消しますか？このバージョンを指定したインストールは失敗するようになります。'
+  unpublish_package_confirm: '%{name} のすべてのバージョンの公開を取り消しますか？再公開するまで、すべてのインストールで404が返されます。'
+  manifest_only_other: "ほか%{count}件はメタデータのみキャッシュ済み · tarballはクライアントがインストールした時点でディスクに保存されます。"
+  versions_other: "%{count}バージョン"
+
+# S3 storages list (s3/list.html).
+s3_list:
+  page_title: S3ストレージ
+  title: S3ストレージ
+  subtitle: データベースのバックアップとファイル保存用のS3互換ストレージ
+  add_storage: ストレージを追加
+  empty_title: S3ストレージが設定されていません
+  empty_desc: データベースの自動バックアップ用に、S3互換ストレージ（AWS S3、MinIO、Backblaze B2など）を追加します。
+  test_connection: 接続テスト
+  test: テスト
+  edit: 編集
+  remove: 削除
+  modal_edit_title: S3ストレージを編集
+  modal_add_title: S3ストレージを追加
+  label_name: 名前
+  placeholder_name: My S3 Backup
+  label_type: 種類
+  type_s3: S3互換
+  label_storage_hostname: ストレージのホスト名
+  label_endpoint: エンドポイント
+  label_region: リージョン
+  label_bucket: バケット
+  label_key_prefix: キープレフィックス
+  key_prefix_help: バケット内の最上位フォルダ（例：サーバー名）。空欄にするとバケットのルートに書き込みます。
+  label_addressing: アドレス指定方式
+  addressing_path: "パス形式 — https://host/bucket"
+  addressing_virtual: "仮想ホスト形式 — https://bucket.host"
+  addressing_help: "ほとんどのセルフホスト型ストレージ（MinIO、Ceph、RustFS）はパス形式を使用します。プロバイダーがホスト名にバケット名を含める必要がある場合（例：Alibaba OSS）は仮想ホスト形式を選択してください。エンドポイントにはバケット名を含めません。"
+  label_access_key: アクセスキー
+  label_secret_key: シークレットキー
+  placeholder_secret_keep: 空欄のままにすると現在の値を維持します
+  placeholder_secret: シークレット
+  save: 保存
+  toast_required: 名前、エンドポイント、バケットは必須です
+  toast_updated: ストレージを更新しました
+  toast_added: ストレージを追加しました
+  toast_connection_ok: 接続に成功しました
+  confirm_remove: このS3ストレージを削除しますか？
+  toast_removed: ストレージを削除しました
+
+# Custom domains (domains/list.html).
+domains_list:
+  check_dns: "DNSを確認"
+  checking_dns: "確認中…"
+  toast_dns_checked: "DNSを確認しました：%{n}件のドメイン"
+  toast_dns_failed: "DNSの確認に失敗しました"
+  dns_mismatch: "DNS → %{ips}"
+  dns_mismatch_hint: "DNSレコードが、このサービスを実行しているサーバーではなく別のサーバーを指しています。この状態ではLet’s Encryptは証明書を発行できません。Aレコードを更新するか、ドメインを削除してください。"
+  dns_nxdomain: "DNS：レコードなし"
+  dns_nxdomain_hint: "ドメインを名前解決できません（Aレコードがない、またはドメインの有効期限切れ）。解決できるようになるまで証明書は発行できません。"
+  dns_proxied: "Cloudflareプロキシ"
+  dns_proxied_hint: "ドメインはCloudflareのエッジに解決されます。プロキシ経由ではHTTP-01による証明書の検証が失敗する場合があります。SSLモードをFullにしてオリジン証明書を使用するか、証明書の発行中はプロキシを一時停止してください。"
+  title: ドメイン
+  heading: ドメイン
+  subtitle: カスタムドメインとSSL証明書を管理
+  add_domain: ドメインを追加
+  add_custom_domain: カスタムドメインを追加
+  domain_label: ドメイン
+  domain_supports: "対応形式："
+  service_label: サービス
+  select_service: サービスを選択…
+  strip_prefix_label: 転送前にパスのプレフィックスを除去
+  strip_checked_label: "オン（デフォルト）："
+  strip_checked_pre: バックエンドは
+  strip_checked_mid: "でリクエストを受け取り、"
+  strip_checked_post: プレフィックスは除去されます。
+  strip_unchecked_label: "オフ："
+  strip_unchecked_pre: バックエンドは
+  strip_unchecked_post: をそのまま受け取ります。バックエンドのルーター自体がそのパスで待ち受ける場合（Telegram形式のWebhookボットなど）に使用します。
+  add: 追加
+  filter_placeholder: サービスで絞り込み…
+  showing: 表示中
+  of: /
+  empty_title: ドメインが設定されていません
+  empty_hint: カスタムドメインを追加するか、プロキシを有効にしてサービスをデプロイしてください
+  no_match: 条件に一致するドメインはありません
+  clear_filter: 絞り込みを解除
+  col_domain: ドメイン
+  col_service: サービス
+  col_type: 種類
+  col_actions: 操作
+  type_auto: 自動
+  type_custom: カスタム
+  delete: 削除
+  toast_load_failed: ドメインの読み込みに失敗しました
+  toast_required: ドメインとサービスは必須です
+  toast_added: ドメインを追加しました
+  toast_add_failed: ドメインの追加に失敗しました
+  error_prefix: "エラー："
+  confirm_remove: このドメインを削除しますか？
+  toast_removed: ドメインを削除しました
+  toast_remove_failed: ドメインの削除に失敗しました
+
+# Reverse proxy settings (proxy/settings.html).
+proxy_settings:
+  title: プロキシ設定
+  heading: リバースプロキシ
+  subtitle: Traefikリバースプロキシ（Pierが自動管理）
+  version_title: Traefikのバージョン
+  version_current: 現在
+  version_latest: 最新版
+  update_available: アップデートあり
+  up_to_date: 最新です
+  checking: 確認中…
+  check_updates: アップデートを確認
+  updating: アップデート中…
+  update_traefik: Traefikをアップデート
+  status_title: プロキシのステータス
+  running: 実行中
+  starting: 起動中…
+  server_ip: サーバーIP
+  detecting: 検出中…
+  domains: ドメイン
+  active_certs: 有効なSSL証明書
+  restart_proxy: プロキシを再起動
+  restarting: 再起動中…
+  config_title: 設定
+  platform_domain_label: プラットフォームドメイン
+  active: 有効
+  not_loaded: 未適用。保存すると適用されます
+  platform_domain_note: "Pier自体のカスタムドメインです。SSL付きでこのパネルにルーティングされます。<code>https://</code> を付けずに入力してください（例：<code>pier.example.com</code>）。"
+  acme_email_label: ACMEメールアドレス
+  acme_email_placeholder: "admin@example.com"
+  acme_email_note: Let's Encryptの証明書に関する通知を受け取るメールアドレス
+  wildcard_domain_label: ワイルドカードドメイン
+  wildcard_domain_note: 自動生成されるサブドメイン用のワイルドカードドメイン（任意）
+  dashboard_label: Traefikダッシュボード
+  dashboard_note: Traefikダッシュボードをポート8080で公開
+  save_settings: 設定を保存
+  load_failed: ステータスの読み込みに失敗しました
+  version_check_failed: Traefikのバージョン確認に失敗しました
+  update_confirm: 最新のTraefikイメージをプルして、プロキシを再起動しますか？
+  update_success: Traefikを %{version} にアップデートしました
+  update_failed: アップデートに失敗しました
+  error_prefix: "エラー：%{message}"
+  restart_success: プロキシを再起動しました
+  restart_failed: プロキシの再起動に失敗しました
+  reconnect_waiting: Traefikを再起動しています。接続が切断されたため、プロキシの復帰を待っています…
+  restart_recovered: "プロキシが復帰しました：%{image}"
+  restart_timeout: 2分以内にプロキシが復帰しませんでした。サーバーを確認してください（ウォッチドッグは再試行を続けます）。
+  save_success: 設定を保存しました
+  save_failed: 設定の保存に失敗しました
+
+# Docker networks (networks/list.html).
+networks_list:
+  title: ネットワーク
+  heading: ネットワーク
+  subtitle: サービスを分離するためのDockerネットワークを管理
+  create_network: ネットワークを作成
+  default_badge: デフォルト
+  driver_label: 'ドライバー：'
+  delete: 削除
+  empty_state: ネットワークが見つかりません
+  name_label: 名前
+  name_help: 英字、数字、ハイフン、アンダースコアのみ使用できます
+  description_label: 説明
+  description_placeholder: フロントエンドサービス用のネットワーク
+  create: 作成
+  toast_created: ネットワークを作成しました
+  toast_deleted: ネットワークを削除しました
+  confirm_delete: 'ネットワーク「%{name}」を削除しますか？'
+  services_n_other: "%{count}件のサービス"
+
+# Docker containers list (containers/list.html).
+containers_list:
+  title: コンテナ
+  heading: コンテナ
+  subtitle: Dockerコンテナを管理
+  show_stopped: 停止中も表示
+  loading: コンテナを読み込み中…
+  col_name: 名前
+  col_image: イメージ
+  col_status: ステータス
+  col_ports: ポート
+  col_actions: 操作
+  action_start: 起動
+  action_stop: 停止
+  action_restart: 再起動
+  empty: コンテナが見つかりません
+  toast_started: コンテナを起動しました
+  toast_stopped: コンテナを停止しました
+  toast_restarted: コンテナを再起動しました
+
+# Docker container detail (containers/detail.html).
+containers_detail:
+  title: コンテナの詳細
+  start: 起動
+  stop: 停止
+  restart: 再起動
+  container_info: コンテナ情報
+  image: イメージ
+  created: 作成日時
+  platform: プラットフォーム
+  resource_usage: リソース使用量
+  memory: メモリ
+  network_io: ネットワークI/O
+  logs: ログ
+  live: ライブ
+  paused: 一時停止中
+  clear: クリア
+  no_logs: まだ出力がありません。このコンテナはまだ何もログに出力していません
+
+# Docker images list (images/list.html).
+images_list:
+  title: イメージ
+  heading: イメージ
+  subtitle: このホスト上のDockerイメージ
+  loading: イメージを読み込み中…
+  col_repository: リポジトリ
+  col_tag: タグ
+  col_size: サイズ
+  col_created: 作成日時
+  col_actions: 操作
+  remove: 削除
+  empty: イメージが見つかりません
+  confirm_remove: このイメージを削除しますか？
+  removed: イメージを削除しました
+
+# Compose stacks list (compose/list.html).
+compose_list:
+  title: スタック
+  heading: Composeスタック
+  subtitle: Docker Composeによるデプロイ
+  new_stack: 新しいスタック
+  loading_stacks: スタックを読み込み中…
+  open_on: "%{name} で開く"
+  created: "作成：%{value}"
+  synced: "同期：%{value}"
+  deploy: デプロイ
+  down: ダウン
+  restart: 再起動
+  logs: ログ
+  delete: 削除
+  move_to: 移動…
+  move_to_tooltip: このスタックをペアリング済みのピアへ移動（ステートレスのみ）
+  open: 開く
+  managed_on: 管理元：
+  not_paired: 未ペアリング
+  not_paired_tooltip: リモート操作を有効にするには、/servers/{peer-id} でフェデレーションをペアリングしてください
+  empty: スタックはまだありません
+  create_first: 最初のスタックを作成
+  migrate_heading_prefix: スタック
+  migrate_heading_suffix: を別のサーバーへ移動
+  migrate_explainer: Pierは選択したピア上にこのスタックを再作成し、その後ローカルのコピーを削除します。ステートフルなスタック（名前付きボリュームを使用）はAPIで拒否されます。
+  target_server: 移動先サーバー
+  select: 選択
+  dns_warning: DNSのAレコードはまだこのサーバーを指しています。ユーザーが新しいノードにアクセスできるよう、移動後にレコードを更新してください。
+  move_it: 移動する
+  moved_to: 移動先：
+  new_stack_id: "新しいスタックID："
+  update_dns_for: "次のDNS Aレコードを更新してください："
+  note: "注意：%{value}"
+  close: 閉じる
+  follow: 自動スクロール
+  creating_on_target: 移動先にスタックを作成中…
+  migration_complete: 移行が完了しました
+  never: なし
+  ago_seconds: "%{n}秒前"
+  ago_minutes: "%{n}分前"
+  ago_hours: "%{n}時間前"
+  ago_days: "%{n}日前"
+  deploying_stack: スタックをデプロイ中…
+  stack_deployed: スタックをデプロイしました
+  peer_action_running: "%{peer} で%{action}を実行中…"
+  peer_action_ok: "%{action}：成功"
+  peer_action_failed: "%{action}に失敗しました：%{error}"
+  logs_title: "ログ · %{name}（%{peer}）"
+  loading_snapshot: スナップショットを読み込み中…
+  empty_log: （空）
+  snapshot_loaded: スナップショットを読み込みました。
+  snapshot_failed: "スナップショットの取得に失敗しました：%{error}"
+  streaming_live_from: "%{peer} からライブストリーミング中"
+  stream_error: ストリームエラー。ピアの証明書が信頼されていない可能性があります。モーダルを開き直してください。
+  live_stream_unavailable: "ライブストリームを利用できません：%{error}"
+  stack_stopped: スタックを停止しました
+  confirm_remove: このスタックを削除しますか？
+  stack_removed: スタックを削除しました
+
+# Compose stack editor (compose/editor.html).
+compose_editor:
+  title_new: 新しいスタック
+  title_edit: スタックを編集
+  deploy_on: デプロイ先
+  deploy_on_help: 'ローカルはこのサーバー上で実行されます。ピアを選択するには、<span class="font-mono">/servers/&lt;peer-id&gt;</span> でフェデレーショントークンをペアリングしておく必要があります。'
+  stack_name: スタック名
+  compose_yaml: Compose YAML
+  saving: 保存中…
+  create_stack: スタックを作成
+  save_changes: 変更を保存
+  deploying: デプロイ中…
+  save_deploy: 保存してデプロイ
+  target_local: このサーバー（ローカル）
+  target_peer: "%{name}（ピア）"
+  error_load_stack: スタックの読み込みに失敗しました
+  toast_created: スタックを作成しました
+  toast_created_peer: ピア上にスタックを作成しました
+  toast_saved: スタックを保存しました
+  toast_deployed: スタックをデプロイしました
+
+# Settings — main (settings/index.html).
+settings_index:
+  page_title: 設定
+  heading: 設定
+  subheading: アプリケーションの設定
+  general_title: 一般
+  app_url: アプリケーションURL
+  app_url_desc: Pierへのアクセスに使用するURL
+  timezone: タイムゾーン
+  timezone_desc: 通知とタイムスタンプに使用されます。
+  timezone_now: '現在：'
+  cleanup_title: システムのクリーンアップ
+  build_cache: ビルドキャッシュ
+  build_cache_desc: 未使用のDockerビルドレイヤー
+  clean: クリーンアップ
+  dangling_images: ダングリングイメージ
+  dangling_images_desc: 再ビルド後に残ったタグなし（<none>）のレイヤー
+  stopped_containers: 停止中のコンテナ
+  stopped_containers_desc: 実行されていないコンテナの書き込み可能レイヤー
+  railpack_buildkit_cache: Railpack BuildKitキャッシュ
+  railpack_buildkit_cache_desc: 自動ビルド（Railpack）が使用するレイヤーキャッシュ。Dockerとは別にbuildkitコンテナ内に保存されます
+  cleaning: クリーンアップ中…
+  clean_all: すべてクリーンアップ
+  auto_cleanup: 自動クリーンアップ
+  enable_scheduled_cleanup: 定期クリーンアップを有効化
+  enable_scheduled_cleanup_desc: Dockerリソースを自動的にクリーンアップします
+  interval: 間隔
+  every_12_hours: 12時間ごと
+  every_24_hours: 24時間ごと
+  every_48_hours: 48時間ごと
+  every_7_days: 7日ごと
+  unused_images: 未使用のイメージ
+  unused_images_desc: どのコンテナやサービスからも参照されていないタグ付きイメージ
+  freed: '解放：'
+  cleanup_failed: 'クリーンアップに失敗：'
+  nothing_to_clean: クリーンアップ対象はありません
+  autobuild_title: 自動ビルド（Railpack）
+  autobuild_desc: 並列実行できるRailpackビルドの数を制御します。各ビルドはコンパイル中に数GBのRAMを使用することがあるため、デフォルトの上限1は小規模なVPSホストにとって安全な設定です。ホストに余裕がある場合にのみ引き上げてください。
+  currently_running: 現在の値
+  currently_running_desc: 実行中のセマフォの有効な許可数
+  max_parallel_builds: 最大並列ビルド数
+  saved_value_range: '保存済みの値（pier-coreの次回再起動時に適用）。範囲：'
+  saving: 保存中…
+  save: 保存
+  env_override_notice: '<strong>環境変数で管理されています。</strong>systemdユニットで <code class="text-[11px]">PIER_RAILPACK_MAX_PARALLEL_BUILDS</code> が設定されているため、保存済みの値は無視されます。UIの値を使用するには、この環境変数を削除してpier-coreを再起動してください。'
+  restart_required: 再起動が必要です。
+  restart_required_saved: 保存済みの値
+  restart_required_differs: が実行中の値と異なります
+  restart_required_run: 変更を反映するには、ホストで
+  restart_required_take_effect: を実行してください。
+  what_is_this: これは何ですか？
+  federation_intro: 'フェデレーションには2つの方向があります。このタブは<strong>受信</strong>方向、つまり別のpier-coreにこのサーバーを操作する権限を与えるためのものです。'
+  federation_outgoing: '<strong>送信</strong>方向（ここから他のサーバーを操作する）は、<a href="/servers" class="text-blue-500 hover:underline">サーバー</a> ページで種類「ピアコア」を選択して管理します。'
+  federation_incoming: '<strong>受信</strong>方向はここで管理します。トークンを発行し、別のpier-coreの運用者に渡してください。相手が自分のパネルの「サーバーを追加 → ピアコア」フォームにトークンを貼り付けると、そのパネルからREST経由でこのパネルに管理者相当のアクセスができるようになります。'
+  tokens_grant_admin: トークンは完全な管理者権限を付与します。いつでも失効させることができ、どちらの場合もこのコアは自律的に動作し続けます。
+  protocol_note: 'プロトコル：<code class="font-mono bg-gray-100 dark:bg-gray-800 px-1 rounded">X-Pier-Peer-Token</code> ヘッダーで認証されたリクエストは、<code class="font-mono bg-gray-100 dark:bg-gray-800 px-1 rounded">peer_grants</code> の行と照合され、その呼び出しに限り管理者セッションとして扱われます。'
+  issued_tokens: 発行済みトークン
+  issue_token: トークンを発行
+  col_name: 名前
+  col_status: ステータス
+  col_last_used: 最終使用
+  col_from_ip: 接続元IP
+  col_actions: 操作
+  status_active: 有効
+  status_revoked: 失効済み
+  revoke: 失効
+  no_tokens: 発行済みのトークンはまだありません。
+  issue_peer_token: ピアトークンを発行
+  issue_peer_token_desc: 別のpier-coreがAPI経由でこのパネルを管理できるようにする、長期間有効なトークンを生成します。
+  name_placeholder: 本部パネル
+  generate: 生成
+  token_issued: トークンを発行しました
+  token_shown_once: このトークンは一度しか表示されません。今すぐコピーしてください。
+  done: 完了
+  profile: プロフィール
+  username: ユーザー名
+  email: メールアドレス
+  role: ロール
+  member_since: 登録日
+  last_login: 最終ログイン
+  change_password: パスワードを変更
+  current_password: 現在のパスワード
+  new_password: 新しいパスワード（8文字以上）
+  confirm_new_password: 新しいパスワード（確認）
+  all_sessions_logged_out: 他のすべてのアクティブなセッションはログアウトされます。
+  updating: 更新中…
+  update_password: パスワードを更新
+  active_sessions: アクティブなセッション
+  logout_everywhere_else: 他のすべてのセッションからログアウト
+  col_device: デバイス
+  col_ip: IP
+  col_started: 開始日時
+  this_session: このセッション
+  no_active_sessions: アクティブなセッションはありません。
+  account_security: アカウントのセキュリティ
+  two_factor_auth: 二要素認証（2FA）
+  audit_log: 監査ログ
+  delete_confirmation: 削除の確認
+  require_account_password: アカウントのパスワードを要求
+  require_account_password_desc: プロジェクト、サービス、データベースを削除する際にパスワードの入力を求めます。このインスタンスのすべての管理者に適用されます。
+  danger_zone: 危険な操作
+  reset_data: データをリセット
+  reset_data_desc: すべてのプロジェクト、リソース、設定を削除します
+  coming_soon: 近日公開
+  tab_general: 一般
+  tab_cleanup: クリーンアップ
+  tab_railpack: 自動ビルド（Railpack）
+  tab_external_access: 外部アクセス
+  tab_account: アカウント
+  tab_security: セキュリティ
+  tab_danger: 危険な操作
+  name_required: 名前を入力してください
+  confirm_revoke_token: 'トークン「%{name}」を失効させますか？'
+  token_revoked: トークンを失効させました
+  failed_load_railpack: Railpackの設定の読み込みに失敗しました
+  must_be_between: "%{min}〜%{max}の範囲で指定してください"
+  saved_restart_required: 保存しました。再起動が必要です
+  saved: 保存しました
+  save_failed: 保存に失敗しました
+  done_refreshing: 完了しました。更新中…
+  cleanup_complete: クリーンアップが完了しました
+  error_prefix: 'エラー：'
+  unknown: 不明
+  passwords_no_match: パスワードが一致しません
+  password_too_short: パスワードは8文字以上にしてください
+  current_password_incorrect: 現在のパスワードが正しくありません
+  failed: 失敗しました
+  password_updated: パスワードを更新しました。他のセッションはログアウトされました
+  confirm_revoke_session: このセッションを無効にしますか？
+  session_revoked: セッションを無効にしました
+  confirm_logout_others: 他のすべてのセッションからログアウトしますか？
+  sessions_revoked_count: "%{count}件のセッションを無効にしました"
+  images_will_be_removed_other: "%{count}個のイメージが削除されます"
+  parallel_builds_other: "%{count}並列"
+
+# Settings — system logs (settings/logs.html).
+settings_logs:
+  title: システムログ
+  heading: システムログ
+  lines_suffix: 行
+  no_units: 'このホストには許可リストに含まれるsystemdユニット（<code class="px-1 py-0.5 rounded bg-yellow-100 dark:bg-yellow-900/40 text-xs">pier</code>、<code class="px-1 py-0.5 rounded bg-yellow-100 dark:bg-yellow-900/40 text-xs">pier-agent</code>）がインストールされていません。'
+  unit_title: ユニット
+  period_title: 期間
+  period_5min: 5分
+  period_15min: 15分
+  period_1h: 1時間
+  period_6h: 6時間
+  period_24h: 24時間
+  period_7d: 7日
+  period_all: すべて
+  lines_title: 行数
+  lines_30: 30行
+  lines_100: 100行
+  lines_500: 500行
+  lines_1000: 1000行
+  lines_5000: 5000行
+  priority_title: 優先度
+  priority_all: すべてのレベル
+  priority_err: エラー
+  priority_warning: 警告以上
+  priority_info: 情報以上
+  priority_debug: デバッグ以上
+  refresh_title: スナップショットを更新
+  live: ライブ
+  paused: 一時停止中
+  clear_title: バッファをクリア
+  clear: クリア
+  copy_title: クリップボードにコピー
+  download_title: .logをダウンロード
+  streaming: ストリーミング中
+  snapshot: スナップショット
+  empty: 選択したフィルターに該当するログ行はありません。
+  ws_connect_failed: 'WebSocketの接続に失敗しました：%{message}'
+
+# Settings — notifications (settings/notifications.html).
+settings_notifications:
+  title: 通知
+  heading: 通知
+  subtitle: インフラに関する通知を受け取ります。
+  no_channel_warning: 有効な通知チャンネルがありません。下のトグルは発火しますが、配信は行われずスキップされます。
+  last_prefix: '前回：'
+  tab_alerts: アラート
+  email_subtitle: SMTP、Brevo APIまたはResend APIでアラートを配信します。
+  from_name_label: 差出人名
+  from_address_label: 差出人アドレス
+  send_alerts_to_label: アラートの送信先
+  delivery_driver_label: 配信ドライバー
+  host_label: ホスト
+  port_label: ポート
+  encryption_label: 暗号化
+  encryption_none: なし
+  username_label: ユーザー名
+  password_label: パスワード
+  saved_badge: 保存済み
+  password_keep_placeholder: 保存済みのパスワードを維持する場合は空欄のまま
+  smtp_password_placeholder: SMTPパスワード
+  timeout_label: タイムアウト（秒）
+  brevo_api_key_label: Brevo APIキー
+  key_keep_placeholder: 保存済みのキーを維持する場合は空欄のまま
+  brevo_help: '<span class="font-mono">app.brevo.com/settings/keys/api</span> でトランザクション用APIキーを作成してください。'
+  resend_api_key_label: Resend APIキー
+  resend_help: '<span class="font-mono">resend.com/api-keys</span> でAPIキーを作成してください。'
+  saving: 保存中…
+  save: 保存
+  sending: 送信中…
+  send_test_email: テストメールを送信
+  send_test: テスト送信
+  telegram_subtitle: ボット経由でTelegramチャットにアラートを送信します。
+  bot_token_label: ボットトークン
+  bot_token_keep_placeholder: 保存済みのトークンを維持する場合は空欄のまま
+  telegram_help: Telegramの@BotFatherで作成します。トークンは暗号化され、再表示されることはありません。
+  chat_id_label: チャットID
+  chat_id_placeholder: '-1001234567890 または @channelname'
+  discord_subtitle: Incoming Webhook経由でDiscordチャンネルにアラートを送信します。
+  webhook_url_label: Webhook URL
+  url_keep_placeholder: 保存済みのURLを維持する場合は空欄のまま
+  discord_help: サーバー設定 → 連携サービス → ウェブフック → 新しいウェブフック → ウェブフックURLをコピー
+  ping_channel_label: 'アラート発生時にチャンネルへメンション（<span class="font-mono">@here</span>）'
+  slack_subtitle: Incoming Webhook経由でSlackチャンネルにアラートを送信します。
+  slack_help: Slackアプリ → Incoming Webhooks → 有効化 → Add New Webhook to Workspace の順に作成します。
+  group_deployments: デプロイ
+  group_backups: バックアップ
+  group_server: サーバー
+  metric_disk: ディスク
+  metric_heartbeat: ハートビート
+  metric_container_cpu: コンテナCPU
+  metric_container_ram: コンテナRAM
+  metric_days_left: 残り日数
+  metric_deploy_failure: デプロイ失敗
+  metric_deploy_success: デプロイ成功
+  metric_backup_failure: バックアップ失敗
+  metric_backup_success: バックアップ成功
+  metric_container_status: コンテナのステータス変化
+  metric_docker_cleanup_success: Dockerクリーンアップ完了
+  metric_docker_cleanup_failure: Dockerクリーンアップ失敗
+  metric_server_reachable: サーバーのオンライン復帰
+  fires_on_every: '%{label}のたびに通知'
+  sustained_suffix: （%{min}分間継続）
+  load_alerts_failed: 'アラートの読み込みに失敗しました：'
+  threshold_updated: しきい値を更新しました
+  update_failed: '更新に失敗しました：'
+  load_telegram_failed: 'Telegram設定の読み込みに失敗しました：'
+  status_saved: 保存しました
+  enter_telegram_first: 先にbot_tokenとchat_idを入力してください
+  test_notification_sent: テスト通知を送信しました
+  test_failed: 'テストに失敗しました：'
+  load_email_failed: 'メール設定の読み込みに失敗しました：'
+  test_email_sent: テストメールを送信しました
+  load_discord_failed: 'Discord設定の読み込みに失敗しました：'
+  enter_discord_first: 先にDiscordのWebhook URLを入力してください
+  test_discord_sent: Discordにテストメッセージを送信しました
+  load_slack_failed: 'Slack設定の読み込みに失敗しました：'
+  enter_slack_first: 先にSlackのWebhook URLを入力してください
+  test_slack_sent: Slackにテストメッセージを送信しました
+  days_other: "%{count}日"
+
+# Settings — updates (settings/updates.html).
+settings_updates:
+  updater_running: "Pierをアップデート中…"
+  updater_running_detail: "インストーラーがPier本体、ヘルパー、各サービスをアップデートしています。途中でパネルが再起動します。数分かかる場合があります。"
+  updater_timeout: "30分以内にアップデートが完了しませんでした。サーバーを確認してください：journalctl -u pier-updater"
+  updater_banner_title: "ワンクリックでの完全アップデートを有効化"
+  updater_banner_desc: "このサーバーは旧バージョンのインストーラーでセットアップされているため、パネルからのアップデートではPierのバイナリのみが置き換わり、ヘルパーやシステムサービスは更新されません。SSHでインストーラーを一度実行してください。以後はパネルからのアップデートですべてが自動的に更新されます。"
+  self_update_disabled_title: "パネルからのアップデートは無効です"
+  self_update_disabled_desc: "このサーバーは管理者が手動で管理しています。新しいバージョンの確認は引き続き可能です。インストールはSSHで行ってください。パネルからのアップデートを再び有効にするには、サーバーで次のコマンドを実行してください："
+  page_title: アップデート
+  heading: アップデート
+  subheading: Pierのバージョンとアップデート設定を管理します
+  current_version: 現在のバージョン
+  version_label: バージョン
+  version_desc: インストール済みのPierバージョン
+  build_date_label: バイナリのビルド日時
+  build_date_desc: このバイナリがコンパイルされた日時
+  uptime_label: 稼働時間
+  uptime_desc: 前回の再起動からの経過時間
+  update_check: アップデートの確認
+  latest_build: 最新ビルド
+  badge_update_available: アップデートあり
+  badge_up_to_date: 最新
+  checking: 確認中…
+  check_for_updates: アップデートを確認
+  new_version_available: 新しいバージョンがあります
+  build_prefix: 'ビルド：'
+  download_size_prefix: 'ダウンロードサイズ：'
+  install_update_label: アップデートをインストール
+  install_update_desc: アップデート後、Pierは自動的に再起動します
+  update_and_restart: 更新して再起動
+  update_complete_title: アップデート完了
+  update_complete_desc: Pierのアップデートが完了しました。
+  update_failed: アップデートに失敗しました
+  check_failed_title: 確認に失敗しました
+  helper_unreachable_title: 特権ヘルパーに接続できません — アップデートは失敗します
+  update_settings: アップデート設定
+  update_mode_label: アップデートモード
+  update_mode_desc: 利用可能なアップデートをPierがどう扱うかを選択します
+  mode_auto_label: 自動
+  mode_auto_desc: アップデートを自動でダウンロードしてインストールします
+  mode_notify_label: 通知のみ
+  mode_notify_desc: アップデートを確認して通知しますが、自動ではインストールしません
+  mode_manual_label: 手動
+  mode_manual_desc: 手動で実行したときのみアップデートを確認・インストールします
+  auto_check_label: アップデートを自動確認
+  auto_check_desc: バックグラウンドで定期的に新しいバージョンを確認します
+  settings_saved: 設定を保存しました
+  saving: 保存中…
+  save_settings: 設定を保存
+  check_status_initial: '「アップデートを確認」をクリックして確認してください'
+  unknown: 不明
+  unknown_lower: 不明
+  unavailable: 利用不可
+  load_settings_failed: アップデート設定の読み込みに失敗しました
+  check_failed_status: 確認に失敗しました
+  new_build_available: '新しいビルドがあります：%{build}'
+  running_latest: 最新バージョンを使用しています
+  check_updates_failed: 'アップデートの確認に失敗しました：%{error}'
+  confirm_install: Pierがアップデートをダウンロードして再起動します。続行しますか？
+  progress_downloading: アップデートをダウンロード中…
+  progress_downloading_detail: 接続状況によっては時間がかかる場合があります
+  progress_installing: アップデートをインストール中…
+  progress_installing_detail: アップデートを適用し、再起動の準備をしています
+  progress_restarting: Pierを再起動中…
+  progress_restarting_detail: サーバーを再起動しています。しばらくお待ちください…
+  progress_reconnecting: 再接続中…
+  update_failed_fallback: アップデートに失敗しました
+  update_request_failed: 'アップデートのリクエストに失敗しました：%{error}'
+  progress_complete: アップデート完了！
+  progress_complete_detail: Pierのアップデートが完了しました
+  reconnect_timeout: Pierがまだ再起動中の可能性があります。ページを手動で再読み込みしてください。
+  save_settings_failed: 設定の保存に失敗しました
+  save_failed: '保存に失敗しました：%{error}'
+
+# Account security / 2FA (account/security.html).
+account_security:
+  title: セキュリティ
+  heading: セキュリティ
+  subtitle: アカウントの二要素認証（TOTP）。
+  tfa_title: 二要素認証（2FA）
+  not_enabled: 無効です。有効にすると、ログインのたびに認証アプリのワンタイムコードが必要になります。
+  enabled_since: 有効化日時：
+  enable_2fa: 2FAを有効化
+  disable_2fa: 2FAを無効化
+  step1_scan: 1. 認証アプリでスキャン
+  enter_secret_manually: 'または、次のシークレットを手動で入力してください：'
+  step2_save_codes: 2. リカバリーコードを保存
+  save_codes_hint: 安全な場所に保管してください。認証アプリにアクセスできなくなった場合、各コードを1回ずつログインに使用できます。
+  step3_verify: 3. 現在のコードで確認
+  confirm: 確認
+  disable_hint: 確認のため、現在のTOTPコードまたはリカバリーコードのいずれかを入力してください。
+  disable_placeholder: 123456 または XXXX-XXXX-XXXX
+  disable: 無効化
+  setup_failed: セットアップに失敗しました
+  verify_failed: 確認に失敗しました
+  disable_failed: 無効化に失敗しました
+  notice_enabled: 2FAを有効にしました。次回のログインからコードが必要になります。
+  notice_disabled: 2FAを無効にしました。
+  recovery_codes_remaining_other: "リカバリーコードが残り%{count}個あります。"
+
+# Audit log (audit/index.html).
+audit_index:
+  title: 監査ログ
+  heading: 監査ログ
+  subtitle: このサーバーの認証およびセッションのイベント。
+  refresh: 更新
+  filter_event_type: イベント種別
+  filter_all: すべて
+  filter_ip_prefix: IPプレフィックス
+  filter_since: 開始（UTC）
+  filter_until: 終了（UTC）
+  col_when: 日時（UTC）
+  col_event: イベント
+  col_user: ユーザー
+  col_ip: IP
+  col_ua: UA
+  col_details: 詳細
+  empty: 条件に一致するイベントはありません。
+  prev: 前へ
+  next: 次へ
+  pagination_range: '<span x-text="offset + 1"></span>–<span x-text="Math.min(offset + events.length, total)"></span>件目／全<span x-text="total"></span>件'
+
+# Team management (team/index.html).
+team_index:
+  title: チーム
+  heading: チーム
+  subtitle: 'チームメイトを招待し、グローバルロールを管理します。プロジェクト単位のアクセス権は、各プロジェクトの<span class="font-medium">メンバー</span>タブで設定します。'
+  invite_user_button: + ユーザーを招待
+  col_user: ユーザー
+  col_role: ロール
+  col_status: ステータス
+  col_2fa: 2FA
+  col_joined: 参加日
+  col_actions: 操作
+  status_active: 有効
+  status_disabled: 無効
+  twofa_on: 有効
+  change_role: ロールを変更
+  delete: 削除
+  empty_users: ユーザーはまだいません。
+  invite_modal_title: ユーザーを招待
+  email_label: メールアドレス
+  default_role_label: デフォルトのグローバルロール
+  role_option_user: ユーザー（システム権限なし）
+  role_option_admin: 管理者（オーナーのみ付与可）
+  link_expires_label: リンクの有効期限（時間）
+  create_invite: 招待を作成
+  working: 処理中…
+  invite_link_intro: 次の宛先にこのワンタイムリンクを送信してください：
+  invite_link_warning: このリンクは再表示されません。
+  done: 完了
+  toast_load_failed: 読み込みに失敗しました
+  toast_invite_failed: 招待に失敗しました
+  confirm_delete_user: '%{username}を削除しますか？この操作は元に戻せません。'
+  toast_user_deleted: ユーザーを削除しました
+  toast_delete_failed: 削除に失敗しました
+  prompt_new_role: '%{username}の新しいグローバルロール（owner/admin/user）：'
+  toast_role_updated: ロールを更新しました
+  toast_role_change_failed: ロールの変更に失敗しました
+  expires_in_hours_other: "有効期限：残り%{count}時間。"
+
+# Tasks list (tasks/list.html).
+tasks_list:
+  title: タスク
+  heading: タスク
+  subtitle: 保存済みのシェルタスクと、すべての実行のグローバル履歴です。繰り返し行う作業にはテンプレートを、単発の作業にはアドホックコマンドを使用します。
+  new_template: + 新規テンプレート
+  run_ad_hoc: アドホックコマンドを実行
+  templates: テンプレート
+  col_name: 名前
+  col_command: コマンド
+  col_timeout: タイムアウト
+  col_actions: 操作
+  run: 実行
+  delete: 削除
+  no_templates: テンプレートはまだありません。
+  recent_runs: 最近の実行
+  col_status: ステータス
+  col_server: サーバー
+  col_triggered_by: 実行者
+  col_started: 開始
+  no_runs: 実行履歴はまだありません。
+  new_template_title: 新規タスクテンプレート
+  field_name: 名前
+  field_command: コマンド
+  field_default_timeout: デフォルトのタイムアウト（秒）
+  save: 保存
+  working: 処理中…
+  run_template_title: テンプレートを実行
+  run_ad_hoc_title: アドホックコマンドを実行
+  field_server: サーバー
+  select_server_placeholder: "— 選択 —"
+  field_timeout: タイムアウト（秒）
+  starting: 開始中…
+  toast_load_failed: 読み込みに失敗しました
+  toast_template_saved: テンプレートを保存しました
+  toast_save_failed: 保存に失敗しました
+  confirm_delete_template: 'テンプレート「%{name}」を削除しますか？'
+  toast_template_deleted: テンプレートを削除しました
+  toast_delete_failed: 削除に失敗しました
+  toast_start_failed: 開始に失敗しました
+
+# Task run detail (tasks/run_detail.html).
+tasks_run_detail:
+  title: タスクの実行
+  back_to_tasks: タスク
+  heading: タスクの実行
+  label_server: サーバー
+  label_triggered_by: 実行者
+  label_exit_code: 終了コード
+  label_started: 開始
+  label_finished: 終了
+  label_timeout: タイムアウト
+  label_command: コマンド
+  label_error: エラー
+  empty_output: （空）
+  load_failed: 読み込みに失敗しました
+  confirm_cancel: この実行をキャンセルしますか？
+  cancel_requested: キャンセルを要求しました
+  cancel_failed: キャンセルに失敗しました
+
+# Schedules list (schedules/list.html).
+schedules_list:
+  title: スケジュール
+  heading: スケジュール
+  intro: "cronで駆動するジョブです。現在、統合ランナーが実行するのはタスクテンプレートです。バックアップとクリーンアップのスケジュールも確認用にここに表示されますが、引き続き従来のループで管理されています。"
+  new_schedule_button: + 新規スケジュール
+  col_name: 名前
+  col_action: アクション
+  col_cron: Cron
+  col_next_run: 次回実行
+  col_last_status: 前回のステータス
+  col_actions: 操作
+  badge_system: システム
+  status_never: 未実行
+  action_run_now: 今すぐ実行
+  action_disable: スケジュールを無効化
+  action_enable: スケジュールを有効化
+  action_delete: スケジュールを削除
+  action_system_locked: システムスケジュール（削除できません）
+  empty: スケジュールはまだありません。
+  modal_title: 新規スケジュール
+  field_name: 名前
+  field_action: アクション
+  action_option_task: タスクテンプレートを実行
+  action_help: "バックアップとクリーンアップのスケジュールも統合ランナーから実行されますが、作成は別の場所（リソースページ／クリーンアップ設定）で行います。"
+  field_template: タスクテンプレート
+  field_server: サーバー
+  select_placeholder: "— 選択 —"
+  field_cron: Cron式
+  next_runs_label: "次回の実行："
+  field_timezone: タイムゾーン
+  submit_create: 作成
+  submit_working: 処理中…
+  toast_load_failed: 読み込みに失敗しました
+  cron_invalid: 無効な式です
+  toast_pick_template_server: テンプレートとサーバーを選択してください
+  toast_created: スケジュールを作成しました
+  toast_create_failed: 作成に失敗しました
+  toast_toggle_failed: 切り替えに失敗しました
+  toast_run_failed: 実行に失敗しました
+  confirm_delete: 'スケジュール「%{name}」を削除しますか？'
+  toast_deleted: スケジュールを削除しました
+  toast_delete_failed: 削除に失敗しました
+  toast_run_success: "実行に成功しました"
+
+# Architecture canvas (canvas.html).
+canvas:
+  title: アーキテクチャ
+  dashboard: ダッシュボード
+  architecture: アーキテクチャ
+  create: 作成
+  show_dependency_arrows: 依存関係の矢印を表示
+  deps: 依存
+  zoom_in: 拡大
+  zoom_out: 縮小
+  fit_to_view: 全体を表示
+  fit: 全体
+  create_resource: リソースを作成
+  what_to_deploy: 何をデプロイしますか？
+  databases: データベース
+  services: サービス
+  deploy: デプロイ
+  auto_generated_if_empty: 空欄の場合は自動生成されます
+  generate: 生成
+  project: プロジェクト
+  no_project: プロジェクトなし
+  network: ネットワーク
+  default_suffix: デフォルト
+  deploying: デプロイ中…
+  deployed: デプロイ完了！
+  deploy_failed: デプロイ失敗
+  starting_deployment: デプロイを開始しています…
+  open_details: 詳細を開く
+  done: 完了
+  back_to_config: 設定に戻る
+  start: 起動
+  stop: 停止
+  restart: 再起動
+  redeploy: 再デプロイ
+  live: ライブ
+  cpu_usage: CPU使用率
+  memory_usage: メモリ使用量
+  network_io: ネットワークI/O
+  disk_io: ディスクI/O
+  legend_running: 実行中
+  legend_failed: 失敗
+  legend_deploying: デプロイ中
+  legend_stopped: 停止中
+  failed_to_load_template: テンプレートの読み込みに失敗しました
+  name_is_required: 名前を入力してください
+  log_deploying: '%{template}「%{name}」をデプロイ中…'
+  log_creating_resource: リソースを作成中…
+  log_container_created: コンテナを作成しました
+  log_deployment_log_header: デプロイログ
+  log_no_output: 出力なし
+  log_deployed_successfully: "%{name}のデプロイが完了しました！"
+  toast_deployed: "%{name}をデプロイしました"
+  log_deploy_failed: "デプロイに失敗しました：%{error}"
+  show_network_links: 同一ネットワークのリンクを表示
+  reset_layout: レイアウトをリセット
+  reset_layout_confirm: 手動で移動したカードの位置をすべてリセットし、自動レイアウトに戻しますか？
+  layout_reset_done: レイアウトをリセットしました
+  standalone: スタンドアロン
+  collapse_hint: ダブルクリックで折りたたみ・展開
+  services_n_other: "%{count}サービス"
+  initiated_start: "起動を開始しました"
+  initiated_stop: "停止を開始しました"
+  initiated_restart: "再起動を開始しました"
+  initiated_redeploy: "再デプロイを開始しました"
+
+# Support modal partial (partials/support_modal.html).
+backups_page:
+  title: "バックアップ"
+  heading: "バックアップ"
+  subheading: "データベースのバックアップスケジュール、バックアップ履歴、環境変数のエクスポートをまとめて管理します。"
+  manage_storages: "ストレージを管理"
+  tab_databases: "データベース"
+  tab_export: "環境変数エクスポート"
+  db_schedules_title: "データベースのバックアップスケジュール"
+  db_schedules_desc: "すべてのデータベースのすべてのスケジュールです。1つのデータベースに複数のスケジュールを設定でき、それぞれに独自のcron、保持数、ストレージを指定できます。"
+  add_schedule: "スケジュールを追加"
+  edit_schedule: "スケジュールを編集"
+  th_service: "サービス"
+  th_database: "データベース"
+  th_storage: "ストレージ"
+  th_cron: "Cron"
+  th_keep: "保持数"
+  th_last_run: "前回実行"
+  th_next_run: "次回実行"
+  th_started: "開始"
+  th_status: "ステータス"
+  th_size: "サイズ"
+  th_name: "名前"
+  th_projects: "プロジェクト"
+  th_contents: "内容"
+  th_services: "サービス"
+  cluster_all_dbs: "全データベース（クラスター）"
+  never: "未実行"
+  manual: "手動"
+  run_now: "今すぐ実行"
+  edit: "編集"
+  delete: "削除"
+  download: "ダウンロード"
+  save: "保存"
+  no_db_schedules: "バックアップスケジュールはまだありません"
+  no_backup_capable: "バックアップに対応したデータベースはまだありません。"
+  history_title: "最近のバックアップ"
+  no_backups: "バックアップはまだありません"
+  field_service: "サービス"
+  select_service: "サービスを選択…"
+  field_database: "データベース"
+  select_database: "データベースを選択…"
+  field_storage: "ストレージ"
+  select_storage: "ストレージを選択…"
+  no_storages: "ストレージが設定されていません — 追加してください"
+  field_schedule: "スケジュール"
+  toast_select_service: "サービスを選択してください"
+  export_title: "環境変数とデータベースのエクスポート"
+  export_desc: "選択したプロジェクトの全サービスの環境変数と、パネルホストで稼働中のデータベースのダンプを含む暗号化zipをダウンロードします。サーバーには何も保存されません。"
+  export_projects: "プロジェクト"
+  export_select_all: "すべて選択"
+  export_select_none: "クリア"
+  export_no_projects: "プロジェクトはまだありません"
+  export_unassigned: "プロジェクト未所属のサービスを含める"
+  export_button: "エクスポート"
+  export_all_label: "全プロジェクト"
+  unassigned_short: "プロジェクトなし"
+  export_schedules_title: "定期エクスポート"
+  export_schedules_desc: "同じ暗号化アーカイブをスケジュールに従って作成し、ストレージにアップロードします。アーカイブのパスワードはパネルキーで暗号化して保管されます。"
+  add_export_schedule: "定期エクスポートを追加"
+  edit_export_schedule: "定期エクスポートを編集"
+  no_export_schedules: "定期エクスポートはまだありません"
+  contents_env_only: "環境変数のみ"
+  contents_env_dumps: "環境変数 + DBダンプ"
+  field_name: "名前"
+  name_placeholder: "夜間の環境変数エクスポート"
+  field_include_dumps: "パネルホストで稼働中のデータベースのダンプを含める"
+  field_active: "有効"
+  archive_password_keep: "現在のアーカイブパスワードを維持する場合は空欄のままにしてください。"
+  export_history_title: "エクスポート履歴"
+  no_export_runs: "エクスポートはまだありません"
+  toast_name_required: "名前を入力してください"
+  toast_nothing_selected: "プロジェクトを1つ以上選択してください"
+  toast_password_short: "アーカイブパスワードは8文字以上にしてください"
+  toast_export_schedule_saved: "定期エクスポートを保存しました"
+  toast_export_started: "エクスポートを開始しました"
+  confirm_delete_export_schedule: "この定期エクスポートを削除しますか？アップロード済みのアーカイブはストレージに残ります。"
+  toast_export_schedule_deleted: "定期エクスポートを削除しました"
+  confirm_delete_export_run: "このアーカイブをストレージから削除しますか？"
+  toast_export_run_deleted: "アーカイブを削除しました"
+
+emergency_export:
+  button: エクスポート
+  include_dumps: データベースのダンプを含める
+  danger_desc: このサービスの環境変数と、パネルホスト上のデータベースの場合はダンプを含む暗号化zipをダウンロードします。サーバーには何も保存されません。
+  server_button: 緊急エクスポート
+  title: 緊急エクスポート
+  warning_secrets: アーカイブにはすべての環境変数とデータベースのパスワードが含まれます。安全に保管してください。
+  note_contents: "全サービスの環境変数と、パネルホストで稼働中のPostgreSQL/MySQL/MariaDB/MongoDBのダンプが含まれます。サーバーには何も保存されません。アーカイブは作成後に送信され、削除されます。"
+  account_password: アカウントのパスワード
+  archive_password: アーカイブのパスワード（AES-256 zip）
+  archive_password_repeat: アーカイブのパスワード（確認）
+  archive_password_hint: 8文字以上。アーカイブは7-Zip、WinRAR、Kekaで開いてください。Windows標準の展開機能はAESに対応していません。
+  passwords_mismatch: パスワードが一致しません
+  building: アーカイブを作成中…
+  download: ダウンロード
+  toast_downloaded: アーカイブをダウンロードしました
+
+support_modal:
+  close: 閉じる
+  heading: Pierを気に入っていただけましたか？開発へのご支援をお願いします。
+  body_profitable: '<span class="font-semibold text-gray-900 dark:text-white">皆さま</span>のおかげで、すでに黒字化しています。ですが&hellip;'
+  body_features: もっと便利な機能を作りたいと考えています。
+  body_help: そのために、開発への資金面でのご支援をお願いしています。
+  maybe_next_time: また今度
+  support_project: プロジェクトを支援
+
+db_field:
+  new_pg: 新しいPostgreSQL %{version}（別サービス）
+  existing_group: Pier内のPostgreSQL
+  not_running: 停止中
+  url: 外部PostgreSQL（URL）…
+  url_placeholder: postgresql://user:password@host:5432/database
+  url_required: PostgreSQLのURLを入力してください
+  hint_new: Pierは別のPostgreSQLサービスを作成し、その中にデータベースとユーザーを作成してから、このサービスをデプロイします。このサービスを削除してもPostgreSQLは残ります。
+  hint_existing: Pierは選択したPostgreSQL内に、このサービス用のデータベースとユーザーを作成します。
+  hint_url: データベースは既に存在し、このサーバーから接続可能である必要があります。
+
+# API error messages (AppError). Framework-level errors are resolved in
+# error.rs; per-handler messages are wrapped with `i18n::te(..)` at the call
+# site. Interpolated values use `%{name}` placeholders filled by `te_args`.
+errors:
+  unauthorized: 認証されていません
+  docker: Dockerエラー
+  database: データベースエラー
+  internal: 内部エラー
+  name_conflict: "リソース「%{name}」はすでに存在します"
+  domains_require_confirmation: 公開アクセスを無効にすると、既存のドメインは削除されます
+  # Container-scoped failures (api/containers.rs).
+  containers:
+    not_created_yet: "コンテナはまだ作成されていません。サービスがデプロイ中の場合、イメージをダウンロードしている可能性が高いです。「デプロイ履歴」タブで進行状況を確認してください。"
+  # Authentication / login flow (auth/handlers.rs).
+  auth:
+    setup_not_found: セットアップが見つかりません
+    username_required: ユーザー名を入力してください
+    setup_already_completed: セットアップはすでに完了しています
+    invalid_credentials: 認証情報が正しくありません
+  resources:
+    name_required: 名前を入力してください
+    linked_db_invalid: 不明なデータベースが選択されています
+    linked_db_local_only: Pier上のPostgreSQLをリンクできるのは、このサーバー上かつスタンドアロンモードの場合のみです。代わりに外部URLを使用してください
+    linked_db_not_found: 選択したPostgreSQLサービスが見つかりません
+    linked_db_wrong_engine: 選択したサービスは、このテンプレートで使用できるPostgreSQLではありません
+    linked_db_not_running: 選択したPostgreSQLは実行されていません
+    linked_db_exists: "このPostgreSQLには「%{name}」という名前のデータベースまたはロールがすでに存在します。サービス名を変更するか、外部URLを使用してください"
+    linked_db_name_taken: "「%{name}」という名前のサービスがすでに存在します。一覧から選択するか、このサービスの名前を変更してください"
+    create_without_project_requires_admin: プロジェクトなしでリソースを作成するには管理者権限が必要です
+    catalog_template_not_found: "カタログテンプレート「%{name}」が見つかりません"
+    no_cluster_mode_support: "「%{name}」はクラスターモードに対応していません"
+    node_count_range: ノード数は%{min}〜%{max}の範囲で指定してください
+    compose_yaml_required: Docker Compose YAMLを入力してください
+    dockerfile_content_required: Dockerfileの内容を入力してください
+    repository_url_required: リポジトリURLを入力してください
+    webhook_secret_too_short: Webhookシークレットは%{min}文字以上にしてください。空欄にすると強力なシークレットが自動生成されます。
+    ssh_deploy_key_required: SSHデプロイキーを入力してください
+    dockerfile_not_found_in_repo: "リポジトリの「%{path}」にDockerfileが見つかりません"
+    source_id_required_for_github_app: GitHub Appでデプロイするにはsource_idが必要です
+    github_app_source_not_found: GitHub Appソース%{source_id}が見つかりません
+    source_missing_app_id: ソースにapp_idが設定されていません
+    source_missing_installation_id: ソースにinstallation_idが設定されていません
+    source_missing_private_key: ソースにprivate_keyが設定されていません
+    github_app_requires_https: GitHub AppにはHTTPSのURLが必要です
+    resource_not_found: リソース%{id}が見つかりません
+    service_has_databases: このサービスには%{count}個のデータベースがあります。先に削除してください。
+    no_compose_content: Composeの内容が見つかりません
+    not_a_cluster: このリソースはクラスターではありません
+    catalog_no_cluster_support: カタログが見つからないか、クラスターに対応していません
+    cluster_use_scale: クラスターモードのサービスには代わりに/scaleを使用してください
+    no_catalog_id_lb_unsupported: リソースにcatalog_idがないため、ロードバランサーは使用できません
+    named_volumes_no_multireplica: カタログ項目に名前付きボリュームがあるため、v1では複数レプリカへのスケーリングは無効です
+    catalog_no_docker_section: カタログにdockerセクションがありません
+    catalog_no_ports_lb: カタログにポートがないため、ロードバランサーは適用できません
+    unknown_lb_strategy: "不明なlb_strategy「%{strategy}」です（round-robin|weighted|sticky のいずれかを指定してください）"
+    replicas_min_one: "replicasは1以上にしてください"
+    no_replicas_requested: レプリカ数が指定されていません
+    max_replicas_per_service: サービスあたりのレプリカは最大%{max}個です
+    server_not_found: "サーバー「%{name}」が見つかりません"
+    service_not_found: サービス%{id}が見つかりません
+    port_not_found: ポート%{id}が見つかりません
+    port_id_wrong_service: port_idはこのサービスに属していません
+    no_ports_for_resource: リソース%{id}にポートがありません
+    port_exposed_by_own_port: ポート%{port}は、このサービスの別のポートですでに公開されています
+    port_exposed_by_other_service: ポート%{port}は、別のサービス（%{service}）ですでに公開されています
+    invalid_port_protocol: "ポートのプロトコルはtcp、udp、bothのいずれかにしてください"
+    port_protocol_fixed: "ポート%{port}のプロトコルはカタログテンプレートで固定されているため、変更できません"
+    port_protocol_remote: "ポートのプロトコルを変更できるのは、リモートサーバーではなくこのサーバー上のサービスのみです"
+    network_not_found: ネットワーク%{name}が見つかりません
+    name_invalid_chars: 名前には英小文字、数字、ハイフンのみ使用できます
+    no_compose_content_for_service: このサービスのComposeの内容が見つかりません
+  projects:
+    not_found: プロジェクト%{id}が見つかりません
+    name_required: プロジェクト名を入力してください
+    create_admin_only: プロジェクトを作成できるのは管理者のみです
+    port_range_both_required: port_range_startとport_range_endは両方とも指定してください
+    port_range_out_of_bounds: ポート範囲は1024〜65535の範囲内にしてください（指定値：%{start}-%{end}）
+    port_range_inverted: ポート範囲の開始値は終了値以下にしてください（指定値：%{start}-%{end}）
+    port_range_overlap: "ポート範囲%{start}-%{end}がプロジェクト「%{name}」（%{other_start}-%{other_end}）と重複しています"
+    port_range_narrow_conflict: "ポート範囲を%{start}-%{end}に狭めることはできません。新しい範囲外のポートを使用しているサービスがあります：[%{services}]"
+    has_services: このプロジェクトには%{count}個のサービスがあります。先に削除してください。
+  servers:
+    name_required: 名前を入力してください
+    host_required_for_agent: エージェントにはhostが必要です
+    url_required_for_peer: ピアにはurlが必要です
+    url_must_be_http: "urlはhttp://またはhttps://で始まる必要があります"
+    api_token_required_for_peer: ピアにはapi_tokenが必要です
+    unknown_kind_expected: "不明なkind「%{kind}」です。'agent'または'peer'を指定してください"
+    unknown_kind: "不明なkind「%{kind}」です"
+    rotate_agent_only: rotateはkind='agent'のサーバーでのみ使用できます
+    local_no_token_to_rotate: ローカルサーバーにはローテーション対象のリモートagent_tokenがありません
+    no_active_token: サーバーにまだ有効なagent_tokenがありません（ブートストラップ待ちの可能性があります）
+    agent_unreachable_at: "%{url}のエージェントに接続できません：%{error}"
+    agent_refused_rotation: "エージェントがローテーションを拒否しました（%{status}）：%{body}"
+    bootstrap_token_required: bootstrap_tokenが必要です
+    server_not_found_or_local: サーバーが見つからないか、ローカルサーバーです（削除できません）
+    cannot_connect_agent_at: "%{url}のエージェントに接続できません：%{error}"
+    agent_responded_status: "エージェントがステータス%{status}を返しました"
+    agent_unreachable: "エージェントに接続できません：%{error}"
+    peer_not_found: ピア%{id}が見つかりません
+    peer_not_found_federation: ピア%{id}が見つかりません（フェデレーショントークンはkind='peer'の場合のみ有効です）
+    server_not_found: サーバー%{id}が見つかりません
+    body_read_failed: "本文の読み取りに失敗しました：%{error}"
+    peer_unreachable: "ピアに接続できません：%{error}"
+    stack_name_required: stack_nameが必要です
+    compose_yaml_required: compose_yamlが必要です
+    token_param_required: tokenパラメーターが必要です
+    id_param_required: idパラメーターが必要です
+  databases:
+    resource_not_found: リソース%{id}が見つかりません
+    management_unsupported_engine: データベース管理はPostgreSQL、MySQL、MongoDBのみに対応しています
+    credentials_required: データベース名、ユーザー名、パスワードを入力してください
+    invalid_name_chars: 名前には英字、数字、アンダースコアのみ使用できます
+    unsupported_type: サポートされていないデータベースの種類です
+    cannot_delete_system: システムデータベースは削除できません
+    password_required: パスワードを入力してください
+    owner_not_found: データベース%{name}のオーナーが見つかりません
+    container_not_found: "コンテナ「%{name}」が見つかりません。サービスが実行中であることを確認してください。"
+    command_failed: "データベースコマンドの実行に失敗しました：%{error}"
+    privileges_unsupported_engine: ユーザー権限を管理できるのはPostgreSQLのみです
+    privileges_superuser: "%{name}はスーパーユーザーのため、ここでは権限を管理しません"
+    pgvector_unsupported: pgvectorを切り替えられるのはスタンドアロンのPostgreSQLサービスのみです
+    pgvector_remote: "pgvectorを切り替えられるのは、リモートサーバーではなくこのサーバー上のPostgreSQLサービスのみです"
+    pgvector_alpine: "このPostgreSQLはalpineイメージで動作しています。pgvectorイメージはDebianベースのため、切り替えるとすべてのテキストインデックスの再構築が必要になります。18-pgvectorバージョンで新しいPostgreSQLを作成し、そこにバックアップを復元してください。"
+    pgvector_in_use: "pgvectorがまだ次のデータベースにインストールされています：%{dbs}。先にそこでDROP EXTENSION vectorを実行してください。"
+    pgvector_not_enabled: 先にサービスをpgvectorに切り替えてください
+  domains:
+    domain_required: ドメインを入力してください
+    domain_not_found: ドメイン%{name}が見つかりません
+    service_not_found: サービス%{name}が見つかりません
+    already_registered: ドメイン%{name}はすでに登録されています
+    row_already_uses: "%{name}は別のドメインエントリですでに使用されています"
+    no_port_for_compose_service: "サービス%{name}のComposeサービス「%{service}」にポートが割り当てられていません"
+  federation:
+    peer_not_paired: "ピア%{server_id}はフェデレーション用にペアリングされていません。/servers/<id>でトークンを設定してください"
+    name_and_yaml_required: nameとyamlが必要です
+    peer_rejected_create: "ピアが作成を拒否しました：%{error}"
+    peer_rejected_deploy: "ピアがデプロイを拒否しました：%{error}"
+    peer_rejected_down: "ピアが停止を拒否しました：%{error}"
+    peer_rejected_restart: "ピアが再起動を拒否しました：%{error}"
+    peer_rejected_logs: "ピアがログの取得を拒否しました：%{error}"
+    peer_rejected_release: "ピアが解放を拒否しました：%{error}"
+  npm:
+    missing_name: 名前が指定されていません
+    missing_password: パスワードが指定されていません
+    tarball_extension: tarballのファイル名は.tgzで終わる必要があります
+    malformed_tarball: tarball名の形式が正しくありません
+    package_not_found: パッケージ%{name}が見つかりません
+    version_not_found: "%{name}@%{version}が見つかりません"
+    tarball_not_found: "%{name}/%{tarball}が見つかりません"
+    tarball_version_not_found: "%{name}-%{version}が見つかりません"
+    invalid_json: "JSONが不正です：%{error}"
+    missing_versions: versionsがありません
+    single_version_required: publishにはバージョンを1つだけ含めてください
+    empty_versions: versionsが空です
+    missing_attachments: _attachmentsがありません
+    no_attachments: _attachmentsが含まれていません
+    empty_attachments: _attachmentsが空です
+    attachment_missing_data: 添付ファイルにデータがありません
+    base64_decode: "base64のデコードに失敗しました：%{error}"
+    attachment_name_mismatch: "添付ファイル名「%{actual}」が、想定される「%{expected_short}」または「%{expected_full}」と一致しません"
+    integrity_mismatch: tarballのintegrityがdist.integrityと一致しません
+    manifest_not_object: マニフェストがオブジェクトではありません
+    already_published: "%{name}@%{version}はすでに公開されています"
+    dist_tag_not_found: dist-tag %{tag}が見つかりません
+    nothing_to_deprecate: 非推奨にする対象がありません
+    body_not_utf8: 本文がUTF-8ではありません
+    missing_version_body: 本文にversionがありません
+    invalid_package_name: パッケージ名が不正です
+    scoped_missing_name: スコープ付きパッケージに/nameがありません
+    invalid_scoped_name: スコープ付きパッケージ名が不正です
+    unscoped_has_slash: スコープなしのパッケージ名に/は使用できません
+  cron:
+    field_count: "5つのフィールド（分 時 日 月 曜日、例：30 3 * * *）が必要ですが、%{count}個指定されています"
+    bad_value: "%{field}：「%{value}」は無効です。使用できるのは%{range}、*、リスト（1,5）、範囲（1-5）、ステップ（*/15）です"
+    invalid: "cron式「%{expr}」は無効です"
+    field_minute: "分"
+    field_hour: "時"
+    field_day_of_month: "日"
+    field_month: "月"
+    field_day_of_week: "曜日"
+  backups:
+    duplicate_schedule: "このデータベースには、同じストレージとcronのスケジュールがすでにあります"
+    schedule_not_found: "バックアップスケジュールが見つかりません"
+    s3_storage_required: S3ストレージを選択してください
+    resource_not_found: リソース%{id}が見つかりません
+    backup_not_supported: "%{catalog}はバックアップに対応していません"
+    per_db_backup_not_supported: "%{catalog}はデータベース単位のバックアップに対応していません"
+    no_schedule_configured: バックアップスケジュールが設定されていません。先に設定してください。
+    backup_not_found: バックアップ%{id}が見つかりません
+    backup_not_found_simple: バックアップが見つかりません
+    backup_not_completed: バックアップが見つからないか、完了していません
+    target_database_name_required: target_database_nameが必要です
+    per_db_restore_not_supported: "%{catalog}はデータベース単位の復元に対応していません"
+    backup_db_mismatch: "バックアップにはデータベース「%{backup_db}」が含まれているため、「%{target_db}」には復元できません。同じデータベースのバックアップを選ぶか、クラスター全体のバックアップを使用してください"
+    database_name_required: データベース名を入力してください
+    multipart_read_error: "multipartの読み取りエラー：%{error}"
+    file_read_error: "ファイルの読み取りエラー：%{error}"
+    multipart_missing_file: "multipartに'file'フィールドがありません"
+    uploaded_file_no_name: アップロードされたファイルに名前がないため、拡張子からバックアップ形式を判別できません
+    service_not_found: サービス%{id}が見つかりません
+    database_does_not_exist: "このサービスにデータベース「%{name}」は存在しません。先に「データベース」タブで作成してください"
+    unrecognized_file_extension: "「%{filename}」のバックアップファイルの拡張子を認識できません。使用できる拡張子：.dump、.sql、.sql.gz、.tar、.tar.gz、.archive、.archive.gz"
+    file_not_compatible: "バックアップファイル「%{filename}」は%{catalog}データベースと互換性がありません"
+  alerts:
+    rule_not_found: アラート%{id}が見つかりません
+    channel_config_invalid: "channel_configが不正です：%{error}"
+    delivery_failed: "送信に失敗しました：%{error}"
+    invalid_metric: "無効なメトリクスです：%{value}"
+    invalid_comparison: "無効な比較条件です：%{value}"
+    invalid_severity: "無効な重要度です：%{value}"
+    unsupported_channel: "サポートされていないチャネルです：%{value}"
+    unknown_driver: "不明なドライバーです：%{value}"
+    telegram_requires_credentials: Telegramを有効にする前にbot_tokenとchat_idを設定してください
+    telegram_not_configured: Telegramが設定されていません
+    email_requires_credentials: 有効にする前に、ドライバーの認証情報と送信元・送信先アドレスを入力してください
+    email_addresses_required: from_addressとto_addressが必要です
+    discord_requires_webhook: Discordを有効にする前にwebhook_urlを設定してください
+    discord_not_configured: Discordが設定されていません
+    slack_requires_webhook: Slackを有効にする前にwebhook_urlを設定してください
+    slack_not_configured: Slackが設定されていません
+  sources:
+    name_and_url_required: 名前とURLを入力してください
+    source_not_found: ソース%{name}が見つかりません
+    missing_app_id: app_idがありません
+    missing_installation_id: installation_idがありません
+    missing_private_key: private_keyがありません
+    fetch_repos_failed: "リポジトリの取得に失敗しました：%{error}"
+    list_branches_failed: "ブランチ一覧の取得に失敗しました：%{error}"
+    platform_domain_required: GitHub AppのOAuthフローを使うには、先にプロキシ設定でプラットフォームドメインを設定してください
+    repo_required: repoが必要です
+  dependencies:
+    target_required: depends_on_service_idが必要です
+    self_dependency: サービスは自分自身に依存できません
+    service_not_found: サービス%{id}が見つかりません
+    target_not_found: 依存先のサービスが見つかりません
+    cross_project: 依存関係は同じプロジェクト内でのみ設定できます
+    cycle: この依存関係を追加すると循環依存が発生します
+    already_exists: この依存関係はすでに存在します
+    dependency_not_found: 依存関係%{id}が見つかりません
+  users:
+    valid_email_required: 有効なメールアドレスを入力してください
+    owner_role_not_via_invitation: オーナーロールは招待では付与できません
+    unknown_role: "不明なロールです：%{name}"
+    only_owner_can_invite_admins: 新しい管理者を招待できるのはオーナーのみです
+    active_invitation_exists: このメールアドレスには有効な招待がすでに存在します
+    use_account_endpoints: 自分自身の編集には/accountエンドポイントを使用してください
+    user_not_found: ユーザーが見つかりません
+    only_owner_can_edit_owner: オーナーを編集できるのはオーナーのみです
+    cannot_delete_yourself: 自分自身は削除できません
+    cannot_delete_last_owner: 最後の有効なオーナーは削除できません
+    only_owner_can_delete_owner: オーナーを削除できるのはオーナーのみです
+    only_owner_can_delete_admins: 他の管理者を削除できるのはオーナーのみです
+    cannot_demote_last_owner: 最後の有効なオーナーは降格できません
+  # Git push webhook receivers (api/webhooks.rs).
+  webhooks:
+    missing_repo_or_sha: リポジトリURLまたはコミットSHAがありません
+    invalid_json: "JSONが不正です：%{error}"
+  # NoSQL data browser (api/db_nosql.rs) — Redis/Valkey & MongoDB.
+  db_nosql:
+    resource_not_found: リソース%{v}が見つかりません
+    no_host_port: このサービスにはホストポートが割り当てられていません。
+    not_redis_service: これはRedisサービスではありません。
+    redis_error: "Redisエラー：%{v}"
+    redis_client: "Redisクライアントのエラー：%{v}"
+    redis_connect_failed: "Redisに接続できませんでした：%{v}"
+    command_empty: コマンドが空です
+    not_mongodb_service: これはMongoDBサービスではありません。
+    unexpected_mongosh_output: "mongoshから予期しない出力がありました：%{v}"
+    parse_mongo_output_failed: "MongoDBの出力を解析できませんでした：%{v}"
+    script_empty: スクリプトが空です
+  # Account tab: profile, password change, sessions, 2FA (api/account.rs).
+  account:
+    new_password_must_differ: 新しいパスワードは現在のパスワードと異なるものにしてください
+    cannot_revoke_current_session: "現在のセッションは無効化できません。代わりに/logoutを使用してください"
+    session_not_found: セッション%{v}が見つかりません
+    two_fa_already_enabled: "2FAはすでに有効です。再登録するには、先に無効にしてください"
+    two_fa_code_mismatch: "コードが一致しません。デバイスの時刻を確認して、もう一度お試しください"
+    two_fa_not_enabled: 2FAが有効になっていません
+  # Embedded npm registry settings & upstream proxy (api/registry_settings.rs).
+  registry_settings:
+    s3_storage_not_found: "S3ストレージ「%{v}」が見つかりません"
+    proxy_upstream_url_empty: proxy_upstream_urlは空にできません
+    proxy_upstream_url_scheme: "proxy_upstream_urlはhttp://またはhttps://で始まる必要があります"
+    no_latest_dist_tag: "パッケージに'latest' dist-tagがありません"
+    no_upstream_url_cached: "%{v}：アップストリームURLがキャッシュされていません"
+    upstream_proxy_disabled: アップストリームプロキシは設定で無効になっています
+    upstream_404: "%{v}についてアップストリームが404を返しました"
+  db_browser:
+    query_failed: "クエリに失敗しました：%{v}"
+    resource_not_found: リソース%{v}が見つかりません
+    unsupported_engine: "データエディターはPostgreSQLとMySQL/MariaDBに対応しています。MongoDBとRedisへの対応は今後のフェーズで予定しています。"
+    no_host_port: "この%{v}サービスにはホストポートが割り当てられていないため、パネルから接続できません。"
+    connect_failed: "%{host}:%{port}の%{engine}に接続できませんでした：%{err}"
+    table_not_found: テーブル%{schema}.%{table}が見つかりません
+    schema_required: スキーマを指定してください
+    table_required: テーブルを指定してください
+    no_primary_key: "このテーブルには主キーがないため、行を安全に編集できません。"
+    pk_mismatch: "行のキーはテーブルの主キー列と一致する必要があります。"
+    unknown_column: 列%{v}が存在しません
+    no_values: 値が指定されていません。
+    empty_sql: SQL文が空です
+    unnamed_columns: "結果に名前のない列または重複した列があります。グリッドに表示するには、列に明示的なエイリアスを付けてください。"
+  migration:
+    not_found: スタック%{v}が見つかりません
+    no_compose_content: スタックにComposeの内容がないため、移行するものがありません
+    stateful: "%{v}。ステートフルな移行は今後のロードマップに含まれています（FUTURE.mdを参照）。"
+    remote_managed: このスタックはリモートのプライマリで管理されています。移行はそちらから行ってください
+    already_in_progress: このスタックでは別の移行がすでに進行中です
+    target_not_paired: "移行先%{v}はフェデレーション用にペアリングされていません。/servers/<id>でトークンを設定してください"
+    target_rejected_create: "移行先が作成を拒否しました：%{v}"
+    target_deploy_failed: "移行先でのデプロイに失敗しました（移行先の行はロールバックされました）：%{v}"
+    reason_named_volumes: "トップレベルの`volumes:`ブロックで名前付きボリュームが宣言されています"
+    reason_volume_entry: "サービスがbind以外のボリュームエントリを使用しています：%{entry}"
+  project_members:
+    unknown_project_role: "不明なproject_roleです：%{v}"
+    user_not_found: ユーザーが見つかりません
+    user_with_email_not_found: そのメールアドレスのユーザーが見つかりません
+    user_id_or_email_required: user_idまたはemailが必要です
+    already_member: このユーザーはすでにこのプロジェクトのメンバーです
+    membership_not_found: メンバーシップが見つかりません
+    cannot_demote_last_admin: 最後のプロジェクト管理者は降格できません
+    cannot_remove_last_admin: 最後のプロジェクト管理者は削除できません
+  service_dns:
+    name_refers_to_server: "名前「%{v}」はすでにサーバー（%{v}.mesh）を指しています。別のラベルを選んでください"
+    name_already_registered: "名前「%{v}」はすでに登録されています"
+    server_id_not_found: "server_id「%{v}」は存在しません"
+    mapping_not_found: "サービスDNSマッピング「%{v}」が見つかりません"
+    name_length: 名前は1〜31文字にしてください
+    name_must_start: 名前は[a-z0-9]で始まる必要があります
+    name_must_end: 名前は[a-z0-9]で終わる必要があります
+    name_invalid_chars: "名前には英小文字、数字、'-'のみ使用できます"
+    port_range: ポートは1〜65535の範囲で指定してください
+  schedules:
+    unknown_action_type: "不明なaction_type「%{v}」です"
+    name_required: 名前を入力してください
+    not_found: スケジュールが見つかりません
+    system_no_delete: システムスケジュールは無効にできますが、削除はできません
+  compose:
+    name_and_yaml_required: 名前とYAMLを入力してください
+    stack_no_yaml: スタックにYAMLの内容がありません
+    stack_not_found: スタック%{id}が見つかりません
+  deployments:
+    deployment_not_found: デプロイ%{v}が見つかりません
+    deployment_not_in_progress: デプロイは進行中ではありません
+    service_not_found: サービス%{v}が見つかりません
+    git_not_configured: このサービスにはGitが設定されていません。先にgit_repo_urlを設定してください。
+    service_not_found_in_project: "プロジェクト内にサービス「%{v}」が見つかりません"
+  tasks:
+    name_required: 名前を入力してください
+    command_required: コマンドを入力してください
+    template_name_exists: "「%{v}」という名前のテンプレートはすでに存在します"
+    template_not_found: テンプレートが見つかりません
+    template_or_command_required: template_idまたはcommandのいずれかが必要です
+    run_not_found: タスクの実行が見つかりません
+  s3:
+    required_fields: 名前、エンドポイント、バケットを入力してください
+    storage_not_found: S3ストレージ%{v}が見つかりません
+    bunny_test_failed: "Bunny.netのテストに失敗しました：%{v}"
+    test_failed: "S3のテストに失敗しました：%{v}"
+  promote:
+    server_not_found: サーバー%{v}が見つかりません
+    local_server_full_core: ローカルサーバーは昇格できません（すでに完全なpier-coreです）
+    local_server: ローカルサーバーは昇格できません
+    agent_unreachable: "エージェントに接続できません：%{v}"
+    agent_rejected: "エージェント：%{v}"
+  network:
+    listen_port_privileged: "listen_portは1024以上にしてください（特権ポートは使用できません）"
+    mesh_config_locked: 設定を変更するには、メッシュを無効にし、ピアがない状態にする必要があります
+    mesh_already_enabled: メッシュはすでに有効です
+    enable_before_configure: configureを実行する前にメッシュを有効にしてください
+    no_peers_allocated: ピアが割り当てられていません。先に「メッシュを有効化」を押してください
+    invalid_subnet: "サブネットが不正です：%{error}"
+  federation_agent:
+    name_and_yaml_required: 名前とYAMLを入力してください
+    stack_no_yaml: スタックにYAMLの内容がありません
+    stack_not_found: スタック%{v}が見つかりません
+    stack_owned_by_other_primary: このスタックは別のプライマリで管理されています
+    stack_locally_owned: このスタックはこのピアがローカルで所有しています。先にオペレーターに解放を依頼してください
+  registries:
+    fields_required: レジストリ、ユーザー名、パスワードを入力してください
+    already_exists: "このスコープにはレジストリ「%{v}」の認証情報がすでに存在します"
+    not_found: レジストリ認証情報%{v}が見つかりません
+    probe_mismatch: "プローブイメージ「%{image}」はレジストリ「%{registry}」のものではありません"
+  rbac:
+    owner_only_peer_token: オーナー専用のルートにはピアトークンでアクセスできません
+    requires_global_role: "%{v}ロールが必要です"
+    resource_not_bound: リソースがプロジェクトに紐付けられていません
+    not_project_member: プロジェクト%{v}のメンバーではありません
+    requires_project_role: プロジェクトの%{v}ロールが必要です
+  networks:
+    name_required: ネットワーク名を入力してください
+    name_invalid_chars: ネットワーク名には英字、数字、ハイフン、アンダースコアのみ使用できます
+    not_found: ネットワーク%{v}が見つかりません
+    cannot_delete_default: デフォルトネットワークは削除できません
+    has_services: このネットワークには%{v}個のサービスがあります。先に移動してください。
+  registry_admin:
+    dist_tag_not_found: dist-tag %{v}が見つかりません
+    version_not_found: "%{v}が見つかりません"
+    package_not_found: パッケージ%{v}が見つかりません
+  invitations:
+    not_found: 招待が見つかりません
+    username_required: ユーザー名を入力してください
+  system_logs:
+    unit_not_allowed: "許可されていないユニットです：%{v}"
+    invalid_since: "無効なsinceプリセットです：%{v}"
+    invalid_lines: "無効な行数です：%{v}"
+    invalid_priority: "無効な優先度です：%{v}"
+  npm_web_login:
+    session_not_found: ログインセッション%{v}が見つかりません
+    session_expired: セッションの有効期限が切れています
+    session_already_status: セッションはすでに%{v}状態です
+  tokens:
+    name_required: 名前を入力してください
+    name_too_long: 名前が長すぎます（最大100文字）
+    not_found: トークン%{v}が見つかりません
+  proxy:
+    fetch_latest_version_failed: "Traefikの最新バージョンを取得できませんでした：%{v}"
+    update_failed_rolled_back: "Traefik %{latest}へのアップデートに失敗しました：%{err}。%{previous}にロールバックしました。"
+  grants:
+    name_required: 名前を入力してください
+    grant_not_found: アクセス許可%{v}が見つかりません
+  env:
+    resource_not_found: リソース%{v}が見つかりません
+  export:
+    archive_password_short: アーカイブのパスワードは%{n}文字以上にしてください
+    target_not_found: サービス、プロジェクト、またはサーバーが見つかりません
+    nothing_selected: プロジェクトを1つ以上選択してください
+  export_schedules:
+    name_required: "名前を入力してください"
+    retention_min: "保持数は1以上にしてください"
+    not_found: "定期エクスポートが見つかりません"
+    run_not_found: "エクスポートが見つからないか、完了していません"
+    storage_gone: "このエクスポートの保存先ストレージはもう存在しません"
+    run_in_progress: "このエクスポートはまだ実行中です"
+  federation_tokens:
+    label_required: ラベルを入力してください
+    token_not_found: トークン%{v}が見つかりません
+  catalog:
+    template_not_found: "カタログテンプレート「%{v}」が見つかりません"
+  settings_railpack:
+    max_parallel_builds_range: max_parallel_buildsは%{min}〜%{max}の範囲で指定してください
+  system:
+    invalid_timezone: "無効なIANAタイムゾーンです：%{v}"
+    self_update_disabled: "このサーバーでは、パネルからのアップデートは無効になっています。新しいバージョンは管理者が手動でインストールします。"
+  pages:
+    package_not_found: パッケージ%{v}が見つかりません
+    login_session_not_found: ログインセッション%{v}が見つかりません
+  executor:
+    task_run_not_found: タスクの実行が見つかりません
+    task_already_status: タスクはすでに%{v}状態です
+status_words:
+  pending: "保留中"
+  authorized: "承認済み"
+  expired: "期限切れ"
+  running: "実行中"
+  success: "成功"
+  failed: "失敗"
+  cancelled: "キャンセル済み"
+  timeout: "タイムアウト"
+  unreachable: "到達不能"
+state_labels:
+  running: "実行中"
+  stopped: "停止"
+  exited: "終了"
+  created: "作成済み"
+  restarting: "再起動中"
+  paused: "一時停止"
+  dead: "異常終了"
+  removing: "削除中"
+  deploying: "デプロイ中"
+  building: "ビルド中"
+  pending: "保留中"
+  queued: "待機中"
+  provisioning: "準備中"
+  failed: "失敗"
+  error: "エラー"
+  success: "成功"
+  completed: "完了"
+  cancelled: "キャンセル"
+  timeout: "タイムアウト"
+  partial: "一部完了"
+  skipped: "スキップ"
+  online: "オンライン"
+  offline: "オフライン"
+  unreachable: "到達不可"
+  unknown: "不明"
+  active: "有効"
+  application: "アプリケーション"
+  database: "データベース"
+  git: "git"
+  service: "サービス"

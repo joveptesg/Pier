@@ -32,17 +32,17 @@
                                   resource.status === 'failed' ? 'bg-red-100 dark:bg-red-500/10 text-red-600 dark:text-red-400' :
                                   'bg-gray-100 dark:bg-gray-500/10 text-gray-500'"
                           :title="resource.status === 'running' && resource.live_problem ? '{{ t('resources_detail.live_problem_hint') }}' : ''"
-                          x-text="resource.status === 'running' && resource.live_problem ? resource.live_problem : resource.status"></span>
+                          x-text="resource.status === 'running' && resource.live_problem ? resource.live_problem : stateLabel(resource.status)"></span>
                     <!-- Active deploy badge -->
                     <span x-show="activeDeployCount > 0" @click="tab = 'deployments'; selectedDeploy = null"
                           class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 cursor-pointer hover:bg-blue-200 dark:hover:bg-blue-500/20">
                         <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
-                        <span x-text="activeDeployCount + ' {{ t('resources_detail.deploying') }}'"></span>
+                        <span x-text="pl(activeDeployCount, {{ pf('resources_detail.deploying_n') }})"></span>
                     </span>
                 </div>
                 <p class="text-sm text-gray-500 mt-0.5">
                     <span x-text="resource.catalog_id || ''"></span>
-                    <span x-show="resource.category"> &middot; <span x-text="resource.category"></span></span>
+                    <span x-show="resource.category"> &middot; <span x-text="stateLabel(resource.category)"></span></span>
                 </p>
             </div>
         </div>
@@ -177,7 +177,7 @@
             <div class="flex items-center justify-between mb-4">
                 <div class="flex items-center gap-2">
                     <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('resources_detail.cluster_nodes') }}</h3>
-                    <span class="text-xs text-gray-400" x-text="(clusterInfo.node_count || 0) + ' {{ t('resources_detail.nodes') }}'"></span>
+                    <span class="text-xs text-gray-400" x-text="pl(clusterInfo.node_count || 0, {{ pf('resources_detail.nodes_n') }})"></span>
                 </div>
                 <div class="flex items-center gap-2">
                     <button @click="scaleCluster(1)"
@@ -234,7 +234,7 @@
                                 <span x-show="domainsForPort(p, i).length > 0"
                                       class="text-xs px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400"
                                       :title="domainsForPort(p, i).map(d => d.domain).join(', ')"
-                                      x-text="'+ ' + domainsForPort(p, i).length + ' ' + (domainsForPort(p, i).length > 1 ? '{{ t('resources_detail.domains_plural') }}' : '{{ t('resources_detail.domain_singular') }}')"></span>
+                                      x-text="'+ ' + pl(domainsForPort(p, i).length, {{ pf('resources_detail.domains_n') }})"></span>
                                 <code x-show="p.is_public"
                                       class="text-gray-900 dark:text-gray-100 font-mono text-xs bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded"
                                       x-text="(resource.public_ip || '0.0.0.0') + ':' + p.public_port + ' \u2192 :' + p.container"></code>
@@ -248,7 +248,7 @@
                         </div>
                     </template>
                     <p x-show="replicaCount > 1" class="text-xs text-gray-400 mt-1">
-                        × <span x-text="replicaCount"></span> {{ t('resources_detail.replicas_load_balanced') }}
+                        × <span x-text="pl(replicaCount, {{ pf('resources_detail.replicas_lb') }})"></span>
                     </p>
                 </div>
                 <p x-show="logicalPorts.length === 0" class="text-sm text-gray-400">{{ t('resources_detail.no_ports') }}</p>
@@ -279,7 +279,7 @@
                     <p x-show="togglingPublic" class="text-xs text-blue-500 mt-2">{{ t('resources_detail.recreating_container') }}</p>
                     <p x-show="!portTcpPublished && domains && domains.length > 0 && !togglingPublic"
                        class="text-xs text-gray-400 mt-2">
-                        {{ t('resources_detail.reachable_via') }} <span x-text="domains.length"></span> {{ t('resources_detail.domain_label') }}<span x-show="domains.length > 1">s</span> {{ t('resources_detail.reachable_via_suffix') }}
+                        <span x-text="pl(domains.length, {{ pf('resources_detail.reachable_via_domains') }})"></span> {{ t('resources_detail.reachable_via_suffix') }}
                     </p>
                 </div>
             </div>
@@ -735,7 +735,7 @@
                         <div class="flex items-center gap-2 text-[10px] text-gray-400">
                             <span :class="h.status === 'error' ? 'text-red-500' : 'text-green-600 dark:text-green-400'" x-text="h.status === 'error' ? '✕' : '✓'"></span>
                             <span class="uppercase" x-text="h.kind"></span>
-                            <span x-show="h.row_count !== null && h.row_count !== undefined"><span x-text="h.row_count"></span> {{ t('resources_detail.rows') }}</span>
+                            <span x-show="h.row_count !== null && h.row_count !== undefined"><span x-text="pl(h.row_count, {{ pf('resources_detail.rows_n') }})"></span></span>
                             <span x-show="h.duration_ms !== null && h.duration_ms !== undefined"><span x-text="h.duration_ms"></span> ms</span>
                             <span class="ml-auto" x-text="fmtWhen(h.created_at)"></span>
                             <span x-text="h.username"></span>
@@ -751,7 +751,7 @@
 
             <template x-if="dbb.runner.result && dbb.runner.result.kind === 'write'">
                 <div class="text-sm text-green-600 dark:text-green-400">
-                    ✓ <span x-text="dbb.runner.result.rows_affected"></span> {{ t('resources_detail.rows_affected') }}
+                    ✓ <span x-text="pl(dbb.runner.result.rows_affected, {{ pf('resources_detail.rows_affected_n') }})"></span>
                     <span class="text-gray-400">(<span x-text="dbb.runner.result.duration_ms"></span> ms)</span>
                 </div>
             </template>
@@ -759,7 +759,7 @@
             <template x-if="dbb.runner.result && dbb.runner.result.kind === 'read'">
                 <div class="space-y-1">
                     <div class="flex items-center gap-2 text-[11px] text-gray-400">
-                        <span><span x-text="dbb.runner.result.rows.length"></span> {{ t('resources_detail.rows_count') }}</span>
+                        <span x-text="pl(dbb.runner.result.rows.length, {{ pf('resources_detail.rows_n') }})"></span>
                         <span>(<span x-text="dbb.runner.result.duration_ms"></span> ms)</span>
                         <span x-show="dbb.runner.result.truncated" class="text-amber-500">{{ t('resources_detail.truncated_1000') }}</span>
                         <span class="ml-auto">{{ t('resources_detail.export') }}</span>
@@ -820,7 +820,7 @@
                                             class="w-full text-left text-sm px-2 py-1 rounded-md flex items-center gap-1.5">
                                         <span class="text-gray-400 text-xs" x-text="t.kind === 'view' ? '◫' : '▦'"></span>
                                         <span class="truncate" x-text="t.name"></span>
-                                        <span x-show="t.rows !== null && t.rows !== undefined" class="ml-auto shrink-0 text-[10px] text-gray-400 tabular-nums" :title="(t.rows||0) + ' {{ t('resources_detail.rows_estimate') }}'" x-text="fmtCount(t.rows)"></span>
+                                        <span x-show="t.rows !== null && t.rows !== undefined" class="ml-auto shrink-0 text-[10px] text-gray-400 tabular-nums" :title="pl(t.rows||0, {{ pf('resources_detail.rows_estimate_n') }})" x-text="fmtCount(t.rows)"></span>
                                     </button>
                                 </template>
                                 <div x-show="s.tables.length === 0" class="text-xs text-gray-400 px-2">{{ t('resources_detail.no_tables') }}</div>
@@ -1476,7 +1476,7 @@ NODE_ENV=production"></textarea>
                     <p class="text-xs text-gray-500 mt-0.5">{{ t('resources_detail.scale_desc2') }}</p>
                 </div>
                 <span x-show="scaleInfo" class="text-xs text-gray-400"
-                      x-text="(scaleInfo?.replicas || 1) + ' ' + ((scaleInfo?.replicas || 1) !== 1 ? '{{ t('resources_detail.replicas_plural') }}' : '{{ t('resources_detail.replica_singular') }}')"></span>
+                      x-text="pl(scaleInfo?.replicas || 1, {{ pf('resources_detail.replicas_n') }})"></span>
             </div>
 
             <div x-show="!scaleInfo" class="text-sm text-gray-400 py-6 text-center">{{ t('common.loading') }}</div>
@@ -1531,7 +1531,7 @@ NODE_ENV=production"></textarea>
                                            class="w-14 ml-1 px-1.5 py-0.5 text-xs bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded">
                                 </label>
                                 <span class="text-xs text-gray-400"
-                                      :title="(row.running || 0) + ' {{ t('resources_detail.running_of_requested') }}'.replace('%{total}', row.replicas)">
+                                      :title="pl(row.running || 0, {{ pf('resources_detail.running_of_requested_n') }}).replace('%{total}', row.replicas)">
                                     <span x-text="(row.running || 0) + '/' + row.replicas"></span>
                                     {{ t('resources_detail.running') }}
                                 </span>
@@ -1739,7 +1739,7 @@ NODE_ENV=production"></textarea>
                         <div class="flex items-center gap-2 mb-1">
                             <span class="text-xs font-medium px-2 py-0.5 rounded-full"
                                   :class="dep.status === 'success' ? 'bg-green-100 dark:bg-green-500/10 text-green-600 dark:text-green-400' : dep.status === 'failed' ? 'bg-red-100 dark:bg-red-500/10 text-red-600 dark:text-red-400' : dep.status === 'cancelled' ? 'bg-gray-100 dark:bg-gray-500/10 text-gray-500 dark:text-gray-400' : dep.status === 'building' ? 'bg-blue-100 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400' : 'bg-yellow-100 dark:bg-yellow-500/10 text-yellow-600 dark:text-yellow-400'"
-                                  x-text="dep.status.charAt(0).toUpperCase() + dep.status.slice(1)"></span>
+                                  x-text="stateLabel(dep.status).charAt(0).toUpperCase() + stateLabel(dep.status).slice(1)"></span>
                             <span x-show="dep.commit_sha" class="text-xs font-mono text-gray-500" x-text="(dep.commit_sha || '').substring(0,8)"></span>
                             <span class="text-xs px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-500" x-text="dep.triggered_by"></span>
                             <span x-show="dep.branch" class="text-xs text-gray-400" x-text="dep.branch"></span>
@@ -1758,7 +1758,7 @@ NODE_ENV=production"></textarea>
                 <div class="flex items-center gap-3 mb-3">
                     <span class="text-xs font-medium px-2 py-0.5 rounded-full"
                           :class="selectedDeploy?.status === 'success' ? 'bg-green-100 dark:bg-green-500/10 text-green-600 dark:text-green-400' : selectedDeploy?.status === 'failed' ? 'bg-red-100 dark:bg-red-500/10 text-red-600 dark:text-red-400' : selectedDeploy?.status === 'cancelled' ? 'bg-gray-100 dark:bg-gray-500/10 text-gray-500 dark:text-gray-400' : 'bg-blue-100 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400'"
-                          x-text="(selectedDeploy?.status || '').charAt(0).toUpperCase() + (selectedDeploy?.status || '').slice(1)"></span>
+                          x-text="stateLabel(selectedDeploy?.status || '').charAt(0).toUpperCase() + stateLabel(selectedDeploy?.status || '').slice(1)"></span>
                     <span class="text-sm font-medium text-gray-700 dark:text-gray-300" x-text="selectedDeploy?.commit_message || '{{ t('resources_detail.manual_deployment') }}'"></span>
                     <button x-show="selectedDeploy?.status === 'building' || selectedDeploy?.status === 'pending'"
                             @click="cancelDeployment(selectedDeploy.id)" :disabled="cancellingDeploy"
@@ -1827,7 +1827,7 @@ NODE_ENV=production"></textarea>
                             <span class="text-xs font-medium px-2 py-0.5 rounded-full inline-flex items-center gap-1.5"
                                   :class="log.status === 'success' ? 'bg-green-100 dark:bg-green-500/10 text-green-600 dark:text-green-400' : log.status === 'failed' ? 'bg-red-100 dark:bg-red-500/10 text-red-600 dark:text-red-400' : (log.status === 'running' || log.status === 'pending') ? 'bg-blue-100 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400' : 'bg-gray-100 dark:bg-gray-500/10 text-gray-500 dark:text-gray-400'">
                                 <span x-show="log.status === 'running' || log.status === 'pending'" class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
-                                <span x-text="(log.status || '').charAt(0).toUpperCase() + (log.status || '').slice(1)"></span>
+                                <span x-text="stateLabel(log.status || '').charAt(0).toUpperCase() + stateLabel(log.status || '').slice(1)"></span>
                             </span>
                             <span class="text-xs px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-500" x-text="log.action"></span>
                             <button x-show="log.output" @click="open = !open"
@@ -1960,7 +1960,7 @@ NODE_ENV=production"></textarea>
                      x-html="logSearch ? highlightLogSearch(containerLogs || '') : formatContainerLog(containerLogs || '')"></div>
             </div>
             <!-- Search match count -->
-            <div x-show="logSearch" class="mt-1 text-[10px] text-gray-500" x-text="logSearchCount + ' {{ t('resources_detail.matches') }}'"></div>
+            <div x-show="logSearch" class="mt-1 text-[10px] text-gray-500" x-text="pl(logSearchCount, {{ pf('resources_detail.matches_n') }})"></div>
         </div>
     </div>
 
@@ -2002,7 +2002,7 @@ NODE_ENV=production"></textarea>
                                 <td class="py-2 px-2 text-xs text-gray-600 dark:text-gray-400" x-text="s.retention_count"></td>
                                 <td class="py-2 px-2 text-xs text-gray-500 whitespace-nowrap">
                                     <span x-text="s.last_run_at || '{{ t('resources_detail.never') }}'"></span>
-                                    <span x-show="s.last_status === 'failed'" class="ml-1 text-red-500 font-medium" x-text="s.last_status"></span>
+                                    <span x-show="s.last_status === 'failed'" class="ml-1 text-red-500 font-medium" x-text="stateLabel(s.last_status)"></span>
                                 </td>
                                 <td class="py-2 px-2 text-xs text-gray-500 whitespace-nowrap" x-text="s.next_run_at || '-'"></td>
                                 <td class="py-2 px-2 text-right">
@@ -2040,7 +2040,7 @@ NODE_ENV=production"></textarea>
                             <svg class="w-4 h-4 text-gray-400 transition-transform" :class="expandedBackupGroups[g.key] && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                             <span class="text-sm font-medium text-gray-900 dark:text-gray-100" x-text="g.label"></span>
                             <span x-show="g.isCluster" class="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 uppercase tracking-wide">{{ t('resources_detail.cluster_badge') }}</span>
-                            <span class="text-xs text-gray-400" x-text="g.count + (g.count === 1 ? ' {{ t('resources_detail.backup_singular') }}' : ' {{ t('resources_detail.backups') }}')"></span>
+                            <span class="text-xs text-gray-400" x-text="pl(g.count, {{ pf('resources_detail.backups_n') }})"></span>
                             <span x-show="g.count > 0" class="text-xs text-gray-400" x-text="'· ' + formatBytes(g.totalBytes)"></span>
                             <span x-show="g.lastRun" class="text-xs text-gray-400" x-text="'· {{ t('resources_detail.last') }} ' + g.lastRun"></span>
                             <div class="ml-auto flex items-center gap-1" @click.stop>
@@ -2055,7 +2055,7 @@ NODE_ENV=production"></textarea>
                             <template x-for="b in g.items" :key="b.id">
                                 <div class="flex items-center justify-between text-sm px-3 py-2 border-b border-gray-100 dark:border-gray-800/50 last:border-b-0">
                                     <div class="flex items-center gap-3">
-                                        <span :class="b.status === 'completed' ? 'text-green-500' : b.status === 'failed' ? 'text-red-500' : 'text-yellow-500'" class="text-xs font-medium" x-text="b.status"></span>
+                                        <span :class="b.status === 'completed' ? 'text-green-500' : b.status === 'failed' ? 'text-red-500' : 'text-yellow-500'" class="text-xs font-medium" x-text="stateLabel(b.status)"></span>
                                         <span class="text-gray-500 text-xs" x-text="b.started_at"></span>
                                         <span class="text-xs text-gray-400" x-text="formatBytes(b.size_bytes)"></span>
                                         <span x-show="isLargeBackup(b)" class="text-amber-500" :title="largeBackupText(b)"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg></span>
@@ -2191,8 +2191,7 @@ NODE_ENV=production"></textarea>
             <template x-if="userDbList.length > 0">
                 <div>
                     <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">
-                        {{ t('resources_detail.hosts_databases_prefix') }} <strong x-text="userDbList.length"></strong>
-                        {{ t('resources_detail.user_database_label') }}<span x-show="userDbList.length !== 1">s</span>.
+                        <span x-text="pl(userDbList.length, {{ pf('resources_detail.hosts_user_databases') }})"></span>
                         {{ t('resources_detail.hosts_databases_suffix') }}
                     </p>
                     <div class="bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg p-3 mb-4 max-h-40 overflow-y-auto">
@@ -3394,7 +3393,7 @@ function resourceDetail(id) {
                             .map(r => ({ server_id: r.server_id, replicas: r.replicas, weight: r.weight || 1 })),
                     }),
                 });
-                toast('{{ t('resources_detail.toast_scaled_to') }}'.replace('%{count}', total).replace('%{plural}', total !== 1 ? 's' : ''));
+                toast(pl(total, {{ pf('resources_detail.toast_scaled') }}));
                 await this.refresh();
                 await this.loadScaleInfo();
             } catch (e) {

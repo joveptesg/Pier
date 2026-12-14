@@ -24,7 +24,7 @@
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
                           :class="server.status === 'online' ? 'bg-green-100 dark:bg-green-500/10 text-green-600 dark:text-green-400' : 'bg-gray-100 dark:bg-gray-500/10 text-gray-500 dark:text-gray-400'">
                         <span class="w-1.5 h-1.5 rounded-full" :class="server.status === 'online' ? 'bg-green-500' : 'bg-gray-400'"></span>
-                        <span x-text="server.status || '--'"></span>
+                        <span x-text="stateLabel(server.status) || '--'"></span>
                     </span>
                     <span class="px-2 py-0.5 text-[10px] font-medium rounded-full uppercase tracking-wide"
                           :class="kindBadgeClass(server.kind)"
@@ -246,7 +246,7 @@ systemctl enable --now pier</pre>
     <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800/50 rounded-xl overflow-hidden">
         <div class="flex items-center justify-between px-5 py-3 border-b border-gray-200 dark:border-gray-800/50">
             <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('servers_detail.containers') }}</h3>
-            <span class="text-xs text-gray-400" x-text="containers.length + ' ' + (containers.length !== 1 ? '{{ t('servers_detail.containers_plural') }}' : '{{ t('servers_detail.container_singular') }}')"></span>
+            <span class="text-xs text-gray-400" x-text="pl(containers.length, {{ pf('servers_detail.containers_n') }})"></span>
         </div>
         <div x-show="containers.length === 0" class="text-sm text-gray-500 text-center py-8">{{ t('servers_detail.no_containers') }}</div>
         <div x-show="containers.length > 0" class="overflow-x-auto">
@@ -269,7 +269,7 @@ systemctl enable --now pier</pre>
                                       :class="c.state === 'running' ? 'text-green-600 dark:text-green-400' : c.state === 'exited' ? 'text-red-500' : 'text-gray-500'">
                                     <span class="w-1.5 h-1.5 rounded-full"
                                           :class="c.state === 'running' ? 'bg-green-500' : c.state === 'exited' ? 'bg-red-500' : 'bg-gray-400'"></span>
-                                    <span x-text="c.state || '--'"></span>
+                                    <span x-text="stateLabel(c.state) || '--'"></span>
                                 </span>
                             </td>
                             <td class="px-5 py-2.5 text-xs text-gray-500" x-text="c.status || '--'"></td>
@@ -554,7 +554,7 @@ function serverDetail(serverId) {
             const mins = Math.floor(secs / 60);
             if (mins < 1) return '{{ t('servers_detail.expires_lt_minute') }}';
             if (mins === 1) return '{{ t('servers_detail.expires_1_minute') }}';
-            return '{{ t('servers_detail.expires_n_minutes', count='%{count}') }}'.replace('%{count}', mins);
+            return pl(mins, {{ pf('servers_detail.expires_in_minutes') }});
         },
 
         formatRotated(ts) {

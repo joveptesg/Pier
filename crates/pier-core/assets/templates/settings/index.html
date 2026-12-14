@@ -112,7 +112,7 @@
                      exactly which images go before the operator commits. -->
                 <details x-show="!infoLoading && info.orphan_image_list.length" x-cloak class="mt-2">
                     <summary class="text-xs text-gray-500 hover:text-gray-400 cursor-pointer">
-                        <span x-text="info.orphan_image_list.length"></span> {{ t('settings_index.images_to_remove') }}
+                        <span x-text="pl(info.orphan_image_list.length, {{ pf('settings_index.images_will_be_removed') }})"></span>
                     </summary>
                     <ul class="mt-2 space-y-1 max-h-48 overflow-y-auto pr-1">
                         <template x-for="img in info.orphan_image_list" :key="img.id">
@@ -237,7 +237,7 @@
                     <p class="text-xs text-gray-500 mt-0.5">{{ t('settings_index.currently_running_desc') }}</p>
                 </div>
                 <span class="text-sm font-mono text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-lg"
-                      x-text="runtimeValue + (runtimeValue === 1 ? '{{ t('settings_index.parallel_build_one') }}' : '{{ t('settings_index.parallel_build_other') }}')"></span>
+                      x-text="pl(runtimeValue, {{ pf('settings_index.parallel_builds') }})"></span>
             </div>
 
             <div class="border-t border-gray-100 dark:border-gray-800"></div>

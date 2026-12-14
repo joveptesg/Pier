@@ -19,7 +19,7 @@
                   :class="info.state === 'running' ? 'bg-green-500/10 text-green-400' : 'bg-gray-500/10 text-gray-400'">
                 <span class="w-1.5 h-1.5 rounded-full"
                       :class="info.state === 'running' ? 'bg-green-400' : 'bg-gray-500'"></span>
-                <span x-text="info.state || '--'"></span>
+                <span x-text="stateLabel(info.state) || '--'"></span>
             </span>
             <template x-if="info.state !== 'running'">
                 <button @click="action('start')" class="px-3 py-1.5 text-xs rounded-lg bg-green-600 hover:bg-green-700 text-white transition-colors">{{ t('containers_detail.start') }}</button>
@@ -159,7 +159,7 @@ function containerDetail(id) {
         async action(act) {
             try {
                 await api('/api/v1/containers/' + this.id + '/' + act, { method: 'POST' });
-                toast('{{ t('containers_detail.action_success') }}'.replace('%{action}', act + 'ed'));
+                toast({ start: '{{ t('containers_list.toast_started') }}', stop: '{{ t('containers_list.toast_stopped') }}', restart: '{{ t('containers_list.toast_restarted') }}' }[act]);
                 // fetchInfo will be triggered by the events stream.
             } catch (e) {
                 toast(e.message, 'error');

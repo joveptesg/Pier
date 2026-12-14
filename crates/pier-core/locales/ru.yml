@@ -1,0 +1,2984 @@
+# Russian (ru) — machine translation of en.yml (Pier admin panel).
+# Same key structure as en.yml; any missing key falls back to en (i18n! fallback).
+# Machine-translated — native review advisable before production.
+
+# Words/labels reused across many screens.
+common:
+  language: Язык
+  logout: Выйти
+  view_all: Показать все
+  loading: Загрузка…
+  no_description: Без описания
+  cancel: Отмена
+  copy: Копировать
+  optional: (необязательно)
+  # Client-side toast / fetch messages emitted from shared scripts.
+  copied: Скопировано!
+  copy_failed: Не удалось скопировать
+  request_failed: Ошибка запроса
+
+# Sidebar navigation (labels + collapsed-sidebar tooltips share these keys).
+nav:
+  dashboard: Обзор
+  projects: Проекты
+  servers: Серверы
+  sources: Источники
+  s3: Хранилища S3
+  registries: Реестры
+  packages: Пакеты
+  domains: Домены
+  proxy: Прокси
+  networks: Сети
+  team: Команда
+  tasks: Задачи
+  schedules: Расписания
+  backups: "Бэкапы"
+  settings: Настройки
+  logs: Логи
+  updates: Обновления
+  notifications: Уведомления
+  # Sidebar section headers.
+  group:
+    integrations: Интеграции
+    networking: Сеть
+    system: Система
+
+# Shared chrome rendered by base.html.
+layout:
+  support_pier: Поддержать Pier
+  deploy_in_progress: Выполняется
+  # Deploy badge count: "N deployment(s)". JS picks singular/plural by count.
+  deployments_one: "%{count} деплой"
+  deployments_few: "%{count} деплоя"
+  deployments_many: "%{count} деплоев"
+  deployments_other: "%{count} деплоя"
+
+# Login + two-factor screen (login.html).
+login:
+  title: Вход
+  sign_in: Войти
+  two_factor: Двухфакторная аутентификация
+  username: Имя пользователя
+  # Example username shown as the field placeholder (the default account name).
+  username_placeholder: admin
+  password: Пароль
+  signing_in: Вход…
+  totp_hint: Введите 6-значный код из приложения-аутентификатора или код восстановления.
+  verify: Подтвердить
+  verifying: Проверка…
+  back: ← назад
+  error:
+    login_failed: Не удалось войти
+    invalid_code: Неверный код
+    request_failed: Ошибка запроса
+
+# Dashboard (dashboard.html).
+dashboard:
+  title: Обзор
+  subtitle: Состояние системы и использование ресурсов
+  architecture: Архитектура
+  cpu_usage: Загрузка CPU
+  memory: Память
+  disk: Диск
+  containers: Контейнеры
+  # Suffixes/labels assembled in Alpine x-text expressions.
+  cores: CPU
+  running: запущено
+  stopped: остановлено
+  docker_engine: Docker Engine
+  version: Версия
+  api_version: Версия API
+  storage_driver: Драйвер хранилища
+  images: Образы
+  projects: Проекты
+  no_projects: Проектов пока нет
+  create_first_project: Создайте первый проект
+  system: Система
+  hostname: Имя хоста
+  os: ОС
+  uptime: Время работы
+  servers: Серверы
+  memory_by_container: Память по контейнерам
+  loading_stats: Загрузка статистики…
+  no_running_containers: Нет запущенных контейнеров
+  disk_usage: Использование диска
+  volumes: Тома
+  build_cache: Кэш сборки
+  total_disk_usage: Всего занято Docker на диске
+  cores_n_one: "%{count} ядро"
+  cores_n_few: "%{count} ядра"
+  cores_n_many: "%{count} ядер"
+  cores_n_other: "%{count} ядра"
+
+# Shared auth-page chrome (auth_base.html).
+auth:
+  tagline: Разворачивайте что угодно. Владейте всем.
+
+# First-run admin setup (setup.html).
+setup:
+  title: Настройка
+  proxy_error_title: Не удалось запустить обратный прокси (Traefik)
+  proxy_error_hint: "Обычно причина — лимит запросов Docker Hub на VPS с общим IP. Чтобы исправить вручную, выполните на сервере:"
+  proxy_error_after: "После перезапуска Pier автоматически поднимет Traefik. Это сообщение на /setup исчезнет."
+  create_admin: Создать администратора
+  subtitle: Первый запуск. Создайте учётную запись администратора.
+  username: Имя пользователя
+  username_placeholder: admin
+  email: Email
+  password: Пароль
+  generate_password: Сгенерировать надёжный пароль
+  password_placeholder: Минимум 12 символов разных типов
+  confirm_password: Повторите пароль
+  confirm_placeholder: Введите пароль ещё раз
+  passwords_no_match: Пароли не совпадают
+  creating: Создание…
+  strength:
+    very_weak: Очень слабый
+    weak: Слабый
+    fair: Средний
+    good: Хороший
+    strong: Надёжный
+  pw_copied: Пароль скопирован в буфер обмена. Сохраните его сейчас — больше он показан не будет.
+  pw_generated: Пароль сгенерирован. Скопируйте его из поля — больше он показан не будет.
+  fix_fields: Исправьте выделенные поля, чтобы продолжить.
+  setup_failed: Не удалось выполнить настройку
+
+# CLI authorization page for `npm login --auth-type=web` (cli_login.html).
+cli_login:
+  title: Авторизация CLI
+  request_desc: Консольная утилита запрашивает токен для публикации или установки npm-пакетов из этого реестра.
+  authorizing_as: Авторизация от имени
+  hostname: Имя хоста
+  source_ip: IP-адрес источника
+  user_agent: User-Agent
+  expires_in: Истекает через
+  expired_short: истёк
+  token_name: Имя токена
+  token_name_placeholder: ноутбук, CI-раннер, …
+  authorize: Авторизовать
+  issuing: Выпуск токена…
+  authorized: CLI авторизован
+  authorized_hint: "Терминал должен получить токен в течение нескольких секунд. Если этого не произошло, скопируйте токен ниже и вставьте его в <code class=\"font-mono\">.npmrc</code>."
+  token_fallback: Токен (запасной вариант)
+  token_once: Токен показывается здесь только один раз. Как только CLI его получит, запись будет удалена.
+  back_to_packages: Назад к пакетам
+  session_expired: Сессия истекла
+  expired_hint: "Снова выполните <code class=\"font-mono\">npm login --auth-type=web --registry=…</code> в терминале, чтобы начать новую сессию."
+  auth_failed: Не удалось авторизовать
+  clipboard_failed: Не удалось скопировать в буфер обмена — выделите и скопируйте вручную.
+
+# Invitation acceptance (invitations/accept.html).
+invite:
+  title: Принять приглашение
+  verifying: Проверка приглашения…
+  invalid_title: Приглашение недействительно
+  invalid_desc: Срок действия ссылки истёк, она уже использована или никогда не существовала. Попросите пригласившего вас отправить новую.
+  back_to_login: Назад ко входу
+  welcome: Добро пожаловать в Pier
+  invited_as: Приглашение для
+  choose_credentials: Задайте имя пользователя и пароль, чтобы завершить настройку аккаунта.
+  username: Имя пользователя
+  password: Пароль
+  password_hint: Не менее 12 символов, не основанный на имени пользователя или email.
+  create_account: Создать аккаунт
+  working: Выполняется…
+  created_title: Аккаунт создан
+  created_desc: Аккаунт готов. Войдите с только что заданными учётными данными.
+  go_to_login: Перейти ко входу
+  accept_failed: Не удалось принять приглашение
+
+# Projects list (projects/list.html).
+projects_list:
+  title: Проекты
+  heading: Проекты
+  subtitle: Управление проектами и отдельными ресурсами
+  all_servers: Все серверы
+  this_server: Этот сервер
+  new: Создать
+  menu_project: Проект
+  menu_project_desc: Логическая группа ресурсов
+  menu_resource: Ресурс
+  menu_resource_desc: Развернуть базу данных, приложение или сервис
+  federated: федерация
+  managed_on: Управляется на сервере
+  opens_server_ui: Откроется панель этого сервера.
+  ports_label: 'Порты:'
+  created_label: 'Создан:'
+  synced_label: 'Синхронизирован:'
+  standalone_resources: Отдельные ресурсы
+  open_prefix: Открыть
+  public: публичный
+  empty_title: Проектов пока нет
+  empty_subtitle: Создайте проект или разверните ресурс, чтобы начать
+  modal_title: Новый проект
+  name_label: Название
+  description_label: Описание
+  description_placeholder: Необязательное описание
+  port_start_label: Начальный порт
+  port_end_label: Конечный порт
+  create: Создать
+  never: никогда
+  sync_pending: Ожидает синхронизации
+  error: ошибка
+  unknown: неизвестно
+  last_sync: последняя синхронизация
+  project_created: Проект создан
+  peers_offline_one: "%{count} пир не в сети"
+  peers_offline_few: "%{count} пира не в сети"
+  peers_offline_many: "%{count} пиров не в сети"
+  peers_offline_other: "%{count} пира не в сети"
+  synced_peers_one: "Синхронизировано с %{count} пиром"
+  synced_peers_few: "Синхронизировано с %{count} пирами"
+  synced_peers_many: "Синхронизировано с %{count} пирами"
+  synced_peers_other: "Синхронизировано с %{count} пирами"
+
+# Project detail (projects/detail.html).
+projects_detail:
+  title: Проект
+  edit: Изменить
+  delete: Удалить
+  name: Название
+  description: Описание
+  port_start: Начальный порт
+  port_end: Конечный порт
+  save_changes: Сохранить
+  port_range: Диапазон портов
+  not_set: Не задан
+  created: Создан
+  services: Сервисы
+  new_service: Новый сервис
+  open: Открыть
+  public: публичный
+  no_services: В проекте нет сервисов
+  registry_credentials: Учётные данные реестров
+  registry_credentials_desc: Учётные данные проекта переопределяют глобальные для того же хоста реестра.
+  add: Добавить
+  registry: Реестр
+  username: Имя пользователя
+  label: Метка
+  actions: Действия
+  test: Проверить
+  no_project_creds: 'Нет учётных данных проекта. Используются <a href="/settings/registries" class="text-blue-500 hover:underline">глобальные учётные данные</a>.'
+  add_registry_credential: Добавить учётные данные реестра
+  registry_host: Хост реестра
+  password_token: Пароль / токен
+  saving: Сохранение…
+  delete_project: Удалить проект
+  delete_services_first: Удалите все сервисы, прежде чем удалять проект.
+  close: Закрыть
+  permanent_delete_warning: Проект будет удалён безвозвратно.
+  type_to_confirm_prefix: Введите
+  type_to_confirm_suffix: 'для подтверждения:'
+  account_password: Пароль аккаунта
+  enter_password_placeholder: Введите пароль
+  deleting: Удаление…
+  toast_load_failed: Не удалось загрузить проект
+  confirm_delete_cred_prefix: 'Удалить учётные данные для '
+  toast_cred_added: Учётные данные добавлены
+  toast_connection_ok: Подключение успешно
+  toast_failed_prefix: 'Ошибка: '
+  unknown: неизвестно
+  toast_project_updated: Проект обновлён
+  toast_project_deleted: Проект удалён
+  has_services_one: "В этом проекте %{count} сервис."
+  has_services_few: "В этом проекте %{count} сервиса."
+  has_services_many: "В этом проекте %{count} сервисов."
+  has_services_other: "В этом проекте %{count} сервиса."
+
+# Servers list (servers/list.html).
+servers_list:
+  title: Серверы
+  heading: Серверы
+  subtitle: "Локальное ядро, удалённые агенты и федеративные пиры — всё в одном месте."
+  add_server: Добавить сервер
+  add: Добавить
+  edit: Изменить
+  delete: Удалить
+  save: Сохранить
+  create: Создать
+  done: Готово
+  working: Выполняется…
+  rename: Переименовать
+  test: Проверить
+  remove: Удалить
+  revoke: Отозвать
+  revoked: отозван
+  local: локальный
+  peer: пир
+  mesh_network: Mesh-сеть
+  mesh_disabled_desc: WireGuard-туннель между всеми узлами Pier. Отключена.
+  mesh_peers: пиров активно,
+  mesh_on: подсеть
+  enable_mesh: Включить mesh
+  disable: Отключить
+  apply: Применить
+  applying: Применение…
+  apply_title: Повторно выполнить установку, генерацию ключей и применение на каждом пире
+  preflight_title: Предварительная проверка mesh
+  preflight_desc: 'Для запуска mesh на каждом узле должен работать <span class="font-mono">pier-net-helper</span>. Выполните команду ниже на каждом узле, где его нет, затем нажмите <em>Проверить снова</em>.'
+  helper_online: helper работает
+  helper_missing: helper отсутствует
+  helper_permission_denied: helper недоступен — права на сокет
+  preflight_run_command: "Выполните эту команду от root на каждом красном узле выше:"
+  recheck: Проверить снова
+  checking: Проверка…
+  preflight_unreachable: эндпоинт предварительной проверки недоступен
+  service_dns: DNS сервисов
+  service_dns_empty: Записей нет. Зарегистрируйте логическое имя, чтобы стеки обращались к сервису по роли, а не по узлу.
+  new_plus: + Создать
+  edit_prefix: Изменить
+  service_dns_new_title: Новая DNS-запись сервиса
+  service_dns_form_desc: 'Имя вроде <span class="font-mono">db</span> превращается в <span class="font-mono">db.mesh</span> в каждом стеке. Строчные буквы, [a-z0-9-], длина 1-31 символ.'
+  name_label: Имя
+  target_server_label: Целевой сервер
+  select_option: "— выберите —"
+  local_suffix: (локальный)
+  meshed_only_hint: Запись внедряется только на серверах в mesh-сети; остальные пиры при деплое молча пропускаются.
+  port_label: Порт
+  federation_tokens: Токены федерации
+  fed_tokens_empty: Токены не выпущены. Выпустите токен, чтобы удалённый основной pier-core мог разворачивать здесь стеки.
+  new_token_plus: + Новый токен
+  never_used: не использовался
+  fed_token_create_title: Выпуск токена федерации
+  fed_token_create_desc: 'Токен в открытом виде показывается <strong>один раз</strong>. Сразу после создания скопируйте его в форму «Подключить пир» на основном узле.'
+  label_label: Метка
+  label_hint: Любой идентификатор основного узла, который будет использовать этот токен.
+  token_for: Токен для
+  reveal_warning: Скопируйте его сейчас — Pier больше его не покажет. После закрытия окна будет виден только префикс.
+  reveal_instructions: 'На основном pier-core: откройте <span class="font-mono">/servers</span> → строка этого пира → вставьте значение в поле <strong>Токен федерации</strong>.'
+  copied_confirm: Токен скопирован
+  mesh_settings: Настройки mesh
+  mesh_settings_desc: Можно изменить только при отключённой mesh-сети — смена подсети в работающей сети сделает все назначенные IP недействительными.
+  subnet_label: Подсеть (CIDR)
+  subnet_hint: Префикс /30 или короче. В /24 помещается 254 узла.
+  listen_port_label: Порт прослушивания
+  listen_port_hint: UDP. Должен быть открыт в файрволе на каждом узле.
+  keepalive_label: PersistentKeepalive (сек)
+  keepalive_hint: 0 отключает keepalive. Если какой-либо узел находится за NAT, укажите ≥25.
+  cpu: CPU
+  ram: RAM
+  disk: Диск
+  hostname: Имя хоста
+  host: Хост
+  uptime: Время работы
+  os: ОС
+  url: URL
+  last_heartbeat: Последняя связь
+  never: Никогда
+  view_snapshot: Показать снимок
+  open_panel: Открыть панель
+  kind_agent: Агент
+  kind_agent_desc: Лёгкий исполнитель, метаданные хранятся здесь
+  kind_peer: Пир-ядро
+  kind_peer_desc: Автономный pier-core со своей БД
+  name_placeholder: Продакшн-сервер
+  peer_token_instructions: "На целевом сервере: Настройки → Внешний доступ → Выпустить токен, затем вставьте токен ниже."
+  peer_token_label: Токен пира
+  peer_token_placeholder: токен, выпущенный удалённым ядром
+  agent_created: Агент создан
+  agent_created_desc: Выполните команду установки на удалённом сервере
+  install_command_expires: Команда установки — bootstrap-токен истекает
+  install_command_note: Команда обменивает bootstrap-токен на долгосрочный и запускает агента. Bootstrap-токен одноразовый — повторно вы его не увидите. Если установка не удалась, удалите сервер и создайте его заново, чтобы получить новый bootstrap-токен.
+  expires_soon: скоро
+  expires_now: сейчас (обновите — bootstrap-токен истёк)
+  expires_lt_minute: менее чем через минуту
+  expires_1_minute: через 1 минуту
+  warn_ipv6_only: Похоже, указанный хост доступен только по IPv6, а у текущего сервера нет публичного IPv6 — рукопожатие не состоится. Добавьте v6-адрес на текущем сервере или укажите хост с v4.
+  warn_ipv4_no_public: Указанный хост — IPv4, но у текущего сервера нет публичного IPv4. Исходящие подключения агента к ядру могут работать, но резервный путь mesh через публичный IPv4 не заработает.
+  toast_name_required: Укажите имя
+  toast_agent_created: Агент создан — выполните команду установки
+  toast_peer_registered: Пир зарегистрирован
+  toast_server_online: Сервер в сети
+  remove_confirm_prefix: Введите
+  remove_confirm_suffix: "для подтверждения удаления:"
+  toast_name_mismatch: Имя не совпадает
+  toast_server_removed: Сервер удалён
+  toast_renamed: Переименовано
+  configure_aborted: Настройка прервана на одном из пиров. Подробности — в строках пиров ниже.
+  toast_mesh_active: Mesh-сеть активна
+  toast_mesh_partial: Mesh-сеть настроена частично
+  toast_enable_mesh_failed: Не удалось включить mesh
+  toast_command_copied: Команда скопирована
+  toast_create_failed: Не удалось создать
+  revoke_confirm_prefix: Отозвать токен федерации
+  revoke_confirm_suffix: "? Запросы основного узла с этим токеном начнут получать 401."
+  toast_token_revoked: Токен отозван
+  toast_revoke_failed: Не удалось отозвать
+  toast_token_copied: Токен скопирован
+  toast_mapping_updated: Запись обновлена, стеки разворачиваются заново
+  toast_mapping_created: Запись создана, стеки разворачиваются заново
+  toast_save_failed: Не удалось сохранить
+  delete_mapping_confirm_prefix: Удалить запись
+  delete_mapping_confirm_suffix: "? Стеки, которые на неё ссылаются, потеряют этот хост при следующем развёртывании."
+  toast_mapping_removed: Запись удалена, стеки разворачиваются заново
+  toast_delete_failed: Не удалось удалить
+  toast_mesh_reapplied: Mesh-сеть применена повторно
+  toast_apply_partial: Применено с ошибками
+  toast_apply_failed: Не удалось применить
+  disable_confirm: Отключить mesh? Интерфейс wg0 будет остановлен на каждом пире, а выделенные Pier адреса освобождены.
+  disable_uninstall_confirm: Также удалить пакеты pier-net-helper / wireguard на каждом пире? (OK — удалить, Отмена — оставить)
+  toast_mesh_disabled: Mesh-сеть отключена
+  toast_disable_failed: Не удалось отключить
+  toast_mesh_settings_saved: Настройки mesh сохранены
+  service_dns_mappings_one: "%{count} запись — при изменениях стеки автоматически разворачиваются заново"
+  service_dns_mappings_few: "%{count} записи — при изменениях стеки автоматически разворачиваются заново"
+  service_dns_mappings_many: "%{count} записей — при изменениях стеки автоматически разворачиваются заново"
+  service_dns_mappings_other: "%{count} записи — при изменениях стеки автоматически разворачиваются заново"
+  fed_tokens_issued_one: "Выпущен %{count} токен"
+  fed_tokens_issued_few: "Выпущено %{count} токена"
+  fed_tokens_issued_many: "Выпущено %{count} токенов"
+  fed_tokens_issued_other: "Выпущено %{count} токена"
+  toast_mesh_partial_one: "Mesh-сеть отключена — проблемы у %{count} пира"
+  toast_mesh_partial_few: "Mesh-сеть отключена — проблемы у %{count} пиров"
+  toast_mesh_partial_many: "Mesh-сеть отключена — проблемы у %{count} пиров"
+  toast_mesh_partial_other: "Mesh-сеть отключена — проблемы у %{count} пиров"
+  expires_in_minutes_one: "через %{count} минуту"
+  expires_in_minutes_few: "через %{count} минуты"
+  expires_in_minutes_many: "через %{count} минут"
+  expires_in_minutes_other: "через %{count} минуты"
+
+# Server detail (servers/detail.html).
+servers_detail:
+  title: Сервер
+  rename_hint: Дважды щёлкните, чтобы переименовать
+  save: Сохранить
+  testing: Проверка…
+  test_connection: Проверить подключение
+  open_panel: Открыть панель
+  promote_to_standalone: Сделать автономным
+  remove: Удалить
+  promote_modal_title: "Перевод агента → автономный pier-core"
+  promote_modal_desc_pre: "Экспортирует бандл со всеми сервисами, доменами, переменными окружения, расписаниями бэкапов и глобальной конфигурацией, которые сейчас связаны с "
+  promote_modal_desc_post: ". Примените его на этом сервере, чтобы он работал как полноценная панель Pier, а не как лёгкий агент."
+  promote_heads_up: Внимание
+  promote_warn_core: На целевом сервере должен работать pier-core (той же мажорной версии). Если там только pier-agent, сначала установите pier-core.
+  promote_warn_empty_db: База данных на целевом сервере должна быть пустой (без сервисов). Импорт не перезаписывает данные.
+  promote_warn_secrets: "Пользователи, сессии и секреты этой панели <em>не</em> экспортируются — создайте администратора в новой панели после её запуска."
+  promote_automatic_title: Автоматически (рекомендуется)
+  promote_automatic_desc: Ядро отправляет бандл агенту, а тот скачивает pier-core, импортирует бандл, устанавливает systemd-юнит, останавливается и запускает новый pier-core. Ход процесса виден в логе целевого сервера.
+  promote_detach_label: Удалить этот сервер из моей панели, когда агент примет перевод
+  promoting: Перевод…
+  promote_now: Перевести
+  log_label: "Лог:"
+  manual_alternative: Вручную
+  manual_step1: 1. Скачайте бандл
+  download_bundle: Скачать бандл (.json)
+  manual_step2: 2. Примените его на целевом сервере
+  close: Закрыть
+  connection_info: Подключение
+  host: Хост
+  port: Порт
+  agent_token: Токен агента
+  agent_token_prefix_hint: Показан только префикс. Полный токен хранится в systemd-юните агента.
+  bootstrap_pending: Ожидает установки
+  os: ОС
+  hostname: Имя хоста
+  uptime: Время работы
+  location_and_docker: "Расположение и Docker"
+  location: Расположение
+  docker_version: Версия Docker
+  containers: Контейнеры
+  running: запущено
+  total: всего
+  images: Образы
+  last_heartbeat: Последняя связь
+  local: Локальный
+  never: Никогда
+  system_metrics: Системные метрики
+  unavailable: Недоступно
+  refreshes_every_5s: Обновляется каждые 5 с
+  cpu_usage: Загрузка CPU
+  memory: Память
+  disk: Диск
+  no_containers: На этом сервере нет контейнеров
+  col_name: Имя
+  col_image: Образ
+  col_state: Состояние
+  col_status: Статус
+  bootstrap_waiting: "Ожидаем, пока удалённый хост выполнит команду установки. Bootstrap-токен одноразовый и был показан при создании — копию мы не храним."
+  bootstrap_expires_pre: "Bootstrap-токен истекает "
+  bootstrap_expires_post: ". Если команда установки потеряна, удалите агента и создайте его заново, чтобы получить новый bootstrap-токен."
+  federation_token: Токен федерации
+  paired: связан
+  not_paired: не связан
+  federation_token_desc: "Вставьте токен в открытом виде, выпущенный этим пиром в <span class=\"font-mono\">/servers</span> → Токены федерации → <em>Новый токен</em>. Pier хранит его в открытом виде (тот же компромисс, что и для <span class=\"font-mono\">agent_token</span>); после сохранения он больше не отображается."
+  working: "Выполняется…"
+  clear: Очистить
+  agent_credential: Учётные данные агента
+  rotate_hint: Сгенерировать новый долгосрочный токен, передать его агенту и перезапустить службу агента.
+  rotate: Сменить
+  rotating: "Смена…"
+  agent_credential_desc: Используемый долгосрочный токен (показан только префикс; полное значение хранится в systemd-юните агента на удалённом хосте).
+  version: Версия
+  last_rotated: Последняя смена
+  never_rotated: Не менялся
+  err_load_server: Не удалось загрузить сервер
+  err_metrics_unavailable: Метрики недоступны
+  err_server_offline: Сервер не в сети
+  err_fetch_metrics: Не удалось получить метрики
+  toast_renamed: Сервер переименован
+  toast_agent_online: Агент в сети
+  confirm_promote: "Перевести %{name} в автономный pier-core?"
+  confirm_promote_detail: Агент остановится, и управление на удалённом хосте перейдёт к pier-core.
+  toast_promotion_started: Перевод запущен на целевом сервере
+  err_bundle_export: Не удалось экспортировать бандл
+  toast_bundle_downloaded: Бандл скачан
+  prompt_confirm_removal: "Введите \"%{name}\" для подтверждения удаления:"
+  toast_name_mismatch: Имя не совпадает
+  toast_server_removed: Сервер удалён
+  expires_soon: скоро
+  expires_now: "сейчас (истёк — удалите и создайте агента заново)"
+  expires_lt_minute: менее чем через минуту
+  expires_1_minute: через 1 минуту
+  toast_federation_paired: Связь федерации установлена
+  toast_save_failed: "Не удалось сохранить:"
+  confirm_unpair: Разорвать связь федерации? Основной узел не сможет разворачивать и перезапускать стеки на этом пире, пока вы не вставите новый токен.
+  toast_federation_unpaired: Связь федерации разорвана
+  toast_unpair_failed: "Не удалось разорвать связь:"
+  confirm_rotate: Сменить токен агента сейчас? systemd перезапустит агента, а старый токен сразу перестанет действовать.
+  toast_token_rotated: Токен сменён, агент перезапускается
+  toast_rotate_failed: "Не удалось сменить токен:"
+  expires_in_minutes_one: "через %{count} минуту"
+  expires_in_minutes_few: "через %{count} минуты"
+  expires_in_minutes_many: "через %{count} минут"
+  expires_in_minutes_other: "через %{count} минуты"
+  containers_n_one: "%{count} контейнер"
+  containers_n_few: "%{count} контейнера"
+  containers_n_many: "%{count} контейнеров"
+  containers_n_other: "%{count} контейнера"
+
+# Resource catalog picker (resources/catalog.html).
+resources_catalog:
+  title: Новый ресурс
+  heading: Новый ресурс
+  subtitle: Выберите ресурс для развёртывания на сервере
+  search_placeholder: Поиск…
+  filter_all: Все категории
+  category_git: На основе Git
+  category_docker: На основе Docker
+  category_databases: Базы данных
+  category_services: Сервисы
+  loading: Загрузка каталога…
+  about_aria: Подробнее о
+  empty_state: Нет шаблонов, подходящих под запрос
+  trademarks_note: Упомянутые на этой странице товарные знаки принадлежат соответствующим компаниям; их использование не означает аффилированности с ними или их одобрения.
+  load_failed: Не удалось загрузить каталог
+
+# Resource creation wizard (resources/create.html).
+resources_create:
+  page_title: Развернуть ресурс
+  deploy_heading: Развернуть
+  loading_template: Загрузка шаблона…
+  service_name_label: Имя сервиса
+  service_name_fallback: service
+  service_name_hint: Имя для контейнера и стека
+  railpack_first_build_title: Первая сборка может занять 1–10 минут
+  railpack_first_build_body: "Railpack загружает зависимости и компилирует проект из исходников. Пиковое потребление RAM: Node ~3 GB, Python ~4 GB, Rust ~8 GB. Контейнер buildkit хранит кэш слоёв между сборками, поэтому последующие деплои проходят гораздо быстрее."
+  railpack_low_ram_title: "На сервере всего %{ram} GB RAM"
+  railpack_low_ram_body: 'Сборки Railpack на этом хосте, скорее всего, будут падать из-за нехватки памяти. Рекомендуется: <strong>4 GB+ RAM</strong> (8 GB для проектов на Rust). Более лёгкие альтернативы, которые нормально работают на небольших VPS: <a href="/resources/new/dockerfile" class="underline hover:no-underline">Dockerfile</a>, <a href="/resources/new/docker-image" class="underline hover:no-underline">Docker Image</a> или <a href="/resources/new/docker-compose" class="underline hover:no-underline">Docker Compose</a>.'
+  railpack_pick_github: Выбрать из подключённого GitHub App
+  railpack_pick_github_note: (необязательно — для публичных репозиториев оставьте пустым)
+  github_app_source_label: Источник GitHub App
+  source_none_option: "— Нет (публичный репозиторий или URL ниже) —"
+  add_source_button: + Добавить
+  railpack_no_sources: 'Источники GitHub App не настроены. <a href="/sources" class="underline">Подключите источник</a>, чтобы развёртывать приватные репозитории.'
+  repository_label: Репозиторий
+  select_repository_option: Выберите репозиторий…
+  private_suffix: (приватный)
+  loading_repositories: Загрузка репозиториев…
+  repo_filled_hint: URL и ветка заполнены ниже — при необходимости измените порт и команду запуска.
+  auto_generated_placeholder: Если пусто, сгенерируется автоматически
+  generate_button: Сгенерировать
+  railpack_start_cmd_hint: "Оставьте пустым, чтобы Railpack сам определил команду по проекту (например, <code>npm start</code> для Node, <code>python app.py</code> для Python). Указывайте её, только если нужна своя точка входа."
+  railpack_env_vars_hint: "По одной паре <code>KEY=VALUE</code> на строку. Доступны только во время <em>сборки</em> — переменные для работающего сервиса задаются на вкладке «Окружение» после его создания. Комментарии (<code>#</code>) и пустые строки игнорируются."
+  deployment_mode_label: Режим развёртывания
+  standalone_button: Одиночный
+  cluster_button: Кластер
+  cluster_unavailable_hint: Добавьте удалённые серверы, чтобы включить режим кластера
+  cluster_version_pinned_hint: В режиме кластера используется фиксированная версия — более новые доступны для одиночного экземпляра
+  number_of_nodes_label: Количество узлов
+  node_distribution_label: Распределение узлов
+  node_primary: Основной
+  node_replica: Реплика
+  local_suffix: (локальный)
+  select_github_app_label: Выберите GitHub App
+  select_github_app_source_option: Выберите источник GitHub App…
+  wizard_no_sources: 'Нет источников GitHub App. <a href="/sources" class="underline">Сначала подключите источник</a>.'
+  pick_from_list_button: Выбрать из списка
+  enter_url_manually_button: Ввести URL вручную
+  already_deployed_suffix: "— уже развёрнут"
+  change_repos_github: Изменить репозитории на GitHub ↗
+  manual_url_hint: Репозиторий должен быть доступен вашей установке GitHub App. Для аутентификации используется источник, выбранный выше.
+  configuration_heading: Конфигурация
+  branch_label: Ветка
+  loading_branches: Загрузка веток…
+  build_pack_label: Способ сборки
+  build_pack_railpack_option: Railpack (автосборка)
+  dockerfile_path_label: Путь к Dockerfile
+  compose_location_label: Путь к compose-файлу
+  port_label: Порт
+  wizard_railpack_note: Railpack сам определяет язык и команду запуска. Первая сборка может занять 1–10 минут и требует ~4 GB RAM (8 GB для Rust). Чтобы переопределить команду запуска или переменные на этапе сборки, используйте отдельный шаблон Railpack.
+  project_label: Проект (необязательно)
+  no_project_option: Без проекта
+  network_label: Сеть
+  default_suffix: (по умолчанию)
+  target_server_label: Целевой сервер
+  local_dash_suffix: "— локальный"
+  offline_suffix: "[офлайн]"
+  target_server_hint: Сервер, на котором будет развёрнут ресурс
+  host_port_label: Порт хоста (необязательно)
+  host_port_auto_placeholder: авто
+  host_port_hint: "Оставьте пустым для автовыбора: Pier попробует стандартный порт (например, 5432 для Postgres), а если он занят — возьмёт свободный из своего пула."
+  btn_creating: Создание…
+  btn_continue: Продолжить
+  btn_deploy_cluster: Развернуть кластер
+  btn_deploy: Развернуть
+  toast_load_failed: Не удалось загрузить шаблон
+  toast_name_required: Укажите имя
+  toast_select_source_first: Сначала выберите источник GitHub App
+  err_invalid_url: Укажите полный HTTPS URL, например
+  toast_repo_url_invalid: Некорректный URL репозитория
+  toast_deployed_success: успешно развёрнут
+  toast_deploy_started: — развёртывание запущено, следите за ходом на странице сервиса
+  toast_resource_exists: 'Ресурс «%{name}» уже существует — открываем его'
+  nodes_n_one: "%{count} узел"
+  nodes_n_few: "%{count} узла"
+  nodes_n_many: "%{count} узлов"
+  nodes_n_other: "%{count} узла"
+  repos_already_deployed_one: "%{count} репозиторий уже развёрнут в этом Pier — его можно развернуть снова (например, с другим compose-файлом)."
+  repos_already_deployed_few: "%{count} репозитория уже развёрнуты в этом Pier — их можно развернуть снова (например, с другим compose-файлом)."
+  repos_already_deployed_many: "%{count} репозиториев уже развёрнуты в этом Pier — их можно развернуть снова (например, с другим compose-файлом)."
+  repos_already_deployed_other: "%{count} репозитория уже развёрнуты в этом Pier — их можно развернуть снова (например, с другим compose-файлом)."
+
+# Catalog info modal partial (partials/catalog_info_modal.html).
+catalog_info_modal:
+  close: Закрыть
+  no_extended_description: Для этого шаблона пока нет подробного описания.
+  deploy_this_service: Развернуть этот сервис
+
+# Resource detail (resources/detail.html). Large multi-tab screen.
+resources_detail:
+  page_title: Ресурс
+  rename_hint: Дважды щёлкните, чтобы переименовать
+  save: Сохранить
+  deploy_in_progress: Развёртывание
+  toast_deploy_failed: Деплой завершился ошибкой — смотрите лог ниже
+  toast_deploy_succeeded: Деплой завершён
+  redeploy: Развернуть заново
+  force_deploy: Развернуть принудительно (без кэша)
+  deploy: Развернуть
+  start: Запустить
+  stop: Остановить
+  restart: Перезапустить
+  env_dirty_title: Изменения окружения не применены
+  env_dirty_desc: Запущенный контейнер всё ещё использует прежние значения. Разверните сервис заново, чтобы применить новое окружение.
+  redeploy_now: Развернуть заново
+  tab_overview: Обзор
+  tab_databases: Базы данных
+  tab_data: Данные
+  tab_monitor: Монитор
+  tab_environment: Окружение
+  tab_domains: Домены
+  tab_scale: Масштабирование
+  tab_git: Git
+  tab_deployments: Деплои
+  tab_logs: Логи
+  tab_backups: Бэкапы
+  tab_danger: Опасная зона
+  cluster_nodes: Узлы кластера
+  add_node: + Добавить узел
+  remove_node: "- Удалить узел"
+  primary: Основной
+  replica: Реплика
+  ports: Порты
+  public: Публичный
+  port_protocol: Протокол порта
+  toast_protocol_changed: Протокол порта обновлён
+  pgvector_title: pgvector (векторный поиск)
+  pgvector_on: Включено — этот PostgreSQL работает на образе pgvector. Создайте расширение в нужной базе данных кнопкой «vector».
+  pgvector_available: Не включено. При переключении данные сохраняются, а контейнер перезапускается на той же версии PostgreSQL с добавленным pgvector.
+  pgvector_alpine_hint: Недоступно для этого сервиса — он работает на образе alpine. Создайте новый PostgreSQL версии 18-pgvector и восстановите в него бэкап.
+  pgvector_enable_btn: Включить pgvector
+  pgvector_disable_btn: Отключить pgvector
+  pgvector_enable_confirm: Переключить этот PostgreSQL на образ pgvector? Контейнер перезапустится, данные сохранятся.
+  pgvector_disable_confirm: Вернуться на обычный образ PostgreSQL? Это возможно, только если ни одна база данных не использует расширение vector.
+  pgvector_db_btn_title: CREATE EXTENSION vector в этой базе данных
+  toast_pgvector_switching: Образ переключается, сервис развёртывается заново…
+  toast_pgvector_extension: Расширение vector создано
+  local: Локальный
+  no_ports: Порты не выделены
+  public_port: Публичный порт
+  make_public: Открыть публичный доступ
+  make_public_desc: "Прямой TCP-доступ (например, для клиентов БД) через проброс порта Docker. Переключение пересоздаёт контейнер этого сервиса (простой около 3 секунд), платформа продолжает работать. Для доступа по HTTP используйте вкладку «Домены»."
+  public_toggle_db_confirm: "Контейнер базы данных будет остановлен и пересоздан. Перед продолжением убедитесь, что есть свежий бэкап. Продолжить?"
+  pgdata_at_risk_title: Файлы базы данных хранятся в анонимном томе
+  live_problem_hint: Последний деплой прошёл успешно, но контейнер сейчас не запущен. Проверьте вкладку «Логи».
+  pgdata_at_risk_desc: "Этот кластер находится вне именованного тома сервиса, поэтому не попадает в бэкапы томов и уничтожается при каждом пересоздании контейнера. Исправление переносит данные в именованный том и закрепляет там PGDATA."
+  pgdata_not_repairable: "Автоматическое исправление недоступно — у этого сервиса нет именованного тома, в который можно перенести данные. Сделайте бэкап базы данных и пересоздайте сервис."
+  pgdata_repair_btn: Исправить хранилище
+  pgdata_repairing: Исправление…
+  pgdata_repair_confirm: "База данных будет остановлена на время копирования её файлов в именованный том, затем развёрнута заново. Исходный том останется нетронутым. Убедитесь, что есть свежий бэкап. Продолжить?"
+  pgdata_repair_done: Хранилище базы данных исправлено
+  pgdata_repair_noop: Хранилище уже в порядке — ничего делать не нужно
+  pgdata_unpinned_title: Расположение базы данных не записано в сервисе
+  pgdata_unpinned_desc: "Данные надёжно лежат в именованном томе, но путь задан только в запущенном контейнере. При следующем повторном деплое конфигурация соберётся без него, и PostgreSQL запустится на пустом каталоге. Исправление записывает путь в окружение сервиса."
+  recreating_container: Пересоздание контейнера сервиса с новым пробросом порта…
+  reachable_via_suffix: (HTTPS через Traefik). Этот переключатель влияет только на прямой TCP-доступ — домены продолжают работать в любом случае. Управлять ими можно в разделе «Домены» ниже.
+  details: Подробности
+  image: Образ
+  mode: Режим
+  mode_cluster: Кластер
+  mode_standalone: Одиночный
+  created: Создан
+  project: Проект
+  network: Сеть
+  domains: Домены
+  multi_service: мультисервис
+  reload_compose_title: Перечитать docker-compose.yml из git и обновить port_allocations и маршруты Traefik (без пересборки)
+  reload_from_git: ↻ Перечитать из git
+  reloading: Обновление…
+  add_domain: + Добавить домен
+  manage_in_domains_tab: Управление на вкладке «Домены» →
+  no_domains: Домены не настроены
+  th_domain: Домен
+  th_target: Назначение
+  th_status: Статус
+  th_ssl: SSL
+  th_actions: Действия
+  auto: авто
+  inactive: неактивен
+  active: активен
+  activate_domain: Активировать домен
+  deactivate_domain: Деактивировать домен
+  edit_domain_title: Изменить (путь, удаление префикса)
+  remove_domain_title: Удалить домен (необратимо)
+  internal_network: Внутренняя сеть
+  internal_network_hint: Используйте их для связи сервисов внутри сети Docker (pier-net)
+  connection_urls: URL подключения
+  hide_passwords: Скрыть пароли
+  show_passwords: Показать пароли
+  hide: Скрыть
+  show: Показать
+  host_from_server: Хост (с сервера)
+  docker_from_containers: Docker (из контейнеров в pier-net)
+  public_from_anywhere: Публичный (откуда угодно)
+  advanced: Дополнительно
+  auto_deploy: Автодеплой
+  auto_deploy_desc: Автоматически развёртывать при получении git push
+  force_https: Принудительный HTTPS
+  force_https_desc: Перенаправлять HTTP на HTTPS для всех доменов
+  inject_init: Init-процесс (PID 1)
+  inject_init_desc: Запускать init как PID 1, чтобы приложение собирало осиротевшие процессы и корректно завершалось по SIGTERM. Отключите для образов, которые сами должны быть PID 1.
+  docker_compose: Docker Compose
+  raw: исходный
+  load_from_git: Загрузить из Git
+  compose_empty_hint: Разверните сервис, чтобы увидеть содержимое compose, или нажмите «Загрузить из Git» для предпросмотра.
+  command: Команда
+  editor_audited_suffix: · Редактор · с аудитом
+  run: Выполнить
+  scan: Сканировать
+  no_keys: В этой БД нет ключей.
+  load_more: Загрузить ещё…
+  select_key: Выберите ключ, чтобы увидеть его значение.
+  th_field: Поле
+  th_value: Значение
+  th_member: Элемент
+  th_score: Вес
+  mongo_shell: Mongo Shell
+  running_ellipsis: Выполнение…
+  database: База данных
+  no_collections: Нет коллекций.
+  select_collection: Выберите коллекцию, чтобы просмотреть документы.
+  skip: смещение
+  total: всего
+  prev: Назад
+  next: Далее
+  no_documents: Нет документов.
+  sql_runner: SQL-консоль
+  sql_editor_role_hint: Требуется роль редактора. Запросы записываются в журнал аудита.
+  history: История
+  history_load_title: Нажмите, чтобы загрузить в консоль
+  no_history: Истории пока нет.
+  truncated_1000: "— обрезано до первых 1000"
+  export: "Экспорт:"
+  no_rows_returned: Запрос не вернул строк.
+  exit_fullscreen: Выйти из полноэкранного режима
+  fullscreen: Во весь экран
+  minimize: Свернуть
+  maximize: Увеличить
+  no_tables: нет таблиц
+  no_tables_in_db: В этой базе данных нет таблиц.
+  select_table: Выберите таблицу, чтобы увидеть её структуру и данные.
+  view_data: Данные
+  view_structure: Структура
+  th_column: Столбец
+  th_type: Тип
+  th_nullable: Допускает NULL
+  th_default: По умолчанию
+  primary_key: Первичный ключ
+  "yes": "ДА"
+  "no": "НЕТ"
+  add_row: + Строка
+  filter_column: "— столбец для фильтра —"
+  value_placeholder: значение
+  apply: Применить
+  clear: Очистить
+  click_to_view: Нажмите, чтобы просмотреть
+  no_rows: Нет строк.
+  of: из
+  edit: Изменить
+  delete_row: Удалить строку
+  confirm_delete: Подтвердить удаление
+  read_only_no_pk: только чтение (нет PK)
+  saving: Сохранение…
+  set_null: Задать NULL
+  set_value: Задать значение
+  updates_by_pk_prefix: Изменения в
+  updates_by_pk_suffix: применяются по первичному ключу · Редактор · с аудитом.
+  insert_row: "Вставка строки —"
+  default_prefix: "по умолчанию: "
+  null_default: NULL / по умолчанию
+  insert: Вставить
+  inserting: Вставка…
+  empty_db_default: Пусто = значение БД по умолчанию · Редактор · с аудитом
+  monitor_intro: "<strong>MONITOR</strong> транслирует все команды (вместе с данными), которые выполняет сервер, — так видна активность короткоживущих ключей (с малым TTL), которую не показывают ни снимок на вкладке «Данные», ни логи Docker. <strong>Только для редакторов · с аудитом.</strong> Пока он работает, нагрузка на Redis растёт — держите его открытым только на время отладки; кнопка <strong>Остановить</strong> закрывает поток и сразу снимает нагрузку."
+  live: онлайн
+  monitor_filter_placeholder: "фильтр (например, foooh:)"
+  autoscroll: автопрокрутка
+  monitor_idle_hint: 'Нажмите <strong>Запустить</strong>, чтобы транслировать команды Redis в реальном времени. Вызовите активность в приложении и смотрите, как появляются ключи (например, <span class="font-mono">"SET" "foooh:…"</span>) с индексом БД в скобках.'
+  databases: Базы данных
+  create_database_btn: + Создать базу данных
+  th_database: База данных
+  th_owner: Владелец
+  th_privileges: Привилегии
+  privilege_createrole: Может создавать роли
+  privilege_createdb: Может создавать базы данных
+  privileges_label: Привилегии пользователя
+  privileges_hint: "Привилегии принадлежат пользователю: они действуют для всех его баз данных. Нужны, когда миграции приложения сами создают роли."
+  privilege_toggle_title: Нажмите, чтобы включить или выключить
+  th_password: Пароль
+  th_size: Размер
+  th_connection_url: URL подключения
+  restore_from_file: Восстановить из файла
+  change_password_title: Сменить пароль
+  delete_database: Удалить базу данных
+  delete_database_title: Удалить базу данных
+  no_databases: Базы данных не найдены
+  create_database: Создать базу данных
+  database_name: Имя базы данных
+  username: Имя пользователя
+  password: Пароль
+  auto_generated_placeholder: Если пусто, сгенерируется автоматически
+  generate: Сгенерировать
+  postgis_extensions: Расширения PostGIS
+  creating: Создание…
+  create: Создать
+  change_password: Сменить пароль
+  database_colon: "База данных:"
+  user_colon: "Пользователь:"
+  new_password: Новый пароль
+  changing: Изменение…
+  restore_database: Восстановить базу данных
+  owner_colon: "Владелец:"
+  restore_warning_prefix: ⚠ База данных
+  restore_warning_suffix: будет <strong>удалена и создана заново</strong>. Все текущие данные будут потеряны.
+  backup_file: Файл бэкапа
+  restore_accepted_hint: "Поддерживаются: .dump (Postgres custom), .sql.gz, .tar.gz (кластер), .archive.gz (Mongo). Максимум 5 GB."
+  restoring: Восстановление…
+  restore: Восстановить
+  env_variables: Переменные окружения
+  add: + Добавить
+  hide_values: Скрыть значения
+  show_values: Показать значения
+  developer_view: Режим разработчика
+  normal_view: Обычный режим
+  no_env_variables: Нет переменных окружения
+  env_dev_hint1: "Эти переменные автоматически передаются в каждый сервис через <code>env_file: .env</code>. Задавайте <code>environment:</code> в <code>docker-compose.yml</code>, только чтобы их переопределить."
+  env_dev_hint2: "Встроенные комментарии с пробелом перед # (например, KEY=value #comment) удаляются."
+  reset: Сбросить
+  save_redeploy: Сохранить и развернуть заново
+  add_domain_btn: Добавить домен
+  no_domains_service: Для этого сервиса домены не настроены
+  activate: Активировать
+  deactivate: Деактивировать
+  delete: Удалить
+  stack_defines_prefix: "Сервисов в этом стеке:"
+  stack_defines_suffix: — у каждого могут быть свои домены, трафик направляется в соответствующий контейнер.
+  domains_for: Домены для
+  container_label: "Контейнер:"
+  port_label: · порт
+  orphaned_domains: Осиротевшие домены
+  orphaned_domains_desc: 'Эти домены ссылаются на сервисы compose, которых больше нет в <span class="font-mono">docker-compose.yml</span>. Удалите домены или исправьте compose-файл.'
+  scale_load_balancer: Масштабирование и балансировка
+  scale_desc1: Запускайте несколько реплик этого сервиса и распределяйте трафик между ними через Traefik.
+  scale_desc2: Публичный URL и порт не меняются — каждая реплика получает собственный внутренний порт хоста, который используется только для маршрутизации.
+  total_replicas: Всего реплик
+  strategy: Стратегия
+  strategy_round_robin: Round-robin
+  strategy_weighted: Взвешенная
+  strategy_sticky: Привязка сессий (cookie)
+  session_cookie_name: Имя cookie сессии
+  per_server_placement: Размещение по серверам
+  per_server_placement_desc: На каких серверах запускать реплики и сколько на каждом.
+  replicas_label: реплики
+  weight_label: вес
+  running: запущено
+  applying: Применение…
+  git_configuration: Настройки Git
+  repository_url: URL репозитория
+  branch: Ветка
+  build_strategy: Способ сборки
+  git_source_optional: Источник Git (необязательно)
+  none_public_repo: Нет (публичный репозиторий)
+  monorepo_optional: Монорепозиторий (необязательно)
+  compose_location: Путь к compose-файлу
+  compose_location_hint: Путь к compose-файлу относительно корневого каталога. Пусто = docker-compose.yml.
+  root_directory: Корневой каталог
+  root_directory_hint: Подкаталог, используемый как контекст сборки. Пусто = корень репозитория.
+  watch_paths: Отслеживаемые пути
+  watch_paths_hint: По одному glob-шаблону на строку. Push развёртывает этот сервис заново, только если изменённый файл подходит под шаблон. Пусто = пути берутся из корневого каталога, иначе отслеживается всё.
+  save_git_config: Сохранить настройки Git
+  dependencies: Зависимости
+  dependencies_desc: Когда push заново развёртывает один из этих сервисов, этот сервис тоже развёртывается заново. Только в пределах одного проекта.
+  remove: Удалить
+  no_dependencies: Зависимости не заданы.
+  select_service: Выберите сервис…
+  webhook: Вебхук
+  github_webhook_url: URL вебхука GitHub
+  gitlab_webhook_url: URL вебхука GitLab
+  webhook_secret: Секрет вебхука
+  compose_in_git: docker-compose.yml в git
+  compose_live_read_prefix: Актуальная версия из ветки
+  compose_live_read_suffix: 'Кнопка <strong>Перечитать</strong> заново синхронизирует port_allocations и маршруты Traefik <em>без</em> пересборки контейнера — это удобно, когда в git изменились только <span class="font-mono">ports:</span>.'
+  refresh: Обновить
+  reload_ports_from_git: Перечитать порты из git
+  compose_refresh_hint: Нажмите <strong>Обновить</strong>, чтобы получить актуальный файл из git.
+  deploy_now: Развернуть сейчас
+  back_to_deployments: Назад к деплоям
+  cicd_deployments: Деплои CI/CD
+  action_history: История действий
+  never_deployed: Этот сервис ещё ни разу не развёртывался
+  never_deployed_hint: Он создан, но ни разу не собирался. Запустите первый деплой, чтобы загрузить репозиторий и поднять сервис.
+  no_deployments_yet: Деплоев пока нет
+  no_deployments_hint: Здесь будут отображаться развёртывания, остановки и перезапуски.
+  view_log: Показать лог
+  hide_log: Скрыть лог
+  rollback: Откатить
+  manual_deployment: Ручной деплой
+  cancelling: Отмена…
+  cancel_deploy: Отменить деплой
+  commit: Коммит
+  triggered_by: Инициатор
+  duration: Длительность
+  started: Начало
+  finished: Окончание
+  build_log: Лог сборки
+  autoscroll_bottom: Автопрокрутка вниз
+  copy_log: Копировать лог
+  page: Страница
+  services: Сервисы
+  logs: Логи
+  lines_label: "Строк:"
+  font_label: "Шрифт:"
+  find_in_logs: Поиск в логах
+  stop_streaming: Остановить поток
+  start_streaming: Запустить поток
+  download_logs: Скачать логи
+  follow_autoscroll: Следить (автопрокрутка)
+  no_logs: Вывода пока нет — этот контейнер ещё ничего не записал в лог
+  backup_now: Сделать бэкап
+  edit_schedule: Изменить расписание
+  delete_schedule: Удалить расписание
+  never: Никогда
+  add_schedule: Добавить расписание
+  backup_schedules: "Расписания бэкапов"
+  backup_schedules_desc: "У базы данных может быть несколько расписаний — например, ежедневное в одно хранилище и ежечасное в другое."
+  th_storage: "Хранилище"
+  cluster_all_dbs: "Все базы данных (кластер)"
+  no_schedules: "Расписаний бэкапов пока нет"
+  th_cron: Cron
+  th_keep: Хранить
+  th_last_run: Последний запуск
+  th_next_run: Следующий запуск
+  run_now: Запустить сейчас
+  backup_history: История бэкапов
+  cluster_badge: кластер
+  last: последний
+  no_backups_yet: Бэкапов пока нет
+  manual: вручную
+  download: Скачать
+  delete_backup_title: Удалить бэкап (удаляет из хранилища)
+  danger_zone: Опасная зона
+  danger_zone_intro: Ого. Надеемся, вы знаете, что делаете.
+  delete_resource: Удалить ресурс
+  delete_resource_desc: Контейнеры будут остановлены, а все связанные данные удалены. Осторожно, отменить это нельзя!
+  for: для
+  domain_supports_hint: "Поддерживается: domain, https://domain, https://domain/path"
+  strip_path_prefix: Удалять префикс пути перед передачей
+  strip_checked_default: "Включено (по умолчанию):"
+  strip_checked_text_prefix: бэкенд получает запросы по пути
+  strip_checked_text_mid: "— префикс"
+  strip_checked_text_suffix: удаляется.
+  strip_unchecked: "Выключено:"
+  strip_unchecked_text_prefix: бэкенд получает
+  strip_unchecked_text_suffix: без изменений. Используйте этот вариант, если маршрутизатор бэкенда сам обслуживает этот путь (вебхук-боты в стиле Telegram).
+  edit_domain: Изменить домен
+  path_prefix: Префикс пути
+  path_prefix_placeholder: /api/v1 (или пусто)
+  path_prefix_hint: Маршрутизируются только запросы с этим путём. Пусто = весь хост.
+  strip_checked: "Включено:"
+  edit_strip_checked_text: 'бэкенд получает запросы по пути <code class="text-[11px] px-1 rounded bg-gray-100 dark:bg-gray-800">/</code> (префикс удаляется).'
+  edit_strip_unchecked_text_prefix: бэкенд получает полный путь без изменений (например,
+  edit_strip_unchecked_text_suffix: ") — для вебхуков в стиле Telegram, у которых маршрутизатор уже учитывает префикс."
+  hosts_databases_suffix: Удалите каждую из них, прежде чем удалять сервис.
+  open_databases_tab: Открыть вкладку «Базы данных»
+  delete_permanent_warning: Контейнер будет остановлен и удалён безвозвратно.
+  type_to_confirm_prefix: Введите
+  type_to_confirm_suffix: "для подтверждения:"
+  account_password: Пароль аккаунта
+  enter_password_placeholder: Введите пароль
+  delete_volumes: Также удалить тома (данные будут потеряны безвозвратно)
+  delete_s3_backups: Также удалить бэкапы в S3 (восстановить их будет нельзя)
+  deleting: Удаление…
+  delete_db_warning: Будет выполнен <strong>DROP DATABASE</strong>, а пользователь-владелец будет удалён из контейнера.
+  delete_db_s3_backups: Также удалить бэкапы этой базы данных в S3
+  delete_db_s3_backups_hint: Бэкапы всего кластера (со всеми базами данных) сохраняются в любом случае.
+  restoring_from_prefix: Восстановление из бэкапа, созданного
+  source_label: "Источник:"
+  cluster_wide_archive: архив всего кластера
+  target_database: Целевая база данных
+  select_database: Выберите базу данных…
+  target_database_hint: Должна уже существовать на вкладке «Базы данных». Используются учётные данные её владельца.
+  restore_drop_warning_prefix: Целевая база данных будет <strong>удалена (DROP)</strong> и заменена содержимым бэкапа. Текущие данные в
+  restore_drop_warning_suffix: будут потеряны.
+  to_confirm: для подтверждения
+  make_private_title: Сделать сервис приватным?
+  make_private_desc: "Отключение публичного доступа <strong>удалит следующие домены</strong> и их HTTPS-маршруты:"
+  make_private_note: Прямой TCP-порт (если есть) тоже будет закрыт. Это обратимо — домены можно добавить снова.
+  remove_domains_disable: Удалить домены и отключить
+  s3_storage: Хранилище S3
+  select_storage: Выберите хранилище…
+  schedule: Расписание
+  cron_daily_2am: Ежедневно в 2:00
+  cron_weekly_sunday: Еженедельно (воскресенье, 2:00)
+  cron_every_6h: Каждые 6 часов
+  cron_every_hour: Каждый час
+  cron_custom: "Своё (cron-выражение)"
+  cron_custom_hint: "Cron из 5 полей, время в UTC: минута, час, день, месяц, день недели. Пример: 30 3 * * * — ежедневно в 03:30."
+  retention: Хранение (сколько бэкапов хранить)
+  ext_postgis_hint: "Ядро: геометрии, функции ST_* (нужно для остальных)"
+  ext_postgis_topology_hint: Топологические схемы и типы геометрий с учётом топологии
+  ext_postgis_raster_hint: Растровый тип данных и функции анализа
+  ext_fuzzystrmatch_hint: soundex, levenshtein — нечёткое сравнение строк
+  ext_tiger_geocoder_hint: "Только США: геокодер адресов на основе данных US Census TIGER"
+  cluster_wide: Весь кластер
+  err_conflict: Конфликт
+  toast_public_enabled: Публичный доступ включён (порт %{port})
+  toast_public_disabled: Публичный доступ отключён
+  toast_public_port_updated: Публичный порт изменён на %{port}
+  confirm_change_network: Сменить сеть? Сервис будет развёрнут заново.
+  toast_network_changed: Сеть изменена
+  err_db_connect: Не удалось подключиться к базе данных.
+  err_load_tables: Не удалось загрузить таблицы.
+  err_no_pk_editable: У таблицы нет первичного ключа — редактирование недоступно.
+  err_update_failed: Не удалось обновить
+  err_no_pk: У таблицы нет первичного ключа.
+  err_delete_failed: Не удалось удалить
+  err_enter_value: Укажите хотя бы одно значение (или отметьте столбец как NULL).
+  err_insert_failed: Не удалось вставить строку
+  err_monitor_failed: "Ошибка MONITOR: "
+  err_load_keys: Не удалось загрузить ключи.
+  err_mongo_connect: Не удалось подключиться к MongoDB.
+  no_output: (нет вывода)
+  confirm_destructive_sql: Похоже на разрушительный запрос (DROP/TRUNCATE или DELETE/UPDATE без WHERE). Всё равно выполнить?
+  err_query_failed: Не удалось выполнить запрос
+  toast_all_fields_required: Заполните все поля
+  toast_database_created: База данных %{name} создана
+  toast_privileges_updated: Привилегии %{name} обновлены
+  toast_database_deleted: База данных удалена
+  toast_password_required: Укажите пароль
+  toast_password_changed: Пароль изменён
+  toast_choose_backup_file: Сначала выберите файл бэкапа
+  toast_database_restored: База данных восстановлена
+  toast_restore_failed: "Не удалось восстановить: "
+  building: Сборка…
+  toast_load_resource_failed: Не удалось загрузить ресурс
+  action_add_node: добавить узел
+  action_remove_node: удалить узел
+  confirm_scale_cluster: "Масштабировать кластер: %{action}? Новое количество узлов: %{count}"
+  toast_cluster_scaled: "Кластер масштабирован, узлов: %{count}"
+  strategy_desc_round_robin: Запросы равномерно распределяются между репликами по кругу. Просто и предсказуемо — лучший вариант, когда реплики одинаковые и не хранят состояние.
+  strategy_desc_weighted: Каждая реплика получает трафик пропорционально своему весу. Полезно, когда реплики работают на серверах разной мощности.
+  strategy_desc_sticky: Traefik устанавливает cookie при первом запросе и направляет все последующие запросы этого клиента на ту же реплику. Нужно для HTTP-сессий в памяти или долгоживущих WebSocket-соединений.
+  toast_min_replica: Нужна хотя бы 1 реплика
+  toast_sticky_cookie_required: Для привязки сессий укажите имя cookie
+  err_scale_failed: Не удалось масштабировать
+  toast_saved_redeploying: Сохранено, развёртывание заново…
+  toast_env_saved: Окружение сохранено — разверните заново, чтобы применить
+  toast_select_s3: Выберите хранилище S3
+  toast_select_database: Выберите базу данных
+  toast_enter_cron: "Укажите cron-выражение"
+  toast_schedule_saved: Расписание сохранено
+  confirm_delete_schedule: Удалить это расписание? Существующие бэкапы в S3 не удаляются.
+  toast_schedule_deleted: Расписание удалено
+  toast_backup_started: Бэкап запущен
+  large_backup_warning: "Бэкап %{name} занимает %{size} (больше %{limit}). Во время загрузки бэкапы баз данных хранятся в памяти панели, поэтому, если база продолжит расти, бэкап может завершиться ошибкой. Для больших баз используйте Env export с дампами БД: он пишет на диск и загружает по частям."
+  confirm_delete_backup: Удалить бэкап от %{when}? Объект также будет удалён из S3.
+  toast_backup_deleted: Бэкап удалён
+  toast_restore_complete: Восстановление завершено
+  toast_resource_started: Ресурс запущен
+  toast_resource_stopped: Ресурс остановлен
+  toast_resource_restarted: Ресурс перезапущен
+  toast_redeploying: Развёртывание заново…
+  toast_force_deploying: Принудительное развёртывание…
+  toast_resource_deleted: Ресурс удалён
+  log_not_deployed: Сервис ещё не развёрнут
+  log_container_not_found: "Контейнер не найден: %{name}"
+  log_load_failed: Не удалось загрузить логи
+  no_log_output: Логи пусты
+  toast_domain_required: Укажите домен
+  toast_domain_added: Домен добавлен
+  confirm_remove_domain: Удалить этот домен?
+  toast_domain_removed: Домен удалён
+  toast_domain_activated: Домен активирован — выпускается SSL-сертификат
+  toast_domain_deactivated: Домен деактивирован
+  confirm_deactivate_domain: Деактивировать %{name}? Маршрут Traefik будет удалён, но SSL-сертификат останется в кэше для мгновенной повторной активации.
+  toast_domain_updated: Домен обновлён
+  toast_pick_service: Выберите сервис
+  toast_dependency_added: Зависимость добавлена
+  toast_dependency_removed: Зависимость удалена
+  toast_repo_url_required: Укажите URL репозитория
+  toast_git_config_saved: Настройки Git сохранены
+  confirm_manual_deploy: Запустить новый деплой из настроенного git-репозитория?
+  toast_deploy_started: Деплой запущен
+  confirm_reload_compose: Перечитать compose из git? Порты и маршруты Traefik будут синхронизированы заново (запущенный контейнер НЕ пересобирается).
+  toast_compose_reloaded: Compose перечитан — порты и маршруты Traefik обновлены
+  toast_no_git_source: Источник Git не настроен
+  toast_detected_ports: "Обнаружены порты: "
+  toast_name_required: Укажите имя
+  confirm_rename: Переименование перезапустит контейнер. Продолжить?
+  toast_service_renamed: Сервис переименован
+  enabled: включено
+  disabled: выключено
+  confirm_cancel_deploy: Отменить этот деплой? Задача сборки может завершиться в фоне, но деплой будет помечен как отменённый.
+  toast_deployment_cancelled: Деплой отменён
+  err_cancel_failed: Не удалось отменить
+  confirm_rollback: Откатиться к предыдущей версии?
+  toast_rollback_started: Откат запущен
+  replicas_lb_one: "%{count} реплика — Traefik сам распределяет между ними нагрузку"
+  replicas_lb_few: "%{count} реплики — Traefik сам распределяет между ними нагрузку"
+  replicas_lb_many: "%{count} реплик — Traefik сам распределяет между ними нагрузку"
+  replicas_lb_other: "%{count} реплики — Traefik сам распределяет между ними нагрузку"
+  rows_n_one: "%{count} строка"
+  rows_n_few: "%{count} строки"
+  rows_n_many: "%{count} строк"
+  rows_n_other: "%{count} строки"
+  rows_affected_n_one: "Затронута %{count} строка"
+  rows_affected_n_few: "Затронуто %{count} строки"
+  rows_affected_n_many: "Затронуто %{count} строк"
+  rows_affected_n_other: "Затронуто %{count} строки"
+  rows_estimate_n_one: "Примерно %{count} строка"
+  rows_estimate_n_few: "Примерно %{count} строки"
+  rows_estimate_n_many: "Примерно %{count} строк"
+  rows_estimate_n_other: "Примерно %{count} строки"
+  matches_n_one: "%{count} совпадение"
+  matches_n_few: "%{count} совпадения"
+  matches_n_many: "%{count} совпадений"
+  matches_n_other: "%{count} совпадения"
+  nodes_n_one: "%{count} узел"
+  nodes_n_few: "%{count} узла"
+  nodes_n_many: "%{count} узлов"
+  nodes_n_other: "%{count} узла"
+  deploying_n_one: "%{count} деплой идёт"
+  deploying_n_few: "%{count} деплоя идут"
+  deploying_n_many: "%{count} деплоев идут"
+  deploying_n_other: "%{count} деплоя идут"
+  running_of_requested_n_one: "Запущена %{count} из %{total}"
+  running_of_requested_n_few: "Запущено %{count} из %{total}"
+  running_of_requested_n_many: "Запущено %{count} из %{total}"
+  running_of_requested_n_other: "Запущено %{count} из %{total}"
+  domains_n_one: "%{count} домен"
+  domains_n_few: "%{count} домена"
+  domains_n_many: "%{count} доменов"
+  domains_n_other: "%{count} домена"
+  reachable_via_domains_one: "Доступен через %{count} домен"
+  reachable_via_domains_few: "Доступен через %{count} домена"
+  reachable_via_domains_many: "Доступен через %{count} доменов"
+  reachable_via_domains_other: "Доступен через %{count} домена"
+  replicas_n_one: "%{count} реплика"
+  replicas_n_few: "%{count} реплики"
+  replicas_n_many: "%{count} реплик"
+  replicas_n_other: "%{count} реплики"
+  backups_n_one: "%{count} бэкап"
+  backups_n_few: "%{count} бэкапа"
+  backups_n_many: "%{count} бэкапов"
+  backups_n_other: "%{count} бэкапа"
+  hosts_user_databases_one: "В этом сервисе %{count} пользовательская база данных."
+  hosts_user_databases_few: "В этом сервисе %{count} пользовательские базы данных."
+  hosts_user_databases_many: "В этом сервисе %{count} пользовательских баз данных."
+  hosts_user_databases_other: "В этом сервисе %{count} пользовательские базы данных."
+  toast_scaled_one: "Масштабировано до %{count} реплики"
+  toast_scaled_few: "Масштабировано до %{count} реплик"
+  toast_scaled_many: "Масштабировано до %{count} реплик"
+  toast_scaled_other: "Масштабировано до %{count} реплик"
+
+# Git sources list (sources/list.html).
+sources_list:
+  title: Источники
+  heading: Источники
+  subtitle: Git-источники для ваших приложений
+  connect_github: Подключить GitHub
+  add_source: Добавить источник
+  empty_title: Источники не настроены
+  empty_description: Подключите Git-репозитории, чтобы развёртывать приложения прямо из исходного кода.
+  remove: Удалить
+  modal_title: Добавить Git-источник
+  name_label: Название
+  name_placeholder: Мой GitHub
+  type_label: Тип
+  type_github: GitHub (PAT)
+  type_github_app: GitHub App
+  type_gitlab: GitLab
+  type_bitbucket: Bitbucket
+  type_custom: Свой Git
+  base_url_label: Базовый URL / организация
+  access_token_label: Токен доступа
+  app_id_label: App ID
+  installation_id_label: Installation ID
+  private_key_label: Приватный ключ (PEM)
+  github_app_help: "Создайте GitHub App на github.com/settings/apps. При установке выберите репозитории, к которым нужно дать доступ."
+  project_label: Проект
+  all_projects: Все проекты
+  save: Сохранить
+  err_name_required: Укажите название
+  err_github_app_required: "Укажите App ID, Installation ID и приватный ключ"
+  err_url_required: Укажите URL
+  err_connect_github: Не удалось подключить GitHub
+  confirm_remove: Удалить этот источник?
+  toast_added: Источник добавлен
+  toast_removed: Источник удалён
+
+# Git source detail (sources/detail.html).
+sources_detail:
+  title: Сведения об источнике
+  github_app_for_private_repos: GitHub App для приватных репозиториев
+  save: Сохранить
+  delete: Удалить
+  app_name: Имя приложения
+  rename: Переименовать
+  update_repos: Обновить репозитории
+  type: Тип
+  html_url: HTML URL
+  api_url: API URL
+  app_id: App ID
+  installation_id: Installation ID
+  not_installed_yet: Ещё не установлено
+  client_id: Client ID
+  client_secret: Client Secret
+  webhook_secret: Секрет вебхука
+  base_url: Базовый URL
+  created: Создан
+  repositories: Репозитории
+  repositories_accessible: Репозитории, доступные через это GitHub App.
+  refresh: Обновить
+  private: приватный
+  no_repositories: Нет репозиториев. Нажмите «Обновить» или обновите установку.
+  installation_required: Требуется установка
+  installation_required_note: Это GitHub App нужно установить в ваши репозитории. После установки ID установки сохранится автоматически через вебхук.
+  install_on_repositories: Установить в репозитории
+  resources: Ресурсы
+  resources_note: Сервисы, развёрнутые из этого источника.
+  col_name: Название
+  col_status: Статус
+  col_type: Тип
+  application: Приложение
+  open: Открыть
+  no_resources: Этот источник пока не используется ни одним ресурсом
+  failed_to_load_source: Не удалось загрузить источник
+  source_saved: Источник сохранён
+  confirm_deletion: 'Введите «%{name}», чтобы подтвердить удаление:'
+  name_does_not_match: Имя не совпадает
+  source_deleted: Источник удалён
+
+# Registry credentials (registries/index.html).
+registries_index:
+  title: Учётные данные реестров
+  heading: Учётные данные реестров
+  subtitle: Вход в приватные реестры контейнеров, чтобы при деплое можно было скачивать образы.
+  add_docker_hub: + Добавить Docker Hub
+  add_registry: Добавить реестр
+  scope_all: Все
+  scope_global_only: Только глобальные
+  col_registry: Реестр
+  col_username: Пользователь
+  col_scope: Область
+  col_label: Метка
+  col_updated: Обновлено
+  col_actions: Действия
+  badge_global: Глобальный
+  badge_project: Проект
+  testing: Проверка…
+  test: Проверить
+  edit: Изменить
+  delete: Удалить
+  empty_state: Учётных данных реестров пока нет.
+  modal_title_edit: Изменить реестр
+  modal_title_add: Добавить реестр
+  field_registry_host: Хост реестра
+  field_username: Имя пользователя
+  field_password_edit: Новый пароль / токен (оставьте пустым, чтобы не менять)
+  field_password_add: Пароль / токен
+  field_label: Метка (необязательно)
+  field_label_placeholder: CI-токен
+  saving: Сохранение…
+  save: Сохранить
+  add: Добавить
+  toast_saved: Сохранено
+  toast_deleted: Удалено
+  toast_connection_ok: Подключение работает
+  toast_failed: "Ошибка: %{error}"
+  unknown_error: неизвестно
+  confirm_delete: Удалить учётные данные для %{registry}?
+
+# npm packages list (packages/list.html).
+packages_list:
+  title: Пакеты
+  heading: Пакеты npm
+  subtitle: 'Встроенный npm-совместимый реестр по адресу <code class="text-xs font-mono">/registry/npm/</code>.'
+  configure_client: Настройка клиента
+  in_your_npmrc: 'В файле <code class="font-mono">.npmrc</code> вашего проекта:'
+  always_auth_note: '<code class="font-mono">always-auth=true</code> обязателен для yarn 1.x (иначе он не передаёт Bearer-токен в GET-запросах). npm, pnpm и bun безвредно его игнорируют.'
+  col_package: Пакет
+  col_latest: Последняя
+  col_versions: Версии
+  col_total_size: Общий размер
+  col_updated: Обновлён
+  badge_unpublished: Снят с публикации
+  badge_deprecated: Устарел
+  badge_deprecated_title: Последняя версия помечена как устаревшая.
+  bytes_unit: байт
+  empty_packages: 'Пакетов пока нет. Выполните <code class="font-mono text-gray-700 dark:text-gray-300">npm publish</code> в этот реестр, и они появятся здесь.'
+  tokens_intro: Bearer-токены для npm-реестра, CI-раннеров и внешних интеграций.
+  new_token: + Новый токен
+  copy_token_warning: Скопируйте токен сейчас — он больше не будет показан.
+  dismiss: Закрыть
+  create_token: Создать токен
+  token_name_placeholder: например, токен публикации из CI
+  creating: Создание…
+  create: Создать
+  col_name: Название
+  col_prefix: Префикс
+  col_created: Создан
+  col_last_used: Использовался
+  col_actions: Действия
+  never: Никогда
+  revoke: Отозвать
+  empty_tokens: 'Токенов пока нет. Нажмите <strong>+ Новый токен</strong> выше, чтобы создать его.'
+  proxy_intro: Зеркалирование публичных пакетов из upstream-реестра.
+  proxy_help: 'Если включено, запрос пакета, которого ещё нет в этом реестре, прозрачно загружает packument с upstream URL (по умолчанию <code>registry.npmjs.org</code>), кеширует его локально с <code>is_proxy = 1</code> и лениво скачивает tarball-архивы при первом обращении. Приватные публикации не затрагиваются — они всегда имеют приоритет над записью прокси.'
+  enable_proxy: Включить upstream-прокси
+  upstream_url: Upstream URL
+  packument_ttl: TTL packument (секунды)
+  max_cache_size: Макс. размер кеша (MiB, 0 = без ограничений)
+  max_cache_help: 'Фоновый GC удаляет самые старые tarball-архивы, когда общий объём превышает этот лимит. Ориентиры: один <code>npm install next</code> требует ~100 MiB; небольшая команда — 2–5 GiB; CI / общее зеркало — 20+ GiB. Оставьте 0, чтобы не ограничивать объём (рекомендуется на хостах с большим диском).'
+  on_disk_suffix: на диске
+  saving: Сохранение…
+  save: Сохранить
+  mirror_intro: Пакеты, закешированные из upstream-реестра.
+  mirror_help: Каждая строка — публичный пакет, который этот Pier загрузил хотя бы раз. Tarball-архивы скачиваются лениво — на диск попадают только версии, которые клиенты действительно установили. Версии только с метаданными хранятся в SQLite и не учитываются в лимите размера кеша.
+  pinned_only: Только закреплённые
+  refreshing: Обновление…
+  refresh: Обновить
+  col_versions_cached: Версий в кеше
+  col_tarballs_on_disk: Архивов на диске
+  col_last_fetched: Последняя загрузка
+  unpin: Открепить
+  pin: Закрепить
+  empty_mirror: 'Из upstream пока ничего не закешировано. Выполните <code class="font-mono">npm install &lt;pkg&gt;</code> с этим реестром, чтобы наполнить кеш.'
+  s3_intro: Холодное хранилище для tarball-архивов.
+  s3_help: Выберите S3-совместимое хранилище, в которое будут зеркалироваться опубликованные tarball-архивы. Архивы по-прежнему отдаются из локальной ФС с низкой задержкой — S3 служит страховкой и позволяет восстановить данные после переустановки VPS. Оставьте пустым, чтобы отключить зеркалирование.
+  mirror_tarballs_to: Зеркалировать архивы в
+  s3_disabled_option: "— Отключено (без зеркалирования) —"
+  empty_s3: 'S3-хранилища ещё не добавлены. Сначала создайте его в разделе <a href="/s3" class="text-blue-500 hover:underline">S3-хранилища</a>.'
+  tab_packages: Пакеты
+  tab_mirror: Зеркало
+  tab_tokens: Токены
+  tab_proxy: Upstream-прокси
+  tab_s3: Настройка S3
+  revoke_confirm: 'Отозвать токен «%{name}»? Клиенты, которые его используют, не смогут пройти аутентификацию.'
+  err_create_token: не удалось создать токен
+  err_save: не удалось сохранить
+  saved: Сохранено
+  cached_packages_one: "%{count} пакет в кеше"
+  cached_packages_few: "%{count} пакета в кеше"
+  cached_packages_many: "%{count} пакетов в кеше"
+  cached_packages_other: "%{count} пакета в кеше"
+
+# npm package detail (packages/detail.html).
+packages_detail:
+  title_suffix: Пакеты
+  back_all_packages: Все пакеты
+  badge_unpublished: Снят с публикации
+  badge_deprecated: Устарел
+  latest_deprecated_title: Версия `latest` помечена как устаревшая.
+  latest_label: "Последняя:"
+  bytes_total: байт всего
+  dist_tags_heading: Dist-теги
+  dist_tags_manage_html: 'Управляйте через <code class="font-mono text-gray-700 dark:text-gray-300">npm dist-tag add/rm</code> в терминале.'
+  versions_heading_downloaded: Скачанные версии
+  versions_heading: Версии
+  unpublish_package_btn: Снять пакет с публикации
+  col_version: Версия
+  col_size: Размер
+  col_integrity: Целостность
+  col_published: Опубликована
+  col_cold_tier: Холодное хранилище
+  col_actions: Действия
+  badge_deprecated_inline: устарела
+  bytes_unit: байт
+  cold_tier_uploaded: Загружено
+  cold_tier_fs_only: Только ФС
+  undeprecate_btn: Снять пометку
+  deprecate_btn: Пометить устаревшей
+  unpublish_btn: Снять с публикации
+  no_tarballs_cached: Локально в кеше пока нет tarball-архивов.
+  download_latest: Скачать последнюю
+  proxy_run_prefix: Или выполните
+  proxy_run_suffix: с этим реестром. Tarball-архивы скачиваются лениво — на диск попадают только версии, которые клиенты действительно запрашивают.
+  fetching_upstream: Загрузка из upstream…
+  downloaded_version: '✓ Скачано: %{version} (%{size} KiB)'
+  reloading: Перезагрузка…
+  fetch_failed: 'ошибка загрузки (%{status})'
+  downloaded_reloading: Скачано — перезагрузка…
+  request_method_failed: '%{method} %{path}: ошибка (%{status})'
+  deprecate_prompt: 'Сообщение об устаревании для %{name}@%{version}:'
+  deprecate_prompt_default: используйте последнюю версию
+  unpublish_version_confirm: 'Снять с публикации %{name}@%{version}? Установка именно этой версии начнёт завершаться ошибкой.'
+  unpublish_package_confirm: 'Снять с публикации ВСЕ версии %{name}? Пакет будет отдавать 404 при любой установке, пока вы не опубликуете его снова.'
+  manifest_only_one: "Ещё %{count} версия в кеше только как метаданные · tarball-архивы попадают на диск, когда клиент их устанавливает."
+  manifest_only_few: "Ещё %{count} версии в кеше только как метаданные · tarball-архивы попадают на диск, когда клиент их устанавливает."
+  manifest_only_many: "Ещё %{count} версий в кеше только как метаданные · tarball-архивы попадают на диск, когда клиент их устанавливает."
+  manifest_only_other: "Ещё %{count} версии в кеше только как метаданные · tarball-архивы попадают на диск, когда клиент их устанавливает."
+  versions_one: "%{count} версия"
+  versions_few: "%{count} версии"
+  versions_many: "%{count} версий"
+  versions_other: "%{count} версии"
+
+# S3 storages list (s3/list.html).
+s3_list:
+  page_title: S3-хранилища
+  title: S3-хранилища
+  subtitle: S3-совместимое хранилище для бэкапов баз данных и файлов
+  add_storage: Добавить хранилище
+  empty_title: S3-хранилища не настроены
+  empty_desc: Добавьте S3-совместимое хранилище (AWS S3, MinIO, Backblaze B2 и т. п.) для автоматических бэкапов баз данных.
+  test_connection: Проверить подключение
+  test: Проверить
+  edit: Изменить
+  remove: Удалить
+  modal_edit_title: Изменить S3-хранилище
+  modal_add_title: Добавить S3-хранилище
+  label_name: Название
+  placeholder_name: Мой S3-бэкап
+  label_type: Тип
+  type_s3: S3-совместимое
+  label_storage_hostname: Хост хранилища
+  label_endpoint: Endpoint
+  label_region: Регион
+  label_bucket: Бакет
+  label_key_prefix: Префикс ключей
+  key_prefix_help: Первая папка внутри бакета — например, имя сервера. Оставьте пустым, чтобы писать в корень бакета.
+  label_addressing: Адресация
+  addressing_path: "Путь — https://host/bucket"
+  addressing_virtual: "Виртуальный хост — https://bucket.host"
+  addressing_help: "Большинство self-hosted хранилищ (MinIO, Ceph, RustFS) используют «Путь». Выберите «Виртуальный хост», если провайдер требует бакет в имени хоста (например, Alibaba OSS). Endpoint указывайте без имени бакета."
+  label_access_key: Ключ доступа
+  label_secret_key: Секретный ключ
+  placeholder_secret_keep: Оставьте пустым, чтобы не менять
+  placeholder_secret: секрет
+  save: Сохранить
+  toast_required: Укажите название, endpoint и бакет
+  toast_updated: Хранилище обновлено
+  toast_added: Хранилище добавлено
+  toast_connection_ok: Подключение успешно
+  confirm_remove: Удалить это S3-хранилище?
+  toast_removed: Хранилище удалено
+
+# Custom domains (domains/list.html).
+domains_list:
+  check_dns: "Проверить DNS"
+  checking_dns: "Проверка…"
+  toast_dns_checked: "DNS проверен, доменов: %{n}"
+  toast_dns_failed: "Не удалось проверить DNS"
+  dns_mismatch: "DNS → %{ips}"
+  dns_mismatch_hint: "DNS-запись указывает на другой сервер, а не на тот, где работает этот сервис. Let’s Encrypt не сможет выпустить здесь сертификат — обновите A-запись или удалите домен."
+  dns_nxdomain: "DNS: нет записи"
+  dns_nxdomain_hint: "Домен не резолвится (нет A-записи или истёк срок регистрации). Сертификат нельзя выпустить, пока домен не начнёт резолвиться."
+  dns_proxied: "Прокси Cloudflare"
+  dns_proxied_hint: "Домен резолвится в edge-серверы Cloudflare. Проверка сертификата HTTP-01 за прокси может не пройти — используйте режим SSL Full с origin-сертификатом или приостановите прокси на время выпуска сертификата."
+  title: Домены
+  heading: Домены
+  subtitle: Управление своими доменами и SSL-сертификатами
+  add_domain: Добавить домен
+  add_custom_domain: Добавить свой домен
+  domain_label: Домен
+  domain_supports: "Поддерживается:"
+  service_label: Сервис
+  select_service: Выберите сервис…
+  strip_prefix_label: Отбрасывать префикс пути перед проксированием
+  strip_checked_label: "Включено (по умолчанию):"
+  strip_checked_pre: бэкенд получает запросы на
+  strip_checked_mid: "— префикс"
+  strip_checked_post: отбрасывается.
+  strip_unchecked_label: "Выключено:"
+  strip_unchecked_pre: бэкенд получает путь
+  strip_unchecked_post: без изменений. Используйте, если роутер бэкенда сам слушает этот путь (вебхук-боты в стиле Telegram).
+  add: Добавить
+  filter_placeholder: Фильтр по сервису…
+  showing: Показано
+  of: из
+  empty_title: Домены не настроены
+  empty_hint: Добавьте свой домен или разверните сервис с включённым прокси
+  no_match: Нет доменов, подходящих под фильтр
+  clear_filter: Сбросить фильтр
+  col_domain: Домен
+  col_service: Сервис
+  col_type: Тип
+  col_actions: Действия
+  type_auto: авто
+  type_custom: свой
+  delete: Удалить
+  toast_load_failed: Не удалось загрузить домены
+  toast_required: Укажите домен и сервис
+  toast_added: Домен добавлен
+  toast_add_failed: Не удалось добавить домен
+  error_prefix: "Ошибка:"
+  confirm_remove: Удалить этот домен?
+  toast_removed: Домен удалён
+  toast_remove_failed: Не удалось удалить домен
+
+# Reverse proxy settings (proxy/settings.html).
+proxy_settings:
+  title: Настройки прокси
+  heading: Обратный прокси
+  subtitle: Обратный прокси Traefik — управляется Pier автоматически
+  version_title: Версия Traefik
+  version_current: Текущая
+  version_latest: Последняя доступная
+  update_available: Доступно обновление
+  up_to_date: Актуальная версия
+  checking: Проверка…
+  check_updates: Проверить обновления
+  updating: Обновление…
+  update_traefik: Обновить Traefik
+  status_title: Состояние прокси
+  running: Работает
+  starting: запуск…
+  server_ip: IP сервера
+  detecting: определение…
+  domains: Домены
+  active_certs: Активные SSL-сертификаты
+  restart_proxy: Перезапустить прокси
+  restarting: Перезапуск…
+  config_title: Конфигурация
+  platform_domain_label: Домен платформы
+  active: Активен
+  not_loaded: Не загружен — сохраните, чтобы применить
+  platform_domain_note: "Свой домен для самого Pier — ведёт на эту панель с SSL. Укажите без <code>https://</code> (например, <code>pier.example.com</code>)."
+  acme_email_label: Email для ACME
+  acme_email_placeholder: "admin@example.com"
+  acme_email_note: Email для уведомлений Let's Encrypt о сертификатах
+  wildcard_domain_label: Wildcard-домен
+  wildcard_domain_note: Необязательный wildcard-домен для автоматически создаваемых поддоменов
+  dashboard_label: Дашборд Traefik
+  dashboard_note: Открыть дашборд Traefik на порту 8080
+  save_settings: Сохранить настройки
+  load_failed: Не удалось загрузить состояние
+  version_check_failed: Не удалось проверить версию Traefik
+  update_confirm: Скачать последний образ Traefik и перезапустить прокси?
+  update_success: Traefik обновлён до %{version}
+  update_failed: Не удалось обновить
+  error_prefix: "Ошибка: %{message}"
+  restart_success: Прокси перезапущен
+  restart_failed: Не удалось перезапустить прокси
+  reconnect_waiting: Traefik перезапускается — соединение прервалось, ждём, пока прокси снова поднимется…
+  restart_recovered: "Прокси снова работает: %{image}"
+  restart_timeout: Прокси не поднялся за 2 минуты — проверьте сервер (watchdog продолжает попытки).
+  save_success: Настройки сохранены
+  save_failed: Не удалось сохранить настройки
+
+# Docker networks (networks/list.html).
+networks_list:
+  title: Сети
+  heading: Сети
+  subtitle: Управление сетями Docker для изоляции сервисов
+  create_network: Создать сеть
+  default_badge: ПО УМОЛЧАНИЮ
+  driver_label: 'Драйвер: '
+  delete: Удалить
+  empty_state: Сети не найдены
+  name_label: Название
+  name_help: Только буквы, цифры, дефисы и подчёркивания
+  description_label: Описание
+  description_placeholder: Сеть для фронтенд-сервисов
+  create: Создать
+  toast_created: Сеть создана
+  toast_deleted: Сеть удалена
+  confirm_delete: 'Удалить сеть «%{name}»?'
+  services_n_one: "%{count} сервис"
+  services_n_few: "%{count} сервиса"
+  services_n_many: "%{count} сервисов"
+  services_n_other: "%{count} сервиса"
+
+# Docker containers list (containers/list.html).
+containers_list:
+  title: Контейнеры
+  heading: Контейнеры
+  subtitle: Управление контейнерами Docker
+  show_stopped: Показать остановленные
+  loading: Загрузка контейнеров…
+  col_name: Название
+  col_image: Образ
+  col_status: Статус
+  col_ports: Порты
+  col_actions: Действия
+  action_start: Запустить
+  action_stop: Остановить
+  action_restart: Перезапустить
+  empty: Контейнеры не найдены
+  toast_started: Контейнер запущен
+  toast_stopped: Контейнер остановлен
+  toast_restarted: Контейнер перезапущен
+
+# Docker container detail (containers/detail.html).
+containers_detail:
+  title: Сведения о контейнере
+  start: Запустить
+  stop: Остановить
+  restart: Перезапустить
+  container_info: Информация о контейнере
+  image: Образ
+  created: Создан
+  platform: Платформа
+  resource_usage: Использование ресурсов
+  memory: Память
+  network_io: Сетевой I/O
+  logs: Логи
+  live: Онлайн
+  paused: Пауза
+  clear: Очистить
+  no_logs: Вывода пока нет — этот контейнер ещё ничего не записал в лог
+
+# Docker images list (images/list.html).
+images_list:
+  title: Образы
+  heading: Образы
+  subtitle: Образы Docker на этом хосте
+  loading: Загрузка образов…
+  col_repository: Репозиторий
+  col_tag: Тег
+  col_size: Размер
+  col_created: Создан
+  col_actions: Действия
+  remove: Удалить
+  empty: Образы не найдены
+  confirm_remove: Удалить этот образ?
+  removed: Образ удалён
+
+# Compose stacks list (compose/list.html).
+compose_list:
+  title: Стеки
+  heading: Compose-стеки
+  subtitle: Развёртывания Docker Compose
+  new_stack: Новый стек
+  loading_stacks: Загрузка стеков…
+  open_on: Открыть на %{name}
+  created: "Создан: %{value}"
+  synced: "Синхронизирован: %{value}"
+  deploy: Развернуть
+  down: Остановить
+  restart: Перезапустить
+  logs: Логи
+  delete: Удалить
+  move_to: Перенести…
+  move_to_tooltip: Перенести стек на связанный пир (только стеки без состояния)
+  open: Открыть
+  managed_on: Управляется на
+  not_paired: не связан
+  not_paired_tooltip: Свяжите федерацию на /servers/{peer-id}, чтобы включить удалённые действия
+  empty: Стеков пока нет
+  create_first: Создайте первый стек
+  migrate_heading_prefix: Перенести
+  migrate_heading_suffix: на другой сервер
+  migrate_explainer: Pier пересоздаст этот стек на выбранном пире, а затем удалит локальную копию. Стеки с состоянием (именованные тома) API отклоняет.
+  target_server: Целевой сервер
+  select: выберите
+  dns_warning: DNS A-записи по-прежнему указывают на этот сервер. Обновите их после переноса, чтобы пользователи попадали на новый узел.
+  move_it: Перенести
+  moved_to: Перенесено на
+  new_stack_id: "ID нового стека:"
+  update_dns_for: "Обновите DNS A-записи для:"
+  note: "Примечание: %{value}"
+  close: Закрыть
+  follow: Следить
+  creating_on_target: Создание стека на целевом сервере…
+  migration_complete: Перенос завершён
+  never: никогда
+  ago_seconds: "%{n} с назад"
+  ago_minutes: "%{n} мин назад"
+  ago_hours: "%{n} ч назад"
+  ago_days: "%{n} дн. назад"
+  deploying_stack: Развёртывание стека…
+  stack_deployed: Стек развёрнут
+  peer_action_running: "%{action} на %{peer}…"
+  peer_action_ok: "%{action}: OK"
+  peer_action_failed: "%{action} — ошибка: %{error}"
+  logs_title: "Логи · %{name} на %{peer}"
+  loading_snapshot: Загрузка снимка…
+  empty_log: (пусто)
+  snapshot_loaded: Снимок загружен.
+  snapshot_failed: "Не удалось загрузить снимок: %{error}"
+  streaming_live_from: Трансляция в реальном времени с %{peer}
+  stream_error: Ошибка потока — сертификат пира не доверенный? Попробуйте открыть окно заново.
+  live_stream_unavailable: "Поток в реальном времени недоступен: %{error}"
+  stack_stopped: Стек остановлен
+  confirm_remove: Удалить этот стек?
+  stack_removed: Стек удалён
+
+# Compose stack editor (compose/editor.html).
+compose_editor:
+  title_new: Новый стек
+  title_edit: Редактирование стека
+  deploy_on: Развернуть на
+  deploy_on_help: 'Локальный — стек остаётся на этом сервере. Для пиров нужен связанный токен федерации на <span class="font-mono">/servers/&lt;peer-id&gt;</span>.'
+  stack_name: Имя стека
+  compose_yaml: Compose YAML
+  saving: Сохранение…
+  create_stack: Создать стек
+  save_changes: Сохранить изменения
+  deploying: Развёртывание…
+  save_deploy: Сохранить и развернуть
+  target_local: Этот сервер (локально)
+  target_peer: "%{name} (пир)"
+  error_load_stack: Не удалось загрузить стек
+  toast_created: Стек создан
+  toast_created_peer: Стек создан на пире
+  toast_saved: Стек сохранён
+  toast_deployed: Стек развёрнут
+
+# Settings — main (settings/index.html).
+settings_index:
+  page_title: Настройки
+  heading: Настройки
+  subheading: Конфигурация приложения
+  general_title: Общие
+  app_url: URL приложения
+  app_url_desc: URL, по которому открывается Pier
+  timezone: Часовой пояс
+  timezone_desc: Используется в уведомлениях и метках времени.
+  timezone_now: 'Сейчас: '
+  cleanup_title: Очистка системы
+  build_cache: Кеш сборки
+  build_cache_desc: Неиспользуемые слои сборки Docker
+  clean: Очистить
+  dangling_images: Висячие образы
+  dangling_images_desc: Слои <none> без тегов, оставшиеся после пересборок
+  stopped_containers: Остановленные контейнеры
+  stopped_containers_desc: Записываемые слои неработающих контейнеров
+  railpack_buildkit_cache: Кеш BuildKit для Railpack
+  railpack_buildkit_cache_desc: Кеш слоёв автосборки (Railpack) — хранится внутри контейнера buildkit, отдельно от Docker
+  cleaning: Очистка…
+  clean_all: Очистить всё
+  auto_cleanup: Автоочистка
+  enable_scheduled_cleanup: Включить очистку по расписанию
+  enable_scheduled_cleanup_desc: Автоматически очищать ресурсы Docker
+  interval: Интервал
+  every_12_hours: Каждые 12 часов
+  every_24_hours: Каждые 24 часа
+  every_48_hours: Каждые 48 часов
+  every_7_days: Каждые 7 дней
+  unused_images: Неиспользуемые образы
+  unused_images_desc: Образы с тегами, на которые не ссылается ни один контейнер или сервис
+  freed: 'Освобождено '
+  cleanup_failed: 'Не удалось очистить '
+  nothing_to_clean: Нечего очищать
+  autobuild_title: Автосборка (Railpack)
+  autobuild_desc: Определяет, сколько сборок Railpack может выполняться параллельно. Каждая сборка во время компиляции может занимать несколько ГБ ОЗУ, поэтому лимит по умолчанию (1) безопасен для небольших VPS. Увеличивайте его, только если у хоста есть запас ресурсов.
+  currently_running: Сейчас выполняется
+  currently_running_desc: Число занятых разрешений в рабочем семафоре
+  max_parallel_builds: Макс. параллельных сборок
+  saved_value_range: 'Сохранённое значение (применится при следующем перезапуске pier-core). Диапазон:'
+  saving: Сохранение…
+  save: Сохранить
+  env_override_notice: '<strong>Задаётся переменной окружения.</strong> <code class="text-[11px]">PIER_RAILPACK_MAX_PARALLEL_BUILDS</code> задана в unit-файле systemd, поэтому сохранённое значение игнорируется. Удалите переменную и перезапустите pier-core, чтобы использовать значение из интерфейса.'
+  restart_required: Требуется перезапуск.
+  restart_required_saved: Сохранённое значение
+  restart_required_differs: отличается от текущего рабочего значения
+  restart_required_run: Выполните
+  restart_required_take_effect: на хосте, чтобы изменение вступило в силу.
+  what_is_this: Что это?
+  federation_intro: 'Федерация работает в двух направлениях. Эта вкладка — о <strong>входящем</strong> направлении: вы даёте другому pier-core право управлять этим.'
+  federation_outgoing: '<strong>Исходящее</strong> (управление другими серверами отсюда) настраивается на странице <a href="/servers" class="text-blue-500 hover:underline">Серверы</a> через тип «Пир-ядро».'
+  federation_incoming: '<strong>Входящее</strong> — здесь: вы выпускаете токен и передаёте его оператору другого pier-core. Он вставляет токен в свою форму «Добавить сервер → Пир-ядро», и его панель получает доступ к вашей через REST с правами администратора.'
+  tokens_grant_admin: Токены дают полные права администратора — их можно отозвать в любой момент; этот сервер в любом случае продолжает работать автономно.
+  protocol_note: 'Протокол: запросы с заголовком <code class="font-mono bg-gray-100 dark:bg-gray-800 px-1 rounded">X-Pier-Peer-Token</code> сопоставляются со строкой в <code class="font-mono bg-gray-100 dark:bg-gray-800 px-1 rounded">peer_grants</code> и обрабатываются как сессия администратора для этого вызова.'
+  issued_tokens: Выпущенные токены
+  issue_token: Выпустить токен
+  col_name: Название
+  col_status: Статус
+  col_last_used: Использовался
+  col_from_ip: С IP
+  col_actions: Действия
+  status_active: активен
+  status_revoked: отозван
+  revoke: Отозвать
+  no_tokens: Токены ещё не выпускались.
+  issue_peer_token: Выпустить токен пира
+  issue_peer_token_desc: Создайте долгоживущий токен, с которым другой pier-core сможет управлять этой панелью через API.
+  name_placeholder: Главная панель
+  generate: Сгенерировать
+  token_issued: Токен выпущен
+  token_shown_once: Токен показывается только один раз. Скопируйте его сейчас.
+  done: Готово
+  profile: Профиль
+  username: Имя пользователя
+  email: Email
+  role: Роль
+  member_since: Участник с
+  last_login: Последний вход
+  change_password: Сменить пароль
+  current_password: Текущий пароль
+  new_password: Новый пароль (мин. 8 символов)
+  confirm_new_password: Повторите новый пароль
+  all_sessions_logged_out: Все остальные активные сессии будут завершены.
+  updating: Обновление…
+  update_password: Обновить пароль
+  active_sessions: Активные сессии
+  logout_everywhere_else: Выйти на остальных устройствах
+  col_device: Устройство
+  col_ip: IP
+  col_started: Начало
+  this_session: Текущая сессия
+  no_active_sessions: Нет активных сессий.
+  account_security: Безопасность аккаунта
+  two_factor_auth: Двухфакторная аутентификация
+  audit_log: Журнал аудита
+  delete_confirmation: Подтверждение удаления
+  require_account_password: Запрашивать пароль аккаунта
+  require_account_password_desc: Запрашивать ваш пароль при удалении проектов, сервисов или баз данных. Действует для всех администраторов этого экземпляра.
+  danger_zone: Опасная зона
+  reset_data: Сбросить данные
+  reset_data_desc: Удалить все проекты, ресурсы и настройки
+  coming_soon: Скоро
+  tab_general: Общие
+  tab_cleanup: Очистка
+  tab_railpack: Автосборка (Railpack)
+  tab_external_access: Внешний доступ
+  tab_account: Аккаунт
+  tab_security: Безопасность
+  tab_danger: Опасная зона
+  name_required: Укажите название
+  confirm_revoke_token: 'Отозвать токен «%{name}»?'
+  token_revoked: Токен отозван
+  failed_load_railpack: Не удалось загрузить настройки Railpack
+  must_be_between: Значение должно быть от %{min} до %{max}
+  saved_restart_required: Сохранено — требуется перезапуск
+  saved: Сохранено
+  save_failed: Не удалось сохранить
+  done_refreshing: Готово! Обновление…
+  cleanup_complete: Очистка завершена
+  error_prefix: 'Ошибка: '
+  unknown: Неизвестно
+  passwords_no_match: Пароли не совпадают
+  password_too_short: Пароль должен быть не короче 8 символов
+  current_password_incorrect: Неверный текущий пароль
+  failed: Ошибка
+  password_updated: Пароль обновлён — остальные сессии завершены
+  confirm_revoke_session: Завершить эту сессию?
+  session_revoked: Сессия завершена
+  confirm_logout_others: Завершить все остальные сессии?
+  sessions_revoked_count: "Завершено сессий: %{count}"
+  images_will_be_removed_one: "Будет удалён %{count} образ"
+  images_will_be_removed_few: "Будет удалено %{count} образа"
+  images_will_be_removed_many: "Будет удалено %{count} образов"
+  images_will_be_removed_other: "Будет удалено %{count} образа"
+  parallel_builds_one: "%{count} параллельная сборка"
+  parallel_builds_few: "%{count} параллельные сборки"
+  parallel_builds_many: "%{count} параллельных сборок"
+  parallel_builds_other: "%{count} параллельные сборки"
+
+# Settings — system logs (settings/logs.html).
+settings_logs:
+  title: Системные логи
+  heading: Системные логи
+  lines_suffix: строк
+  no_units: 'На этом хосте не установлены разрешённые unit-файлы systemd (<code class="px-1 py-0.5 rounded bg-yellow-100 dark:bg-yellow-900/40 text-xs">pier</code>, <code class="px-1 py-0.5 rounded bg-yellow-100 dark:bg-yellow-900/40 text-xs">pier-agent</code>).'
+  unit_title: Юнит
+  period_title: Период
+  period_5min: 5 мин
+  period_15min: 15 мин
+  period_1h: 1 час
+  period_6h: 6 часов
+  period_24h: 24 часа
+  period_7d: 7 дней
+  period_all: Всё
+  lines_title: Строки
+  lines_30: 30 строк
+  lines_100: 100 строк
+  lines_500: 500 строк
+  lines_1000: 1000 строк
+  lines_5000: 5000 строк
+  priority_title: Приоритет
+  priority_all: Все уровни
+  priority_err: Ошибки
+  priority_warning: Предупреждения+
+  priority_info: Инфо+
+  priority_debug: Отладка+
+  refresh_title: Обновить снимок
+  live: Онлайн
+  paused: Пауза
+  clear_title: Очистить буфер
+  clear: Очистить
+  copy_title: Копировать в буфер обмена
+  download_title: Скачать .log
+  streaming: поток
+  snapshot: снимок
+  empty: Нет строк лога для выбранного фильтра.
+  ws_connect_failed: 'Не удалось подключиться по WebSocket: %{message}'
+
+# Settings — notifications (settings/notifications.html).
+settings_notifications:
+  title: Уведомления
+  heading: Уведомления
+  subtitle: Получайте уведомления о состоянии инфраструктуры.
+  no_channel_warning: Ни один канал ещё не включён. Переключатели ниже срабатывают, но уведомления никуда не доставляются.
+  last_prefix: 'последний раз: '
+  tab_alerts: Алерты
+  email_subtitle: Отправка алертов через SMTP, Brevo API или Resend API.
+  from_name_label: Имя отправителя
+  from_address_label: Адрес отправителя
+  send_alerts_to_label: Получатель алертов
+  delivery_driver_label: Способ отправки
+  host_label: Хост
+  port_label: Порт
+  encryption_label: Шифрование
+  encryption_none: Нет
+  username_label: Имя пользователя
+  password_label: Пароль
+  saved_badge: сохранено
+  password_keep_placeholder: Оставьте пустым, чтобы не менять пароль
+  smtp_password_placeholder: Пароль SMTP
+  timeout_label: Таймаут (с)
+  brevo_api_key_label: API-ключ Brevo
+  key_keep_placeholder: Оставьте пустым, чтобы не менять ключ
+  brevo_help: 'Создайте транзакционный API-ключ на <span class="font-mono">app.brevo.com/settings/keys/api</span>.'
+  resend_api_key_label: API-ключ Resend
+  resend_help: 'Создайте API-ключ на <span class="font-mono">resend.com/api-keys</span>.'
+  saving: Сохранение...
+  save: Сохранить
+  sending: Отправка...
+  send_test_email: Отправить тестовое письмо
+  send_test: Отправить тест
+  telegram_subtitle: Отправка алертов в чат Telegram через бота.
+  bot_token_label: Токен бота
+  bot_token_keep_placeholder: Оставьте пустым, чтобы не менять токен
+  telegram_help: Создайте бота через @BotFather в Telegram. Токены хранятся в зашифрованном виде и больше не показываются.
+  chat_id_label: Chat ID
+  chat_id_placeholder: '-1001234567890 или @channelname'
+  discord_subtitle: Отправка алертов в канал Discord через входящий вебхук.
+  webhook_url_label: URL вебхука
+  url_keep_placeholder: Оставьте пустым, чтобы не менять URL
+  discord_help: Настройки сервера → Интеграция → Вебхуки → Новый вебхук → Копировать URL вебхука.
+  ping_channel_label: 'Упоминать канал (<span class="font-mono">@here</span>) при срабатывании алертов'
+  slack_subtitle: Отправка алертов в канал Slack через входящий вебхук.
+  slack_help: Создайте через Slack App → Incoming Webhooks → Activate → Add New Webhook to Workspace.
+  group_deployments: Деплои
+  group_backups: Бэкапы
+  group_server: Сервер
+  metric_disk: Диск
+  metric_heartbeat: пульс агента
+  metric_container_cpu: CPU контейнера
+  metric_container_ram: RAM контейнера
+  metric_days_left: осталось дней
+  metric_deploy_failure: сбой деплоя
+  metric_deploy_success: успешный деплой
+  metric_backup_failure: сбой бэкапа
+  metric_backup_success: успешный бэкап
+  metric_container_status: смена статуса контейнера
+  metric_docker_cleanup_success: завершение очистки Docker
+  metric_docker_cleanup_failure: сбой очистки Docker
+  metric_server_reachable: сервер снова в сети
+  fires_on_every: 'Срабатывает при каждом событии: %{label}'
+  sustained_suffix: ' в течение %{min} мин'
+  load_alerts_failed: 'Не удалось загрузить алерты: '
+  threshold_updated: Порог обновлён
+  update_failed: 'Не удалось обновить: '
+  load_telegram_failed: 'Не удалось загрузить настройки Telegram: '
+  status_saved: Сохранено
+  enter_telegram_first: Сначала укажите токен бота и Chat ID
+  test_notification_sent: Тестовое уведомление отправлено
+  test_failed: 'Тест не прошёл: '
+  load_email_failed: 'Не удалось загрузить настройки почты: '
+  test_email_sent: Тестовое письмо отправлено
+  load_discord_failed: 'Не удалось загрузить настройки Discord: '
+  enter_discord_first: Сначала укажите URL вебхука Discord
+  test_discord_sent: Тестовое сообщение в Discord отправлено
+  load_slack_failed: 'Не удалось загрузить настройки Slack: '
+  enter_slack_first: Сначала укажите URL вебхука Slack
+  test_slack_sent: Тестовое сообщение в Slack отправлено
+  days_one: "%{count} день"
+  days_few: "%{count} дня"
+  days_many: "%{count} дней"
+  days_other: "%{count} дня"
+
+# Settings — updates (settings/updates.html).
+settings_updates:
+  updater_running: "Обновление Pier…"
+  updater_running_detail: "Установщик обновляет Pier, его вспомогательную службу и сервисы. По ходу панель перезапустится; это может занять несколько минут."
+  updater_timeout: "Обновление не завершилось за 30 минут. Проверьте сервер: journalctl -u pier-updater"
+  updater_banner_title: "Включите полное обновление в один клик"
+  updater_banner_desc: "Этот сервер установлен старой версией установщика, поэтому обновление из панели заменяет только бинарный файл Pier, но не вспомогательную службу и не системные сервисы. Запустите установщик один раз по SSH — после этого каждое обновление из панели будет обновлять всё автоматически."
+  self_update_disabled_title: "Обновления из панели отключены"
+  self_update_disabled_desc: "Администратор управляет этим сервером вручную. Проверка новых версий по-прежнему работает; устанавливайте их по SSH. Чтобы снова включить обновления из панели, выполните на сервере:"
+  page_title: Обновления
+  heading: Обновления
+  subheading: Версия Pier и параметры обновления
+  current_version: Текущая версия
+  version_label: Версия
+  version_desc: Установленная версия Pier
+  build_date_label: Дата сборки бинарника
+  build_date_desc: Когда был скомпилирован этот бинарный файл
+  uptime_label: Время работы
+  uptime_desc: Время с последнего перезапуска
+  update_check: Проверка обновлений
+  latest_build: Последняя сборка
+  badge_update_available: Есть обновление
+  badge_up_to_date: Актуальная версия
+  checking: Проверка...
+  check_for_updates: Проверить обновления
+  new_version_available: Доступна новая версия
+  build_prefix: 'Сборка:'
+  download_size_prefix: 'Размер загрузки:'
+  install_update_label: Установить обновление
+  install_update_desc: После обновления Pier перезапустится автоматически
+  update_and_restart: Обновить и перезапустить
+  update_complete_title: Обновление завершено
+  update_complete_desc: Pier успешно обновлён.
+  update_failed: Ошибка обновления
+  check_failed_title: Ошибка проверки
+  helper_unreachable_title: Привилегированная служба недоступна — обновления не сработают
+  update_settings: Параметры обновления
+  update_mode_label: Режим обновления
+  update_mode_desc: Выберите, как Pier обрабатывает доступные обновления
+  mode_auto_label: Автоматически
+  mode_auto_desc: Загружать и устанавливать обновления автоматически
+  mode_notify_label: Только уведомлять
+  mode_notify_desc: Проверять обновления и уведомлять, но не устанавливать автоматически
+  mode_manual_label: Вручную
+  mode_manual_desc: Проверять и устанавливать обновления только по запросу
+  auto_check_label: Автопроверка обновлений
+  auto_check_desc: Периодически проверять новые версии в фоне
+  settings_saved: Настройки сохранены
+  saving: Сохранение...
+  save_settings: Сохранить настройки
+  check_status_initial: 'Нажмите «Проверить обновления»'
+  unknown: Неизвестно
+  unknown_lower: неизвестно
+  unavailable: Недоступно
+  load_settings_failed: Не удалось загрузить параметры обновления
+  check_failed_status: Ошибка проверки
+  new_build_available: 'Доступна новая сборка: %{build}'
+  running_latest: У вас последняя версия
+  check_updates_failed: 'Не удалось проверить обновления: %{error}'
+  confirm_install: Pier загрузит обновление и перезапустится. Продолжить?
+  progress_downloading: Загрузка обновления...
+  progress_downloading_detail: Это может занять некоторое время в зависимости от скорости соединения
+  progress_installing: Установка обновления...
+  progress_installing_detail: Применение обновления и подготовка к перезапуску
+  progress_restarting: Перезапуск Pier...
+  progress_restarting_detail: Сервер перезапускается, подождите...
+  progress_reconnecting: Переподключение...
+  update_failed_fallback: Ошибка обновления
+  update_request_failed: 'Не удалось выполнить запрос на обновление: %{error}'
+  progress_complete: Обновление завершено!
+  progress_complete_detail: Pier успешно обновлён
+  reconnect_timeout: Возможно, Pier ещё перезапускается. Обновите страницу вручную.
+  save_settings_failed: Не удалось сохранить настройки
+  save_failed: 'Не удалось сохранить: %{error}'
+
+# Account security / 2FA (account/security.html).
+account_security:
+  title: Безопасность
+  heading: Безопасность
+  subtitle: Двухфакторная аутентификация (TOTP) для вашего аккаунта.
+  tfa_title: Двухфакторная аутентификация
+  not_enabled: Не включена. Добавляет к каждому входу одноразовый код из приложения-аутентификатора.
+  enabled_since: Включена с
+  enable_2fa: Включить 2FA
+  disable_2fa: Отключить 2FA
+  step1_scan: 1. Отсканируйте код в приложении-аутентификаторе
+  enter_secret_manually: 'Или введите секрет вручную:'
+  step2_save_codes: 2. Сохраните коды восстановления
+  save_codes_hint: Храните их в надёжном месте. Каждый код можно использовать один раз для входа, если вы потеряете доступ к аутентификатору.
+  step3_verify: 3. Подтвердите текущим кодом
+  confirm: Подтвердить
+  disable_hint: Для подтверждения введите текущий TOTP-код или один из кодов восстановления.
+  disable_placeholder: 123456 или XXXX-XXXX-XXXX
+  disable: Отключить
+  setup_failed: не удалось начать настройку
+  verify_failed: не удалось проверить код
+  disable_failed: не удалось отключить
+  notice_enabled: 2FA включена — при следующем входе потребуется код.
+  notice_disabled: 2FA отключена.
+  recovery_codes_remaining_one: "Остался %{count} код восстановления."
+  recovery_codes_remaining_few: "Осталось %{count} кода восстановления."
+  recovery_codes_remaining_many: "Осталось %{count} кодов восстановления."
+  recovery_codes_remaining_other: "Осталось %{count} кода восстановления."
+
+# Audit log (audit/index.html).
+audit_index:
+  title: Журнал аудита
+  heading: Журнал аудита
+  subtitle: События аутентификации и сессий на этом сервере.
+  refresh: Обновить
+  filter_event_type: Тип события
+  filter_all: Все
+  filter_ip_prefix: Префикс IP
+  filter_since: С (UTC)
+  filter_until: По (UTC)
+  col_when: Время (UTC)
+  col_event: Событие
+  col_user: Пользователь
+  col_ip: IP
+  col_ua: UA
+  col_details: Подробности
+  empty: Нет событий, подходящих под фильтры.
+  prev: Назад
+  next: Далее
+  pagination_range: '<span x-text="offset + 1"></span>–<span x-text="Math.min(offset + events.length, total)"></span> из <span x-text="total"></span>'
+
+# Team management (team/index.html).
+team_index:
+  title: Команда
+  heading: Команда
+  subtitle: 'Приглашайте коллег и управляйте их глобальными ролями. Доступ к конкретному проекту настраивается на его вкладке <span class="font-medium">Участники</span>.'
+  invite_user_button: + Пригласить
+  col_user: Пользователь
+  col_role: Роль
+  col_status: Статус
+  col_2fa: 2FA
+  col_joined: Добавлен
+  col_actions: Действия
+  status_active: Активен
+  status_disabled: Отключён
+  twofa_on: Вкл.
+  change_role: Сменить роль
+  delete: Удалить
+  empty_users: Пользователей пока нет.
+  invite_modal_title: Пригласить пользователя
+  email_label: Email
+  default_role_label: Глобальная роль по умолчанию
+  role_option_user: Пользователь (без системных привилегий)
+  role_option_admin: Администратор (назначает только владелец)
+  link_expires_label: Срок действия ссылки (часы)
+  create_invite: Создать приглашение
+  working: Выполнение…
+  invite_link_intro: Отправьте эту одноразовую ссылку на адрес
+  invite_link_warning: Больше она показана не будет.
+  done: Готово
+  toast_load_failed: Не удалось загрузить
+  toast_invite_failed: Не удалось создать приглашение
+  confirm_delete_user: Удалить %{username}? Это действие нельзя отменить.
+  toast_user_deleted: Пользователь удалён
+  toast_delete_failed: Не удалось удалить
+  prompt_new_role: 'Новая глобальная роль для %{username} (owner/admin/user):'
+  toast_role_updated: Роль обновлена
+  toast_role_change_failed: Не удалось сменить роль
+  expires_in_hours_one: "Истекает через %{count} час."
+  expires_in_hours_few: "Истекает через %{count} часа."
+  expires_in_hours_many: "Истекает через %{count} часов."
+  expires_in_hours_other: "Истекает через %{count} часа."
+
+# Tasks list (tasks/list.html).
+tasks_list:
+  title: Задачи
+  heading: Задачи
+  subtitle: Сохранённые shell-задачи и общая история всех запусков. Для повторяющихся задач используйте шаблон, для разовых — выполните команду напрямую.
+  new_template: + Новый шаблон
+  run_ad_hoc: Выполнить команду
+  templates: Шаблоны
+  col_name: Название
+  col_command: Команда
+  col_timeout: Таймаут
+  col_actions: Действия
+  run: Запустить
+  delete: Удалить
+  no_templates: Шаблонов пока нет.
+  recent_runs: Последние запуски
+  col_status: Статус
+  col_server: Сервер
+  col_triggered_by: Инициатор
+  col_started: Начало
+  no_runs: Запусков пока нет.
+  new_template_title: Новый шаблон задачи
+  field_name: Название
+  field_command: Команда
+  field_default_timeout: Таймаут по умолчанию (секунды)
+  save: Сохранить
+  working: Выполнение…
+  run_template_title: Запуск шаблона
+  run_ad_hoc_title: Выполнить разовую команду
+  field_server: Сервер
+  select_server_placeholder: "— выберите —"
+  field_timeout: Таймаут (секунды)
+  starting: Запуск…
+  toast_load_failed: Не удалось загрузить
+  toast_template_saved: Шаблон сохранён
+  toast_save_failed: Не удалось сохранить
+  confirm_delete_template: 'Удалить шаблон «%{name}»?'
+  toast_template_deleted: Шаблон удалён
+  toast_delete_failed: Не удалось удалить
+  toast_start_failed: Не удалось запустить
+
+# Task run detail (tasks/run_detail.html).
+tasks_run_detail:
+  title: Запуск задачи
+  back_to_tasks: Задачи
+  heading: Запуск задачи
+  label_server: Сервер
+  label_triggered_by: Инициатор
+  label_exit_code: Код выхода
+  label_started: Начало
+  label_finished: Завершение
+  label_timeout: Таймаут
+  label_command: Команда
+  label_error: Ошибка
+  empty_output: (пусто)
+  load_failed: Не удалось загрузить
+  confirm_cancel: Отменить этот запуск?
+  cancel_requested: Запрошена отмена
+  cancel_failed: Не удалось отменить
+
+# Schedules list (schedules/list.html).
+schedules_list:
+  title: Расписания
+  heading: Расписания
+  intro: "Задачи по cron. Сейчас единый планировщик запускает шаблоны задач; расписания бэкапов и очистки показаны здесь для наглядности, но пока управляются прежними механизмами."
+  new_schedule_button: + Новое расписание
+  col_name: Название
+  col_action: Действие
+  col_cron: Cron
+  col_next_run: Следующий запуск
+  col_last_status: Последний статус
+  col_actions: Действия
+  badge_system: системное
+  status_never: никогда
+  action_run_now: Запустить сейчас
+  action_disable: Отключить расписание
+  action_enable: Включить расписание
+  action_delete: Удалить расписание
+  action_system_locked: Системное расписание (удалить нельзя)
+  empty: Расписаний пока нет.
+  modal_title: Новое расписание
+  field_name: Название
+  field_action: Действие
+  action_option_task: Запустить шаблон задачи
+  action_help: "Расписания бэкапов и очистки тоже запускаются единым планировщиком, но создаются в других местах (страница ресурса / настройки очистки)."
+  field_template: Шаблон задачи
+  field_server: Сервер
+  select_placeholder: "— выберите —"
+  field_cron: Выражение cron
+  next_runs_label: "Ближайшие запуски:"
+  field_timezone: Часовой пояс
+  submit_create: Создать
+  submit_working: Выполнение…
+  toast_load_failed: Не удалось загрузить
+  cron_invalid: некорректное выражение
+  toast_pick_template_server: Выберите шаблон и сервер
+  toast_created: Расписание создано
+  toast_create_failed: Не удалось создать
+  toast_toggle_failed: Не удалось переключить
+  toast_run_failed: Не удалось запустить
+  confirm_delete: 'Удалить расписание «%{name}»?'
+  toast_deleted: Расписание удалено
+  toast_delete_failed: Не удалось удалить
+  toast_run_success: "Запуск выполнен"
+
+# Architecture canvas (canvas.html).
+canvas:
+  title: Архитектура
+  dashboard: Обзор
+  architecture: Архитектура
+  create: Создать
+  show_dependency_arrows: Показать стрелки зависимостей
+  deps: Связи
+  zoom_in: Приблизить
+  zoom_out: Отдалить
+  fit_to_view: Вписать в экран
+  fit: Вписать
+  create_resource: Создать ресурс
+  what_to_deploy: Что вы хотите развернуть?
+  databases: Базы данных
+  services: Сервисы
+  deploy: Развернуть
+  auto_generated_if_empty: Если оставить пустым, сгенерируется автоматически
+  generate: Сгенерировать
+  project: Проект
+  no_project: Без проекта
+  network: Сеть
+  default_suffix: по умолчанию
+  deploying: Развёртывание...
+  deployed: Развёрнуто!
+  deploy_failed: Ошибка деплоя
+  starting_deployment: Запуск деплоя...
+  open_details: Подробнее
+  done: Готово
+  back_to_config: Назад к настройкам
+  start: Запустить
+  stop: Остановить
+  restart: Перезапустить
+  redeploy: Развернуть заново
+  live: Онлайн
+  cpu_usage: Нагрузка CPU
+  memory_usage: Использование памяти
+  network_io: Сетевой I/O
+  disk_io: Дисковый I/O
+  legend_running: Работает
+  legend_failed: Ошибка
+  legend_deploying: Развёртывание
+  legend_stopped: Остановлен
+  failed_to_load_template: Не удалось загрузить шаблон
+  name_is_required: Укажите название
+  log_deploying: 'Развёртывание %{template} «%{name}»...'
+  log_creating_resource: Создание ресурса...
+  log_container_created: Контейнер создан
+  log_deployment_log_header: Лог деплоя
+  log_no_output: Нет вывода
+  log_deployed_successfully: "%{name} успешно развёрнут!"
+  toast_deployed: "%{name} развёрнут"
+  log_deploy_failed: "Ошибка деплоя: %{error}"
+  show_network_links: Показать связи в общей сети
+  reset_layout: Сбросить раскладку
+  reset_layout_confirm: Сбросить все вручную перемещённые карточки и вернуть автоматическую раскладку?
+  layout_reset_done: Раскладка сброшена
+  standalone: Без проекта
+  collapse_hint: Двойной щелчок — свернуть/развернуть
+  services_n_one: "%{count} сервис"
+  services_n_few: "%{count} сервиса"
+  services_n_many: "%{count} сервисов"
+  services_n_other: "%{count} сервиса"
+  initiated_start: "Команда запуска отправлена"
+  initiated_stop: "Команда остановки отправлена"
+  initiated_restart: "Команда перезапуска отправлена"
+  initiated_redeploy: "Повторный деплой запущен"
+
+# Support modal partial (partials/support_modal.html).
+backups_page:
+  title: "Бэкапы"
+  heading: "Бэкапы"
+  subheading: "Расписания бэкапов баз данных, история бэкапов и экспорт окружения в одном месте."
+  manage_storages: "Хранилища"
+  tab_databases: "Базы данных"
+  tab_export: "Экспорт env"
+  db_schedules_title: "Расписания бэкапов баз данных"
+  db_schedules_desc: "Все расписания всех баз данных. У базы может быть несколько расписаний — у каждого свой cron, срок хранения и хранилище."
+  add_schedule: "Добавить расписание"
+  edit_schedule: "Изменить расписание"
+  th_service: "Сервис"
+  th_database: "База данных"
+  th_storage: "Хранилище"
+  th_cron: "Cron"
+  th_keep: "Хранить"
+  th_last_run: "Последний запуск"
+  th_next_run: "Следующий запуск"
+  th_started: "Начало"
+  th_status: "Статус"
+  th_size: "Размер"
+  th_name: "Название"
+  th_projects: "Проекты"
+  th_contents: "Содержимое"
+  th_services: "Сервисы"
+  cluster_all_dbs: "Все базы данных (кластер)"
+  never: "Никогда"
+  manual: "вручную"
+  run_now: "Запустить сейчас"
+  edit: "Изменить"
+  delete: "Удалить"
+  download: "Скачать"
+  save: "Сохранить"
+  no_db_schedules: "Расписаний бэкапов пока нет"
+  no_backup_capable: "Пока нет баз данных с поддержкой бэкапов."
+  history_title: "Последние бэкапы"
+  no_backups: "Бэкапов пока нет"
+  field_service: "Сервис"
+  select_service: "Выберите сервис..."
+  field_database: "База данных"
+  select_database: "Выберите базу данных..."
+  field_storage: "Хранилище"
+  select_storage: "Выберите хранилище..."
+  no_storages: "Хранилища ещё не настроены — добавьте хранилище"
+  field_schedule: "Расписание"
+  toast_select_service: "Выберите сервис"
+  export_title: "Экспорт окружения и баз данных"
+  export_desc: "Скачайте зашифрованный zip-архив с env всех сервисов выбранных проектов и дампами баз данных, работающих на хосте панели. На сервере ничего не сохраняется."
+  export_projects: "Проекты"
+  export_select_all: "Выбрать все"
+  export_select_none: "Сбросить"
+  export_no_projects: "Проектов пока нет"
+  export_unassigned: "Включить сервисы без проекта"
+  export_button: "Экспорт"
+  export_all_label: "Все проекты"
+  unassigned_short: "без проекта"
+  export_schedules_title: "Экспорт по расписанию"
+  export_schedules_desc: "Тот же зашифрованный архив, который собирается по расписанию и загружается в хранилище. Пароль архива хранится в зашифрованном виде под ключом панели."
+  add_export_schedule: "Добавить экспорт по расписанию"
+  edit_export_schedule: "Изменить экспорт по расписанию"
+  no_export_schedules: "Экспортов по расписанию пока нет"
+  contents_env_only: "только env"
+  contents_env_dumps: "env + дампы БД"
+  field_name: "Название"
+  name_placeholder: "Ночной экспорт env"
+  field_include_dumps: "Включить дампы баз данных, работающих на хосте панели"
+  field_active: "Включено"
+  archive_password_keep: "Оставьте пустым, чтобы не менять текущий пароль архива."
+  export_history_title: "История экспорта"
+  no_export_runs: "Экспортов пока нет"
+  toast_name_required: "Укажите название"
+  toast_nothing_selected: "Выберите хотя бы один проект"
+  toast_password_short: "Пароль архива должен быть не короче 8 символов"
+  toast_export_schedule_saved: "Экспорт по расписанию сохранён"
+  toast_export_started: "Экспорт запущен"
+  confirm_delete_export_schedule: "Удалить этот экспорт по расписанию? Уже загруженные архивы останутся в хранилище."
+  toast_export_schedule_deleted: "Экспорт по расписанию удалён"
+  confirm_delete_export_run: "Удалить этот архив из хранилища?"
+  toast_export_run_deleted: "Архив удалён"
+
+emergency_export:
+  button: Экспорт
+  include_dumps: Включить дампы баз данных
+  danger_desc: Скачайте зашифрованный zip-архив с env этого сервиса и, для баз данных на хосте панели, дампом. На сервере ничего не сохраняется.
+  server_button: Экстренный экспорт
+  title: Экстренный экспорт
+  warning_secrets: Архив содержит все переменные окружения и пароли баз данных. Храните его в надёжном месте.
+  note_contents: "Включает env всех сервисов и дампы PostgreSQL/MySQL/MariaDB/MongoDB, работающих на хосте панели. На сервере ничего не сохраняется: архив собирается, отправляется вам и удаляется."
+  account_password: Пароль аккаунта
+  archive_password: Пароль архива (AES-256 zip)
+  archive_password_repeat: Повторите пароль архива
+  archive_password_hint: Не менее 8 символов. Открывайте архив в 7-Zip, WinRAR или Keka — встроенный архиватор Windows не поддерживает AES.
+  passwords_mismatch: Пароли не совпадают
+  building: Сборка архива...
+  download: Скачать
+  toast_downloaded: Архив скачан
+
+support_modal:
+  close: Закрыть
+  heading: Нравится Pier? Поддержите нашу работу.
+  body_profitable: 'Мы уже окупаемся благодаря <span class="font-semibold text-gray-900 dark:text-white">ВАМ</span>, но&hellip;'
+  body_features: Мы хотим делать ещё больше классных функций.
+  body_help: Для этого нам нужна ваша финансовая поддержка.
+  maybe_next_time: В другой раз
+  support_project: Поддержать проект
+
+db_field:
+  new_pg: Новый PostgreSQL %{version} (отдельный сервис)
+  existing_group: PostgreSQL в Pier
+  not_running: не запущен
+  url: Внешний PostgreSQL (URL)…
+  url_placeholder: postgresql://user:password@host:5432/database
+  url_required: Укажите URL PostgreSQL
+  hint_new: Pier создаст отдельный сервис PostgreSQL, затем базу данных и пользователя в нём, а потом развернёт этот сервис. При удалении этого сервиса PostgreSQL останется.
+  hint_existing: Pier создаст базу данных и пользователя для этого сервиса в выбранном PostgreSQL.
+  hint_url: База данных должна уже существовать и быть доступна с этого сервера.
+
+# API error messages (AppError). Framework-level errors are resolved in
+# error.rs; per-handler messages are wrapped with `i18n::te(..)` at the call
+# site. Interpolated values use `%{name}` placeholders filled by `te_args`.
+errors:
+  unauthorized: Требуется авторизация
+  docker: Ошибка Docker
+  database: Ошибка базы данных
+  internal: Внутренняя ошибка
+  name_conflict: "Ресурс «%{name}» уже существует"
+  domains_require_confirmation: При отключении публичного доступа существующие домены будут удалены
+  # Container-scoped failures (api/containers.rs).
+  containers:
+    not_created_yet: "Контейнер ещё не создан. Если сервис ещё разворачивается, скорее всего, образ пока загружается — следите за вкладкой «Деплои»."
+  # Authentication / login flow (auth/handlers.rs).
+  auth:
+    setup_not_found: Настройка не найдена
+    username_required: Укажите имя пользователя
+    setup_already_completed: Настройка уже выполнена
+    invalid_credentials: Неверные учётные данные
+  resources:
+    name_required: Укажите имя
+    linked_db_invalid: Неизвестный вариант базы данных
+    linked_db_local_only: PostgreSQL из Pier можно подключить только на этом сервере и в автономном режиме — укажите внешний URL
+    linked_db_not_found: Выбранный сервис PostgreSQL не найден
+    linked_db_wrong_engine: Выбранный сервис не является PostgreSQL, который может использовать этот шаблон
+    linked_db_not_running: Выбранный PostgreSQL не запущен
+    linked_db_exists: "В этом PostgreSQL уже есть база данных или роль «%{name}» — переименуйте сервис или укажите внешний URL"
+    linked_db_name_taken: "Сервис «%{name}» уже существует — выберите его в списке или переименуйте этот сервис"
+    create_without_project_requires_admin: Для создания ресурсов без проекта нужна роль администратора
+    catalog_template_not_found: "Шаблон каталога «%{name}» не найден"
+    no_cluster_mode_support: "«%{name}» не поддерживает кластерный режим"
+    node_count_range: Число узлов должно быть от %{min} до %{max}
+    compose_yaml_required: Укажите YAML для Docker Compose
+    dockerfile_content_required: Укажите содержимое Dockerfile
+    repository_url_required: Укажите URL репозитория
+    webhook_secret_too_short: Секрет вебхука должен быть не короче %{min} символов. Оставьте поле пустым, чтобы сгенерировать надёжный.
+    ssh_deploy_key_required: Укажите SSH-ключ для деплоя
+    dockerfile_not_found_in_repo: "Dockerfile не найден в репозитории по пути «%{path}»"
+    source_id_required_for_github_app: Для деплоя через GitHub App нужен source_id
+    github_app_source_not_found: Источник GitHub App %{source_id} не найден
+    source_missing_app_id: В источнике не указан app_id
+    source_missing_installation_id: В источнике не указан installation_id
+    source_missing_private_key: В источнике не указан private_key
+    github_app_requires_https: Для GitHub App нужен URL с HTTPS
+    resource_not_found: Ресурс %{id} не найден
+    service_has_databases: "Баз данных в сервисе: %{count}. Сначала удалите их."
+    no_compose_content: Содержимое Compose не найдено
+    not_a_cluster: Ресурс не является кластером
+    catalog_no_cluster_support: Шаблон каталога не найден или не поддерживает кластер
+    cluster_use_scale: Для сервисов в кластерном режиме используйте /scale
+    no_catalog_id_lb_unsupported: У ресурса нет catalog_id; балансировщик нагрузки не поддерживается
+    named_volumes_no_multireplica: У шаблона каталога есть именованные тома; масштабирование на несколько реплик в v1 отключено
+    catalog_no_docker_section: В шаблоне каталога нет секции docker
+    catalog_no_ports_lb: В шаблоне каталога нет портов; балансировщик неприменим
+    unknown_lb_strategy: "Неизвестная lb_strategy «%{strategy}» (ожидается round-robin|weighted|sticky)"
+    replicas_min_one: "replicas должно быть >= 1"
+    no_replicas_requested: Не указано число реплик
+    max_replicas_per_service: "Максимум реплик на сервис: %{max}"
+    server_not_found: "Сервер «%{name}» не найден"
+    service_not_found: Сервис %{id} не найден
+    port_not_found: Порт %{id} не найден
+    port_id_wrong_service: port_id не относится к этому сервису
+    no_ports_for_resource: У ресурса %{id} нет портов
+    port_exposed_by_own_port: Порт %{port} уже открыт публично другим портом этого сервиса
+    port_exposed_by_other_service: Порт %{port} уже открыт публично другим сервисом (%{service})
+    invalid_port_protocol: "Протокол порта должен быть tcp, udp или both"
+    port_protocol_fixed: "Протокол порта %{port} задан шаблоном каталога и не может быть изменён"
+    port_protocol_remote: "Протокол порта можно изменить только для сервисов на этом сервере, но не на удалённом"
+    network_not_found: Сеть %{name} не найдена
+    name_invalid_chars: Имя может содержать только строчные буквы, цифры и дефисы
+    no_compose_content_for_service: Для этого сервиса не найдено содержимое Compose
+  projects:
+    not_found: Проект %{id} не найден
+    name_required: Укажите имя проекта
+    create_admin_only: Создавать проекты может только администратор
+    port_range_both_required: port_range_start и port_range_end задаются только вместе
+    port_range_out_of_bounds: Диапазон портов должен быть в пределах 1024-65535 (указано %{start}-%{end})
+    port_range_inverted: Начало диапазона портов должно быть <= конца (указано %{start}-%{end})
+    port_range_overlap: "Диапазон портов %{start}-%{end} пересекается с проектом «%{name}» (%{other_start}-%{other_end})"
+    port_range_narrow_conflict: "Нельзя сузить диапазон портов до %{start}-%{end}: сервисы используют порты вне нового диапазона [%{services}]"
+    has_services: "Сервисов в проекте: %{count}. Сначала удалите их."
+  servers:
+    name_required: Укажите имя
+    host_required_for_agent: Для агента нужен host
+    url_required_for_peer: Для пира нужен url
+    url_must_be_http: "url должен начинаться с http:// или https://"
+    api_token_required_for_peer: Для пира нужен api_token
+    unknown_kind_expected: "Неизвестный kind «%{kind}» — ожидается 'agent' или 'peer'"
+    unknown_kind: "Неизвестный kind «%{kind}»"
+    rotate_agent_only: Ротация доступна только для серверов с kind='agent'
+    local_no_token_to_rotate: У локального сервера нет удалённого agent_token для ротации
+    no_active_token: У сервера ещё нет активного agent_token (bootstrap не завершён?)
+    agent_unreachable_at: "Агент недоступен по адресу %{url}: %{error}"
+    agent_refused_rotation: "Агент отклонил ротацию (%{status}): %{body}"
+    bootstrap_token_required: Укажите bootstrap_token
+    server_not_found_or_local: Сервер не найден или является локальным (удалить нельзя)
+    cannot_connect_agent_at: "Не удалось подключиться к агенту по адресу %{url}: %{error}"
+    agent_responded_status: "Агент ответил со статусом: %{status}"
+    agent_unreachable: "Агент недоступен: %{error}"
+    peer_not_found: Пир %{id} не найден
+    peer_not_found_federation: Пир %{id} не найден (токены федерации действуют только для kind='peer')
+    server_not_found: Сервер %{id} не найден
+    body_read_failed: "Не удалось прочитать тело запроса: %{error}"
+    peer_unreachable: "Пир недоступен: %{error}"
+    stack_name_required: Укажите stack_name
+    compose_yaml_required: Укажите compose_yaml
+    token_param_required: Нужен параметр token
+    id_param_required: Нужен параметр id
+  databases:
+    resource_not_found: Ресурс %{id} не найден
+    management_unsupported_engine: Управление базами данных поддерживается только для PostgreSQL, MySQL и MongoDB
+    credentials_required: Укажите имя базы данных, имя пользователя и пароль
+    invalid_name_chars: Имена могут содержать только буквы, цифры и подчёркивания
+    unsupported_type: Неподдерживаемый тип базы данных
+    cannot_delete_system: Системные базы данных удалить нельзя
+    password_required: Укажите пароль
+    owner_not_found: Не удалось найти владельца базы данных %{name}
+    container_not_found: "Контейнер «%{name}» не найден. Убедитесь, что сервис запущен."
+    command_failed: "Ошибка команды базы данных: %{error}"
+    privileges_unsupported_engine: Привилегиями пользователей можно управлять только в PostgreSQL
+    privileges_superuser: "%{name} — суперпользователь; его привилегии здесь не настраиваются"
+    pgvector_unsupported: pgvector можно переключить только для автономного сервиса PostgreSQL
+    pgvector_remote: "pgvector можно переключить только для сервиса PostgreSQL на этом сервере, но не на удалённом"
+    pgvector_alpine: "Этот PostgreSQL работает на образе alpine; образы pgvector основаны на Debian, и при переключении пришлось бы перестроить все текстовые индексы. Создайте новый PostgreSQL версии 18-pgvector и восстановите в него бэкап."
+    pgvector_in_use: "pgvector всё ещё установлен в: %{dbs}. Сначала выполните там DROP EXTENSION vector."
+    pgvector_not_enabled: Сначала переключите сервис на pgvector
+  domains:
+    domain_required: Укажите домен
+    domain_not_found: Домен %{name} не найден
+    service_not_found: Сервис %{name} не найден
+    already_registered: Домен %{name} уже зарегистрирован
+    row_already_uses: Другая запись домена уже использует %{name}
+    no_port_for_compose_service: "У сервиса %{name} не назначен порт для compose-сервиса «%{service}»"
+  federation:
+    peer_not_paired: "Пир %{server_id} не сопряжён для федерации — задайте его токен в /servers/<id>"
+    name_and_yaml_required: Укажите name и yaml
+    peer_rejected_create: "Пир отклонил создание: %{error}"
+    peer_rejected_deploy: "Пир отклонил деплой: %{error}"
+    peer_rejected_down: "Пир отклонил остановку: %{error}"
+    peer_rejected_restart: "Пир отклонил перезапуск: %{error}"
+    peer_rejected_logs: "Пир отклонил запрос логов: %{error}"
+    peer_rejected_release: "Пир отклонил освобождение стека: %{error}"
+  npm:
+    missing_name: Не указано имя
+    missing_password: Не указан пароль
+    tarball_extension: Имя tarball должно оканчиваться на .tgz
+    malformed_tarball: Некорректное имя tarball
+    package_not_found: Пакет %{name} не найден
+    version_not_found: "Версия %{name}@%{version} не найдена"
+    tarball_not_found: "Tarball %{name}/%{tarball} не найден"
+    tarball_version_not_found: "Tarball %{name}-%{version} не найден"
+    invalid_json: "Некорректный JSON: %{error}"
+    missing_versions: Нет поля versions
+    single_version_required: Публикация должна содержать ровно одну версию
+    empty_versions: Поле versions пустое
+    missing_attachments: Нет поля _attachments
+    no_attachments: Нет вложений в _attachments
+    empty_attachments: Поле _attachments пустое
+    attachment_missing_data: Во вложении нет data
+    base64_decode: "Ошибка декодирования base64: %{error}"
+    attachment_name_mismatch: "Имя вложения «%{actual}» не совпадает с ожидаемым «%{expected_short}» или «%{expected_full}»"
+    integrity_mismatch: Целостность tarball не совпадает с dist.integrity
+    manifest_not_object: Манифест не является объектом
+    already_published: "%{name}@%{version} уже опубликован"
+    dist_tag_not_found: dist-tag %{tag} не найден
+    nothing_to_deprecate: Нечего помечать устаревшим
+    body_not_utf8: Тело запроса не в UTF-8
+    missing_version_body: В теле запроса нет версии
+    invalid_package_name: Некорректное имя пакета
+    scoped_missing_name: В имени scoped-пакета нет /name
+    invalid_scoped_name: Некорректное имя scoped-пакета
+    unscoped_has_slash: Имя пакета без scope не может содержать /
+  cron:
+    field_count: "Ожидается 5 полей: минута час день-месяца месяц день-недели (например, 30 3 * * *), указано: %{count}"
+    bad_value: "%{field}: «%{value}» — недопустимое значение. Допустимо: %{range}, *, списки (1,5), диапазоны (1-5) и шаги (*/15)"
+    invalid: "Некорректное cron-выражение «%{expr}»"
+    field_minute: "Минута"
+    field_hour: "Час"
+    field_day_of_month: "День месяца"
+    field_month: "Месяц"
+    field_day_of_week: "День недели"
+  backups:
+    duplicate_schedule: "У этой базы данных уже есть расписание с тем же хранилищем и cron"
+    schedule_not_found: "Расписание бэкапов не найдено"
+    s3_storage_required: Укажите хранилище S3
+    resource_not_found: Ресурс %{id} не найден
+    backup_not_supported: Бэкап не поддерживается для %{catalog}
+    per_db_backup_not_supported: Бэкап отдельных баз данных не поддерживается для %{catalog}
+    no_schedule_configured: Расписание бэкапов не настроено. Сначала настройте его.
+    backup_not_found: Бэкап %{id} не найден
+    backup_not_found_simple: Бэкап не найден
+    backup_not_completed: Бэкап не найден или не завершён
+    target_database_name_required: Укажите target_database_name
+    per_db_restore_not_supported: Восстановление отдельных баз данных не поддерживается для %{catalog}
+    backup_db_mismatch: "Бэкап содержит базу данных «%{backup_db}», восстановление в «%{target_db}» отклонено — выберите бэкап той же базы данных или бэкап всего кластера"
+    database_name_required: Укажите имя базы данных
+    multipart_read_error: "Ошибка чтения multipart: %{error}"
+    file_read_error: "Ошибка чтения файла: %{error}"
+    multipart_missing_file: "В multipart нет поля 'file'"
+    uploaded_file_no_name: У загруженного файла нет имени — невозможно определить формат бэкапа по расширению
+    service_not_found: Сервис %{id} не найден
+    database_does_not_exist: "База данных «%{name}» не существует в этом сервисе — сначала создайте её на вкладке «Базы данных»"
+    unrecognized_file_extension: "Нераспознанное расширение файла бэкапа в «%{filename}». Допустимые: .dump, .sql, .sql.gz, .tar, .tar.gz, .archive, .archive.gz"
+    file_not_compatible: "Файл бэкапа «%{filename}» несовместим с базой данных %{catalog}"
+  alerts:
+    rule_not_found: Алерт %{id} не найден
+    channel_config_invalid: "Некорректный channel_config: %{error}"
+    delivery_failed: "Не удалось доставить: %{error}"
+    invalid_metric: "Некорректная метрика: %{value}"
+    invalid_comparison: "Некорректное условие сравнения: %{value}"
+    invalid_severity: "Некорректная важность: %{value}"
+    unsupported_channel: "Неподдерживаемый канал: %{value}"
+    unknown_driver: "Неизвестный драйвер: %{value}"
+    telegram_requires_credentials: Перед включением Telegram укажите bot_token и chat_id
+    telegram_not_configured: Telegram не настроен
+    email_requires_credentials: Перед включением укажите учётные данные драйвера и адреса from/to
+    email_addresses_required: Укажите from_address и to_address
+    discord_requires_webhook: Перед включением Discord укажите webhook_url
+    discord_not_configured: Discord не настроен
+    slack_requires_webhook: Перед включением Slack укажите webhook_url
+    slack_not_configured: Slack не настроен
+  sources:
+    name_and_url_required: Укажите имя и URL
+    source_not_found: Источник %{name} не найден
+    missing_app_id: Не указан app_id
+    missing_installation_id: Не указан installation_id
+    missing_private_key: Не указан private_key
+    fetch_repos_failed: "Не удалось получить репозитории: %{error}"
+    list_branches_failed: "Не удалось получить список веток: %{error}"
+    platform_domain_required: Для OAuth через GitHub App сначала укажите домен платформы в настройках прокси
+    repo_required: Укажите repo
+  dependencies:
+    target_required: Укажите depends_on_service_id
+    self_dependency: Сервис не может зависеть от самого себя
+    service_not_found: Сервис %{id} не найден
+    target_not_found: Целевой сервис не найден
+    cross_project: Зависимость возможна только внутри одного проекта
+    cycle: Эта связь создаст циклическую зависимость
+    already_exists: Зависимость уже существует
+    dependency_not_found: Зависимость %{id} не найдена
+  users:
+    valid_email_required: Укажите корректный email
+    owner_role_not_via_invitation: Роль владельца нельзя выдать через приглашение
+    unknown_role: "Неизвестная роль: %{name}"
+    only_owner_can_invite_admins: Приглашать новых администраторов может только владелец
+    active_invitation_exists: Для этого email уже есть активное приглашение
+    use_account_endpoints: Чтобы изменить свои данные, используйте эндпоинты /account
+    user_not_found: Пользователь не найден
+    only_owner_can_edit_owner: Изменять владельца может только владелец
+    cannot_delete_yourself: Нельзя удалить самого себя
+    cannot_delete_last_owner: Нельзя удалить последнего активного владельца
+    only_owner_can_delete_owner: Удалить владельца может только владелец
+    only_owner_can_delete_admins: Удалять других администраторов может только владелец
+    cannot_demote_last_owner: Нельзя понизить последнего активного владельца
+  # Git push webhook receivers (api/webhooks.rs).
+  webhooks:
+    missing_repo_or_sha: Не указан URL репозитория или SHA коммита
+    invalid_json: "Некорректный JSON: %{error}"
+  # NoSQL data browser (api/db_nosql.rs) — Redis/Valkey & MongoDB.
+  db_nosql:
+    resource_not_found: Ресурс %{v} не найден
+    no_host_port: Этому сервису не выделен порт на хосте.
+    not_redis_service: Это не сервис Redis.
+    redis_error: "Ошибка Redis: %{v}"
+    redis_client: "Клиент Redis: %{v}"
+    redis_connect_failed: "Не удалось подключиться к Redis: %{v}"
+    command_empty: Пустая команда
+    not_mongodb_service: Это не сервис MongoDB.
+    unexpected_mongosh_output: "Неожиданный вывод mongosh: %{v}"
+    parse_mongo_output_failed: "Не удалось разобрать вывод MongoDB: %{v}"
+    script_empty: Пустой скрипт
+  # Account tab: profile, password change, sessions, 2FA (api/account.rs).
+  account:
+    new_password_must_differ: Новый пароль должен отличаться от текущего
+    cannot_revoke_current_session: "Нельзя завершить текущую сессию — используйте /logout"
+    session_not_found: Сессия %{v} не найдена
+    two_fa_already_enabled: "2FA уже включена — чтобы подключить заново, сначала отключите её"
+    two_fa_code_mismatch: "Код не подошёл — проверьте время на устройстве и попробуйте снова"
+    two_fa_not_enabled: 2FA не включена
+  # Embedded npm registry settings & upstream proxy (api/registry_settings.rs).
+  registry_settings:
+    s3_storage_not_found: "Хранилище S3 «%{v}» не найдено"
+    proxy_upstream_url_empty: proxy_upstream_url не может быть пустым
+    proxy_upstream_url_scheme: "proxy_upstream_url должен начинаться с http:// или https://"
+    no_latest_dist_tag: "У пакета нет dist-tag 'latest'"
+    no_upstream_url_cached: "%{v}: нет закэшированного URL апстрима"
+    upstream_proxy_disabled: Прокси к апстриму отключён в настройках
+    upstream_404: "Апстрим вернул 404 для %{v}"
+  db_browser:
+    query_failed: "Ошибка запроса: %{v}"
+    resource_not_found: Ресурс %{v} не найден
+    unsupported_engine: "Редактор данных поддерживает PostgreSQL и MySQL/MariaDB. MongoDB и Redis появятся позже."
+    no_host_port: "Этому сервису %{v} не выделен порт на хосте, поэтому панель не может к нему подключиться."
+    connect_failed: "Не удалось подключиться к %{engine} по адресу %{host}:%{port}: %{err}"
+    table_not_found: Таблица %{schema}.%{table} не найдена
+    schema_required: Укажите схему
+    table_required: Укажите таблицу
+    no_primary_key: "У этой таблицы нет первичного ключа, поэтому строки нельзя безопасно редактировать."
+    pk_mismatch: "Ключ строки должен совпадать со столбцами первичного ключа таблицы."
+    unknown_column: Неизвестный столбец %{v}
+    no_values: Значения не переданы.
+    empty_sql: Пустой SQL-запрос
+    unnamed_columns: "В результате есть безымянные или повторяющиеся столбцы. Задайте столбцам явные псевдонимы, чтобы увидеть результат в таблице."
+  migration:
+    not_found: Стек %{v} не найден
+    no_compose_content: У стека нет содержимого Compose; переносить нечего
+    stateful: "%{v}. Миграция с сохранением состояния запланирована — см. FUTURE.md."
+    remote_managed: Стеком управляет удалённый основной узел; выполните миграцию оттуда
+    already_in_progress: Для этого стека уже выполняется другая миграция
+    target_not_paired: "Целевой сервер %{v} не сопряжён для федерации; задайте его токен в /servers/<id>"
+    target_rejected_create: "Целевой сервер отклонил создание: %{v}"
+    target_deploy_failed: "Не удалось выполнить деплой на целевом сервере (запись на нём откачена): %{v}"
+    reason_named_volumes: "Блок `volumes:` верхнего уровня объявляет именованные тома"
+    reason_volume_entry: "Сервис использует том, который не является bind-монтированием: %{entry}"
+  project_members:
+    unknown_project_role: "Неизвестная роль в проекте: %{v}"
+    user_not_found: Пользователь не найден
+    user_with_email_not_found: Пользователь с таким email не найден
+    user_id_or_email_required: Укажите user_id или email
+    already_member: Пользователь уже участник этого проекта
+    membership_not_found: Участник не найден
+    cannot_demote_last_admin: Нельзя понизить последнего администратора проекта
+    cannot_remove_last_admin: Нельзя удалить последнего администратора проекта
+  service_dns:
+    name_refers_to_server: "Имя «%{v}» уже указывает на сервер (%{v}.mesh); выберите другую метку"
+    name_already_registered: "Имя «%{v}» уже зарегистрировано"
+    server_id_not_found: "server_id «%{v}» не существует"
+    mapping_not_found: "Запись service-DNS «%{v}» не найдена"
+    name_length: Имя должно содержать от 1 до 31 символа
+    name_must_start: Имя должно начинаться с [a-z0-9]
+    name_must_end: Имя должно заканчиваться на [a-z0-9]
+    name_invalid_chars: "Имя может содержать только строчные буквы, цифры и '-'"
+    port_range: Порт должен быть в диапазоне 1..=65535
+  schedules:
+    unknown_action_type: "Неизвестный action_type «%{v}»"
+    name_required: Укажите имя
+    not_found: Расписание не найдено
+    system_no_delete: Системные расписания можно отключить, но не удалить
+  compose:
+    name_and_yaml_required: Укажите имя и YAML
+    stack_no_yaml: У стека нет YAML
+    stack_not_found: Стек %{id} не найден
+  deployments:
+    deployment_not_found: Деплой %{v} не найден
+    deployment_not_in_progress: Деплой не выполняется
+    service_not_found: Сервис %{v} не найден
+    git_not_configured: Git для этого сервиса не настроен. Сначала задайте git_repo_url.
+    service_not_found_in_project: "Сервис «%{v}» не найден в проекте"
+  tasks:
+    name_required: Укажите имя
+    command_required: Укажите команду
+    template_name_exists: "Шаблон «%{v}» уже существует"
+    template_not_found: Шаблон не найден
+    template_or_command_required: Укажите template_id или command
+    run_not_found: Запуск задачи не найден
+  s3:
+    required_fields: Укажите имя, эндпоинт и бакет
+    storage_not_found: Хранилище S3 %{v} не найдено
+    bunny_test_failed: "Проверка Bunny.net не пройдена: %{v}"
+    test_failed: "Проверка S3 не пройдена: %{v}"
+  promote:
+    server_not_found: Сервер %{v} не найден
+    local_server_full_core: Нельзя повысить локальный сервер (это уже полноценный pier-core)
+    local_server: Нельзя повысить локальный сервер
+    agent_unreachable: "Агент недоступен: %{v}"
+    agent_rejected: "Агент: %{v}"
+  network:
+    listen_port_privileged: "listen_port должен быть ≥1024 (привилегированные порты не допускаются)"
+    mesh_config_locked: Перед изменением конфигурации отключите mesh-сеть и удалите все пиры
+    mesh_already_enabled: Mesh-сеть уже включена
+    enable_before_configure: Перед настройкой включите mesh-сеть
+    no_peers_allocated: Пиры не выделены; сначала включите mesh-сеть
+    invalid_subnet: "Некорректная подсеть: %{error}"
+  federation_agent:
+    name_and_yaml_required: Укажите имя и YAML
+    stack_no_yaml: У стека нет YAML
+    stack_not_found: Стек %{v} не найден
+    stack_owned_by_other_primary: Стеком управляет другой основной узел
+    stack_locally_owned: Стек принадлежит этому пиру локально; попросите оператора сначала освободить его
+  registries:
+    fields_required: Укажите реестр, имя пользователя и пароль
+    already_exists: "Учётные данные для реестра «%{v}» в этой области уже существуют"
+    not_found: Учётные данные реестра %{v} не найдены
+    probe_mismatch: "Тестовый образ «%{image}» не относится к реестру «%{registry}»"
+  rbac:
+    owner_only_peer_token: Маршрут только для владельца недоступен по токену пира
+    requires_global_role: Требуется роль %{v}
+    resource_not_bound: Ресурс не привязан к проекту
+    not_project_member: Вы не участник проекта %{v}
+    requires_project_role: Требуется роль %{v} в проекте
+  networks:
+    name_required: Укажите имя сети
+    name_invalid_chars: Имя сети может содержать только буквы, цифры, дефисы и подчёркивания
+    not_found: Сеть %{v} не найдена
+    cannot_delete_default: Сеть по умолчанию удалить нельзя
+    has_services: "Сервисов в сети: %{v}. Сначала перенесите их."
+  registry_admin:
+    dist_tag_not_found: dist-tag %{v} не найден
+    version_not_found: "Версия %{v} не найдена"
+    package_not_found: Пакет %{v} не найден
+  invitations:
+    not_found: Приглашение не найдено
+    username_required: Укажите имя пользователя
+  system_logs:
+    unit_not_allowed: "Юнит не разрешён: %{v}"
+    invalid_since: "Некорректный период: %{v}"
+    invalid_lines: "Некорректное число строк: %{v}"
+    invalid_priority: "Некорректный приоритет: %{v}"
+  npm_web_login:
+    session_not_found: Сессия входа %{v} не найдена
+    session_expired: Сессия истекла
+    session_already_status: "Статус сессии уже: %{v}"
+  tokens:
+    name_required: Укажите имя
+    name_too_long: Имя слишком длинное (максимум 100)
+    not_found: Токен %{v} не найден
+  proxy:
+    fetch_latest_version_failed: "Не удалось получить последнюю версию Traefik: %{v}"
+    update_failed_rolled_back: "Не удалось обновить Traefik до %{latest}: %{err}. Выполнен откат на %{previous}."
+  grants:
+    name_required: Укажите имя
+    grant_not_found: Разрешение %{v} не найдено
+  env:
+    resource_not_found: Ресурс %{v} не найден
+  export:
+    archive_password_short: Пароль архива должен быть не короче %{n} символов
+    target_not_found: Сервис, проект или сервер не найден
+    nothing_selected: Выберите хотя бы один проект
+  export_schedules:
+    name_required: "Укажите имя"
+    retention_min: "Число хранимых экспортов должно быть не меньше 1"
+    not_found: "Экспорт по расписанию не найден"
+    run_not_found: "Экспорт не найден или не завершён"
+    storage_gone: "Хранилище этого экспорта больше не существует"
+    run_in_progress: "Этот экспорт ещё выполняется"
+  federation_tokens:
+    label_required: Укажите метку
+    token_not_found: Токен %{v} не найден
+  catalog:
+    template_not_found: "Шаблон каталога «%{v}» не найден"
+  settings_railpack:
+    max_parallel_builds_range: max_parallel_builds должно быть от %{min} до %{max}
+  system:
+    invalid_timezone: "Некорректный часовой пояс IANA: %{v}"
+    self_update_disabled: "Обновление из панели на этом сервере отключено. Администратор устанавливает новые версии вручную."
+  pages:
+    package_not_found: Пакет %{v} не найден
+    login_session_not_found: Сессия входа %{v} не найдена
+  executor:
+    task_run_not_found: Запуск задачи не найден
+    task_already_status: "Статус задачи уже: %{v}"
+status_words:
+  pending: "ожидает"
+  authorized: "подтверждена"
+  expired: "истекла"
+  running: "выполняется"
+  success: "успешно"
+  failed: "ошибка"
+  cancelled: "отменена"
+  timeout: "превышено время"
+  unreachable: "недоступно"
+state_labels:
+  running: "работает"
+  stopped: "остановлен"
+  exited: "завершён"
+  created: "создан"
+  restarting: "перезапуск"
+  paused: "приостановлен"
+  dead: "сбой"
+  removing: "удаление"
+  deploying: "развёртывание"
+  building: "сборка"
+  pending: "ожидание"
+  queued: "в очереди"
+  provisioning: "подготовка"
+  failed: "ошибка"
+  error: "ошибка"
+  success: "успешно"
+  completed: "готово"
+  cancelled: "отменён"
+  timeout: "тайм-аут"
+  partial: "частично"
+  skipped: "пропущен"
+  online: "в сети"
+  offline: "не в сети"
+  unreachable: "недоступен"
+  unknown: "неизвестно"
+  active: "активен"
+  application: "приложение"
+  database: "база данных"
+  git: "git"
+  service: "сервис"

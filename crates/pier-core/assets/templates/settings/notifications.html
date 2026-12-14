@@ -471,10 +471,11 @@ function notificationsPage() {
             if (rule.threshold === null || rule.threshold === undefined) {
                 return '{{ t('settings_notifications.fires_on_every') }}'.replace('%{label}', label);
             }
-            const unit = ['cpu','ram','disk','container_cpu','container_ram'].includes(rule.metric) ? '%' : (rule.metric === 'ssl_expiry' ? '{{ t('settings_notifications.unit_days') }}' : '');
+            const unit = ['cpu','ram','disk','container_cpu','container_ram'].includes(rule.metric) ? '%' : '';
+            const value = rule.metric === 'ssl_expiry' ? pl(rule.threshold, {{ pf('settings_notifications.days') }}) : rule.threshold + unit;
             const sustained = rule.duration_secs > 0 ? '{{ t('settings_notifications.sustained_suffix') }}'.replace('%{min}', Math.round(rule.duration_secs/60)) : '';
             const op = rule.comparison === 'lt' ? '<' : rule.comparison === 'gt' ? '>' : '=';
-            return `${label} ${op} ${rule.threshold}${unit}${sustained}`;
+            return `${label} ${op} ${value}${sustained}`;
         },
 
         async togglePreset(rule) {

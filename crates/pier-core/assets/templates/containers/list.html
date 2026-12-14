@@ -48,7 +48,7 @@
                                     : 'bg-gray-500/10 text-gray-400'">
                                 <span class="w-1.5 h-1.5 rounded-full"
                                       :class="c.state === 'running' ? 'bg-green-400' : c.state === 'paused' ? 'bg-yellow-400' : 'bg-gray-500'"></span>
-                                <span x-text="c.state"></span>
+                                <span x-text="stateLabel(c.state)"></span>
                             </span>
                         </td>
                         <td class="px-4 py-3 text-gray-500 text-xs font-mono" x-text="c.ports || '-'"></td>
@@ -149,7 +149,7 @@ function containersData() {
         async action(id, act) {
             try {
                 await api('/api/v1/containers/' + id + '/' + act, { method: 'POST' });
-                toast('{{ t('containers_list.action_done') }}'.replace('%{action}', act));
+                toast({ start: '{{ t('containers_list.toast_started') }}', stop: '{{ t('containers_list.toast_stopped') }}', restart: '{{ t('containers_list.toast_restarted') }}' }[act]);
             } catch (e) {
                 toast(e.message, 'error');
             }

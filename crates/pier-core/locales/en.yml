@@ -10,6 +10,7 @@
 
 # Words/labels reused across many screens.
 common:
+  language: Language
   logout: Logout
   view_all: View all
   loading: Loading...
@@ -53,8 +54,8 @@ layout:
   support_pier: Support Pier
   deploy_in_progress: In Progress
   # Deploy badge count: "N deployment(s)". JS picks singular/plural by count.
-  deployment_one: deployment
-  deployment_other: deployments
+  deployments_one: "%{count} deployment"
+  deployments_other: "%{count} deployments"
 
 # Login + two-factor screen (login.html).
 login:
@@ -108,6 +109,8 @@ dashboard:
   volumes: Volumes
   build_cache: Build Cache
   total_disk_usage: Total Docker Disk Usage
+  cores_n_one: "%{count} core"
+  cores_n_other: "%{count} cores"
 
 # Shared auth-page chrome (auth_base.html).
 auth:
@@ -217,16 +220,15 @@ projects_list:
   port_end_label: Port End
   create: Create
   never: never
-  ago: ago
-  peer: peer
-  peer_plural_suffix: s
-  offline: offline
-  synced: Synced
   sync_pending: Sync pending
   error: error
   unknown: unknown
   last_sync: last sync
   project_created: Project created
+  peers_offline_one: "%{count} peer offline"
+  peers_offline_other: "%{count} peers offline"
+  synced_peers_one: "Synced %{count} peer"
+  synced_peers_other: "Synced %{count} peers"
 
 # Project detail (projects/detail.html).
 projects_detail:
@@ -260,9 +262,6 @@ projects_detail:
   password_token: Password / token
   saving: Saving…
   delete_project: Delete Project
-  has_services_prefix: This project has
-  service_singular: service
-  service_plural_suffix: s
   delete_services_first: Delete each service before you can remove the project.
   close: Close
   permanent_delete_warning: This will permanently delete the project.
@@ -279,6 +278,8 @@ projects_detail:
   unknown: unknown
   toast_project_updated: Project updated
   toast_project_deleted: Project deleted
+  has_services_one: "This project has %{count} service."
+  has_services_other: "This project has %{count} services."
 
 # Servers list (servers/list.html).
 servers_list:
@@ -320,7 +321,6 @@ servers_list:
   preflight_unreachable: preflight endpoint unreachable
   service_dns: Service DNS
   service_dns_empty: No mappings. Register a logical name so stacks can refer to a service by role instead of node.
-  service_dns_count: mapping(s) — stacks redeploy automatically on change
   new_plus: + New
   edit_prefix: Edit
   service_dns_new_title: New service-DNS mapping
@@ -333,7 +333,6 @@ servers_list:
   port_label: Port
   federation_tokens: Federation Tokens
   fed_tokens_empty: No tokens issued. Mint one to let a remote primary pier-core deploy stacks here.
-  fed_tokens_count: token(s) issued
   new_token_plus: + New Token
   never_used: never used
   fed_token_create_title: Mint federation token
@@ -380,9 +379,6 @@ servers_list:
   expires_now: now (refresh — bootstrap has expired)
   expires_lt_minute: in less than a minute
   expires_1_minute: in 1 minute
-  expires_in_prefix: in
-  expires_minutes_suffix: minutes
-  ago: ago
   warn_ipv6_only: This host looks IPv6-only but this server has no public IPv6 — handshake will fail. Add a v6 address on this server or use a v4 host.
   warn_ipv4_no_public: This host is IPv4 but this server has no public IPv4. The agent may reach core fine outbound, but mesh fallback to public IPv4 will not work.
   toast_name_required: Name is required
@@ -417,11 +413,17 @@ servers_list:
   toast_apply_failed: Apply failed
   disable_confirm: Disable mesh? This will bring wg0 down on every peer and clear the Pier-side allocation.
   disable_uninstall_confirm: Also uninstall pier-net-helper / wireguard packages on each peer? (OK = uninstall, Cancel = keep installed)
-  toast_mesh_disabled_prefix: Mesh disabled —
-  toast_mesh_disabled_suffix: peer(s) had issues
   toast_mesh_disabled: Mesh disabled
   toast_disable_failed: Disable failed
   toast_mesh_settings_saved: Mesh settings saved
+  service_dns_mappings_one: "%{count} mapping — stacks redeploy automatically on change"
+  service_dns_mappings_other: "%{count} mappings — stacks redeploy automatically on change"
+  fed_tokens_issued_one: "%{count} token issued"
+  fed_tokens_issued_other: "%{count} tokens issued"
+  toast_mesh_partial_one: "Mesh disabled — %{count} peer had issues"
+  toast_mesh_partial_other: "Mesh disabled — %{count} peers had issues"
+  expires_in_minutes_one: "in %{count} minute"
+  expires_in_minutes_other: "in %{count} minutes"
 
 # Server detail (servers/detail.html).
 servers_detail:
@@ -476,8 +478,6 @@ servers_detail:
   cpu_usage: CPU Usage
   memory: Memory
   disk: Disk
-  containers_plural: containers
-  container_singular: container
   no_containers: No containers found on this server
   col_name: Name
   col_image: Image
@@ -518,7 +518,6 @@ servers_detail:
   expires_now: "now (expired — delete and recreate the agent)"
   expires_lt_minute: in less than a minute
   expires_1_minute: in 1 minute
-  expires_n_minutes: "in %{count} minutes"
   toast_federation_paired: Federation paired
   toast_save_failed: "Save failed:"
   confirm_unpair: Unpair federation? Primary will lose the ability to deploy/restart stacks on this peer until you paste a fresh token.
@@ -527,6 +526,10 @@ servers_detail:
   confirm_rotate: Rotate the agent token now? The agent will be respawned by systemd and the old token will stop working immediately.
   toast_token_rotated: Token rotated; agent is restarting
   toast_rotate_failed: "Rotate failed:"
+  expires_in_minutes_one: "in %{count} minute"
+  expires_in_minutes_other: "in %{count} minutes"
+  containers_n_one: "%{count} container"
+  containers_n_other: "%{count} containers"
 
 # Resource catalog picker (resources/catalog.html).
 resources_catalog:
@@ -578,7 +581,6 @@ resources_create:
   cluster_unavailable_hint: Add remote servers to enable cluster mode
   cluster_version_pinned_hint: Cluster mode runs a fixed version — newer versions are available for a standalone instance
   number_of_nodes_label: Number of Nodes
-  nodes_suffix: nodes
   node_distribution_label: Node Distribution
   node_primary: Primary
   node_replica: Replica
@@ -589,7 +591,6 @@ resources_create:
   pick_from_list_button: Pick from list
   enter_url_manually_button: Enter URL manually
   already_deployed_suffix: "— already deployed"
-  repos_already_deployed_hint: repository(ies) already deployed on this Pier — you can deploy them again (e.g. a different compose file).
   change_repos_github: Change Repositories on GitHub ↗
   manual_url_hint: Must be a repository your GitHub App installation can access. Authentication uses the selected source above.
   configuration_heading: Configuration
@@ -624,6 +625,10 @@ resources_create:
   toast_deployed_success: deployed successfully
   toast_deploy_started: — deploy started, watch progress on the service page
   toast_resource_exists: 'Resource "%{name}" already exists — opening it'
+  nodes_n_one: "%{count} node"
+  nodes_n_other: "%{count} nodes"
+  repos_already_deployed_one: "%{count} repository already deployed on this Pier — you can deploy it again (e.g. a different compose file)."
+  repos_already_deployed_other: "%{count} repositories already deployed on this Pier — you can deploy them again (e.g. a different compose file)."
 
 # Catalog info modal partial (partials/catalog_info_modal.html).
 catalog_info_modal:
@@ -636,7 +641,6 @@ resources_detail:
   page_title: Resource
   rename_hint: Double-click to rename
   save: Save
-  deploying: deploying
   deploy_in_progress: Deploying
   toast_deploy_failed: Deploy failed — see the log below
   toast_deploy_succeeded: Deploy finished
@@ -662,7 +666,6 @@ resources_detail:
   tab_backups: Backups
   tab_danger: Danger Zone
   cluster_nodes: Cluster Nodes
-  nodes: nodes
   add_node: + Add Node
   remove_node: "- Remove Node"
   primary: Primary
@@ -683,9 +686,6 @@ resources_detail:
   toast_pgvector_switching: Switching image, the service is redeploying…
   toast_pgvector_extension: vector extension created
   local: Local
-  domains_plural: domains
-  domain_singular: domain
-  replicas_load_balanced: replicas &mdash; Traefik load-balances internally
   no_ports: No ports allocated
   public_port: Public Port
   make_public: Make it publicly available
@@ -703,8 +703,6 @@ resources_detail:
   pgdata_unpinned_title: Database location is not recorded in this service
   pgdata_unpinned_desc: "The data is safely on the named volume, but the path is set only on the running container. The next redeploy would rebuild the configuration without it and PostgreSQL would start on an empty directory. Repairing records the path in the service environment."
   recreating_container: Recreating service container with new port binding...
-  reachable_via: Reachable via
-  domain_label: domain
   reachable_via_suffix: (HTTPS through Traefik). This toggle only affects raw TCP exposure — domains stay live regardless. Manage them in the Domains section below.
   details: Details
   image: Image
@@ -780,10 +778,7 @@ resources_detail:
   sql_editor_role_hint: Editor role required. Statements are audited.
   history: History
   history_load_title: Click to load into the runner
-  rows: rows
   no_history: No history yet.
-  rows_affected: row(s) affected
-  rows_count: row(s)
   truncated_1000: "— truncated to first 1000"
   export: "Export:"
   no_rows_returned: No rows returned.
@@ -792,7 +787,6 @@ resources_detail:
   minimize: Minimize
   maximize: Maximize
   no_tables: no tables
-  rows_estimate: rows (estimate)
   no_tables_in_db: No tables in this database.
   select_table: Select a table to view its structure and data.
   view_data: Data
@@ -880,7 +874,7 @@ resources_detail:
   normal_view: Normal view
   no_env_variables: No environment variables
   env_dev_hint1: "These variables are auto-injected into every service via <code>env_file: .env</code>. Define <code>environment:</code> in your <code>docker-compose.yml</code> only to override."
-  env_dev_hint2: Inline comments with space before # (e.g., KEY=value #comment) are stripped.
+  env_dev_hint2: "Inline comments with space before # (e.g., KEY=value #comment) are stripped."
   reset: Reset
   save_redeploy: Save & Redeploy
   add_domain_btn: Add Domain
@@ -898,8 +892,6 @@ resources_detail:
   scale_load_balancer: Scale &amp; Load Balancer
   scale_desc1: Run multiple replicas of this service and distribute traffic via Traefik.
   scale_desc2: The public URL and port stay the same — each replica gets its own internal host port used only for routing.
-  replicas_plural: replicas
-  replica_singular: replica
   total_replicas: Total replicas
   strategy: Strategy
   strategy_round_robin: Round-robin
@@ -910,7 +902,6 @@ resources_detail:
   per_server_placement_desc: On which servers to run replicas, and how many per server.
   replicas_label: replicas
   weight_label: weight
-  running_of_requested: running of %{total} requested
   running: running
   applying: Applying…
   git_configuration: Git Configuration
@@ -975,11 +966,9 @@ resources_detail:
   download_logs: Download logs
   follow_autoscroll: Follow (auto-scroll)
   no_logs: No output yet — this container has not logged anything
-  matches: matches
   backup_now: Backup now
   edit_schedule: Edit schedule
   delete_schedule: Delete schedule
-  backups: backups
   never: Never
   add_schedule: Add schedule
   backup_schedules: "Backup schedules"
@@ -994,7 +983,6 @@ resources_detail:
   run_now: Run now
   backup_history: Backup history
   cluster_badge: cluster
-  backup_singular: backup
   last: last
   no_backups_yet: No backups yet
   manual: manual
@@ -1022,8 +1010,6 @@ resources_detail:
   edit_strip_checked_text: 'backend receives requests at <code class="text-[11px] px-1 rounded bg-gray-100 dark:bg-gray-800">/</code> (prefix stripped).'
   edit_strip_unchecked_text_prefix: backend receives the full path as-is (e.g.
   edit_strip_unchecked_text_suffix: ") — use for Telegram-style webhooks whose router already includes the prefix."
-  hosts_databases_prefix: This service hosts
-  user_database_label: user database
   hosts_databases_suffix: Delete each database before you can remove the service.
   open_databases_tab: Open Databases tab
   delete_permanent_warning: This will permanently stop and remove the container.
@@ -1106,7 +1092,6 @@ resources_detail:
   strategy_desc_sticky: Traefik sets a cookie on the first request and pins every subsequent request from that client to the same replica. Required for in-memory HTTP sessions or long-lived WebSocket connections.
   toast_min_replica: At least 1 replica required
   toast_sticky_cookie_required: Sticky strategy requires a cookie name
-  toast_scaled_to: Scaled to %{count} replica%{plural}
   err_scale_failed: Scale failed
   toast_saved_redeploying: Saved & redeploying...
   toast_env_saved: Environment saved — redeploy to apply
@@ -1160,6 +1145,34 @@ resources_detail:
   err_cancel_failed: Cancel failed
   confirm_rollback: Rollback to the previous version?
   toast_rollback_started: Rollback started
+  replicas_lb_one: "%{count} replica — Traefik load-balances internally"
+  replicas_lb_other: "%{count} replicas — Traefik load-balances internally"
+  rows_n_one: "%{count} row"
+  rows_n_other: "%{count} rows"
+  rows_affected_n_one: "%{count} row affected"
+  rows_affected_n_other: "%{count} rows affected"
+  rows_estimate_n_one: "%{count} row (estimate)"
+  rows_estimate_n_other: "%{count} rows (estimate)"
+  matches_n_one: "%{count} match"
+  matches_n_other: "%{count} matches"
+  nodes_n_one: "%{count} node"
+  nodes_n_other: "%{count} nodes"
+  deploying_n_one: "%{count} deploying"
+  deploying_n_other: "%{count} deploying"
+  running_of_requested_n_one: "%{count} running of %{total} requested"
+  running_of_requested_n_other: "%{count} running of %{total} requested"
+  domains_n_one: "%{count} domain"
+  domains_n_other: "%{count} domains"
+  reachable_via_domains_one: "Reachable via %{count} domain"
+  reachable_via_domains_other: "Reachable via %{count} domains"
+  replicas_n_one: "%{count} replica"
+  replicas_n_other: "%{count} replicas"
+  backups_n_one: "%{count} backup"
+  backups_n_other: "%{count} backups"
+  hosts_user_databases_one: "This service hosts %{count} user database."
+  hosts_user_databases_other: "This service hosts %{count} user databases."
+  toast_scaled_one: "Scaled to %{count} replica"
+  toast_scaled_other: "Scaled to %{count} replicas"
 
 # Git sources list (sources/list.html).
 sources_list:
@@ -1320,7 +1333,6 @@ packages_list:
   packument_ttl: Packument TTL (seconds)
   max_cache_size: Max cache size (MiB, 0 = unlimited)
   max_cache_help: 'Background GC drops oldest tarballs once the total exceeds this cap. Rough guide: a single <code>npm install next</code> needs ~100 MiB; a small team — 2–5 GiB; CI / shared mirror — 20+ GiB. Leave 0 for unlimited (recommended on hosts with plenty of disk).'
-  cached_packages_suffix: cached package(s)
   on_disk_suffix: on disk
   saving: Saving…
   save: Save
@@ -1349,6 +1361,8 @@ packages_list:
   err_create_token: failed to create token
   err_save: failed to save
   saved: Saved
+  cached_packages_one: "%{count} cached package"
+  cached_packages_other: "%{count} cached packages"
 
 # npm package detail (packages/detail.html).
 packages_detail:
@@ -1358,14 +1372,11 @@ packages_detail:
   badge_deprecated: Deprecated
   latest_deprecated_title: The `latest` version is deprecated.
   latest_label: "Latest:"
-  versions_plural: versions
-  versions_singular: version
   bytes_total: bytes total
   dist_tags_heading: Dist-tags
   dist_tags_manage_html: 'Manage with <code class="font-mono text-gray-700 dark:text-gray-300">npm dist-tag add/rm</code> in your terminal.'
   versions_heading_downloaded: Downloaded versions
   versions_heading: Versions
-  manifest_only_note: 'more cached as metadata only · tarballs land on disk when a client installs them.'
   unpublish_package_btn: Unpublish package
   col_version: Version
   col_size: Size
@@ -1394,6 +1405,10 @@ packages_detail:
   deprecate_prompt_default: use the latest version
   unpublish_version_confirm: 'Unpublish %{name}@%{version}? Installs of this exact version will start failing.'
   unpublish_package_confirm: 'Unpublish ALL versions of %{name}? The package will return 404 to every install until you re-publish it.'
+  manifest_only_one: "+%{count} more cached as metadata only · tarballs land on disk when a client installs them."
+  manifest_only_other: "+%{count} more cached as metadata only · tarballs land on disk when a client installs them."
+  versions_one: "%{count} version"
+  versions_other: "%{count} versions"
 
 # S3 storages list (s3/list.html).
 s3_list:
@@ -1546,7 +1561,6 @@ networks_list:
   create_network: Create Network
   default_badge: DEFAULT
   driver_label: 'Driver: '
-  service_count_suffix: ' service(s)'
   delete: Delete
   empty_state: No networks found
   name_label: Name
@@ -1557,6 +1571,8 @@ networks_list:
   toast_created: Network created
   toast_deleted: Network deleted
   confirm_delete: 'Delete network "%{name}"?'
+  services_n_one: "%{count} service"
+  services_n_other: "%{count} services"
 
 # Docker containers list (containers/list.html).
 containers_list:
@@ -1574,7 +1590,9 @@ containers_list:
   action_stop: Stop
   action_restart: Restart
   empty: No containers found
-  action_done: Container %{action}ed
+  toast_started: Container started
+  toast_stopped: Container stopped
+  toast_restarted: Container restarted
 
 # Docker container detail (containers/detail.html).
 containers_detail:
@@ -1594,7 +1612,6 @@ containers_detail:
   paused: Paused
   clear: Clear
   no_logs: No output yet — this container has not logged anything
-  action_success: Container %{action}
 
 # Docker images list (images/list.html).
 images_list:
@@ -1726,7 +1743,6 @@ settings_index:
   every_7_days: Every 7 days
   unused_images: Unused Images
   unused_images_desc: Tagged images no container or service references
-  images_to_remove: images will be removed
   freed: 'Freed '
   cleanup_failed: 'Cleanup failed for '
   nothing_to_clean: Nothing to clean
@@ -1734,8 +1750,6 @@ settings_index:
   autobuild_desc: Controls how many Railpack builds can run in parallel. Each build can use several GB of RAM during compilation, so the default cap of 1 is a safe choice for small VPS hosts. Raise it only if your host has spare capacity.
   currently_running: Currently running
   currently_running_desc: Active permit count in the live semaphore
-  parallel_build_one: ' parallel build'
-  parallel_build_other: ' parallel builds'
   max_parallel_builds: Max parallel builds
   saved_value_range: 'Saved value (applied on next pier-core restart). Range:'
   saving: Saving…
@@ -1828,6 +1842,10 @@ settings_index:
   session_revoked: Session revoked
   confirm_logout_others: Log out all other sessions?
   sessions_revoked_count: Revoked %{count} session(s)
+  images_will_be_removed_one: "%{count} image will be removed"
+  images_will_be_removed_other: "%{count} images will be removed"
+  parallel_builds_one: "%{count} parallel build"
+  parallel_builds_other: "%{count} parallel builds"
 
 # Settings — system logs (settings/logs.html).
 settings_logs:
@@ -1931,7 +1949,6 @@ settings_notifications:
   metric_docker_cleanup_failure: docker cleanup failure
   metric_server_reachable: server coming back online
   fires_on_every: Fires on every %{label}
-  unit_days: ' days'
   sustained_suffix: ' for %{min} min'
   load_alerts_failed: 'Failed to load alerts: '
   threshold_updated: Threshold updated
@@ -1949,6 +1966,8 @@ settings_notifications:
   load_slack_failed: 'Failed to load slack: '
   enter_slack_first: Enter a Slack webhook URL first
   test_slack_sent: Test Slack message sent
+  days_one: "%{count} day"
+  days_other: "%{count} days"
 
 # Settings — updates (settings/updates.html).
 settings_updates:
@@ -2033,7 +2052,6 @@ account_security:
   tfa_title: Two-Factor Authentication
   not_enabled: Not enabled. Adds a one-time code from an authenticator app to each login.
   enabled_since: Enabled since
-  recovery_codes_left: recovery codes left.
   enable_2fa: Enable 2FA
   disable_2fa: Disable 2FA
   step1_scan: 1. Scan with an authenticator app
@@ -2050,6 +2068,8 @@ account_security:
   disable_failed: disable failed
   notice_enabled: 2FA enabled — your next login will require a code.
   notice_disabled: 2FA disabled.
+  recovery_codes_remaining_one: "%{count} recovery code left."
+  recovery_codes_remaining_other: "%{count} recovery codes left."
 
 # Audit log (audit/index.html).
 audit_index:
@@ -2101,8 +2121,6 @@ team_index:
   working: Working…
   invite_link_intro: Send this one-time link to
   invite_link_warning: It will not be shown again.
-  expires_in_prefix: Expires in
-  expires_in_suffix: hours.
   done: Done
   toast_load_failed: Failed to load
   toast_invite_failed: Invite failed
@@ -2112,6 +2130,8 @@ team_index:
   prompt_new_role: 'New global role for %{username} (owner/admin/user):'
   toast_role_updated: Role updated
   toast_role_change_failed: Role change failed
+  expires_in_hours_one: "Expires in %{count} hour."
+  expires_in_hours_other: "Expires in %{count} hours."
 
 # Tasks list (tasks/list.html).
 tasks_list:
@@ -2212,18 +2232,17 @@ schedules_list:
   toast_created: Schedule created
   toast_create_failed: Create failed
   toast_toggle_failed: Toggle failed
-  toast_run_status: Run %{status}
   toast_run_failed: Run failed
   confirm_delete: 'Delete schedule "%{name}"?'
   toast_deleted: Schedule deleted
   toast_delete_failed: Delete failed
+  toast_run_success: "Run succeeded"
 
 # Architecture canvas (canvas.html).
 canvas:
   title: Architecture
   dashboard: Dashboard
   architecture: Architecture
-  services_suffix: services
   create: Create
   show_dependency_arrows: Show dependency arrows
   deps: Deps
@@ -2262,7 +2281,6 @@ canvas:
   legend_failed: Failed
   legend_deploying: Deploying
   legend_stopped: Stopped
-  action_initiated: "%{action} initiated"
   failed_to_load_template: Failed to load template
   name_is_required: Name is required
   log_deploying: 'Deploying %{template} "%{name}"...'
@@ -2279,6 +2297,12 @@ canvas:
   layout_reset_done: Layout reset
   standalone: Standalone
   collapse_hint: Double-click to collapse/expand
+  services_n_one: "%{count} service"
+  services_n_other: "%{count} services"
+  initiated_start: "Start initiated"
+  initiated_stop: "Stop initiated"
+  initiated_restart: "Restart initiated"
+  initiated_redeploy: "Redeploy initiated"
 
 # Support modal partial (partials/support_modal.html).
 backups_page:
@@ -2697,6 +2721,8 @@ errors:
     target_not_paired: "Target %{v} is not paired for federation; set its token in /servers/<id>"
     target_rejected_create: "target rejected create: %{v}"
     target_deploy_failed: "target deploy failed (target row rolled back): %{v}"
+    reason_named_volumes: "top-level `volumes:` block declares named volumes"
+    reason_volume_entry: "service uses non-bind volume entry: %{entry}"
   project_members:
     unknown_project_role: "unknown project_role: %{v}"
     user_not_found: user not found
@@ -2841,6 +2867,8 @@ errors:
 test_fixtures:
   plain: Spike works
   interp: "Hello, %{name}"
+  quoted_one: "it's %{count} \"item\""
+  quoted_other: "<b>%{count}</b> items & more"
 db_field:
   new_pg: New PostgreSQL %{version} (separate service)
   existing_group: PostgreSQL in Pier
@@ -2851,3 +2879,46 @@ db_field:
   hint_new: Pier creates a separate PostgreSQL service, then a database and user in it, then deploys this service. Deleting this service keeps the PostgreSQL.
   hint_existing: Pier creates a database and user for this service in the selected PostgreSQL.
   hint_url: The database must already exist and be reachable from this server.
+status_words:
+  pending: "pending"
+  authorized: "authorized"
+  expired: "expired"
+  running: "running"
+  success: "succeeded"
+  failed: "failed"
+  cancelled: "cancelled"
+  timeout: "timed out"
+  unreachable: "unreachable"
+# Short labels for raw state and category values shown as badges
+# (stateLabel() in base.html; keys listed in i18n::STATE_LABELS).
+state_labels:
+  running: "running"
+  stopped: "stopped"
+  exited: "exited"
+  created: "created"
+  restarting: "restarting"
+  paused: "paused"
+  dead: "dead"
+  removing: "removing"
+  deploying: "deploying"
+  building: "building"
+  pending: "pending"
+  queued: "queued"
+  provisioning: "provisioning"
+  failed: "failed"
+  error: "error"
+  success: "success"
+  completed: "completed"
+  cancelled: "cancelled"
+  timeout: "timed out"
+  partial: "partial"
+  skipped: "skipped"
+  online: "online"
+  offline: "offline"
+  unreachable: "unreachable"
+  unknown: "unknown"
+  active: "active"
+  application: "application"
+  database: "database"
+  git: "git"
+  service: "service"

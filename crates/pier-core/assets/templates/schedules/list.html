@@ -46,7 +46,7 @@
                         <td class="px-4 py-3 text-xs text-gray-500" x-text="s.next_run_at || '—'"></td>
                         <td class="px-4 py-3 text-xs">
                             <span x-show="s.last_status" :class="statusClasses(s.last_status)"
-                                  class="px-2 py-0.5 rounded-full" x-text="s.last_status"></span>
+                                  class="px-2 py-0.5 rounded-full" x-text="stateLabel(s.last_status)"></span>
                             <span x-show="!s.last_status" class="text-gray-400">{{ t('schedules_list.status_never') }}</span>
                         </td>
                         <td class="px-4 py-3 text-right">
@@ -295,7 +295,8 @@ function schedulesPage() {
                 if (r.task_run_id) {
                     window.location = `/tasks/runs/${r.task_run_id}`;
                 } else {
-                    toast('{{ t('schedules_list.toast_run_status') }}'.replace('%{status}', r.status));
+                    if (r.status === 'success') toast('{{ t('schedules_list.toast_run_success') }}');
+                    else toast('{{ t('schedules_list.toast_run_failed') }}', 'error');
                     await this.load();
                 }
             } catch (e) {

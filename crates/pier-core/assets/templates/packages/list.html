@@ -189,7 +189,7 @@ always-auth=true</pre>
 
             <div class="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-gray-800">
                 <p class="text-xs text-gray-500">
-                    <span x-text="proxyCachedPackages"></span> {{ t('packages_list.cached_packages_suffix') }} ·
+                    <span x-text="pl(proxyCachedPackages, {{ pf('packages_list.cached_packages') }})"></span> ·
                     <span x-text="formatBytes(proxyCachedSizeBytes)"></span> {{ t('packages_list.on_disk_suffix') }}
                 </p>
                 <button @click="saveProxy()" :disabled="proxySaving"
@@ -212,7 +212,7 @@ always-auth=true</pre>
             <div class="px-5 py-3 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between flex-wrap gap-2">
                 <p class="text-sm font-medium text-gray-700 dark:text-gray-300">
                     <span x-text="filteredProxyPackages().length"></span> /
-                    <span x-text="proxyPackages.length"></span> {{ t('packages_list.cached_packages_suffix') }}
+                    <span x-text="pl(proxyPackages.length, {{ pf('packages_list.cached_packages') }})"></span>
                 </p>
                 <div class="flex items-center gap-3">
                     <label class="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400 cursor-pointer">

@@ -122,14 +122,14 @@
                             </div>
                             <div class="min-w-0">
                                 <h3 class="text-sm font-medium text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors truncate" x-text="r.name"></h3>
-                                <p class="text-xs text-gray-500 truncate" x-text="formatCatalogName(r.catalog_id) + ' · ' + (r.category || r.service_type)"></p>
+                                <p class="text-xs text-gray-500 truncate" x-text="formatCatalogName(r.catalog_id) + ' · ' + (stateLabel(r.category) || r.service_type)"></p>
                             </div>
                         </div>
                         <div class="flex items-center justify-between text-xs mt-3 pt-3 border-t border-gray-100 dark:border-gray-800">
                             <div class="flex items-center gap-4">
                                 <span class="inline-flex items-center gap-1">
                                     <span class="w-1.5 h-1.5 rounded-full" :class="r.status === 'running' && r.live_problem ? 'bg-red-500' : r.status === 'running' ? 'bg-green-500' : r.status === 'failed' ? 'bg-red-500' : 'bg-yellow-400'"></span>
-                                    <span class="text-gray-500" x-text="r.status === 'running' && r.live_problem ? r.live_problem : r.status"></span>
+                                    <span class="text-gray-500" x-text="r.status === 'running' && r.live_problem ? r.live_problem : stateLabel(r.status)"></span>
                                 </span>
                                 <span x-show="r.primary_domain"
                                       class="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400"
@@ -290,17 +290,14 @@ function projectsData() {
         formatAgo(unixSecs) {
             if (!unixSecs) return '{{ t('projects_list.never') }}';
             const diff = Math.max(0, Math.floor(Date.now() / 1000) - unixSecs);
-            if (diff < 60) return diff + 's {{ t('projects_list.ago') }}';
-            if (diff < 3600) return Math.floor(diff / 60) + 'm {{ t('projects_list.ago') }}';
-            if (diff < 86400) return Math.floor(diff / 3600) + 'h {{ t('projects_list.ago') }}';
-            return Math.floor(diff / 86400) + 'd {{ t('projects_list.ago') }}';
+            return ago(diff);
         },
         get syncSummary() {
             if (!this.federationStatus.length) return '';
             const errs = this.federationStatus.filter(p => p.last_status === 'error').length;
             const okCount = this.federationStatus.filter(p => p.last_status === 'ok').length;
-            if (errs > 0) return errs + ' {{ t('projects_list.peer') }}' + (errs === 1 ? '' : '{{ t('projects_list.peer_plural_suffix') }}') + ' {{ t('projects_list.offline') }}';
-            if (okCount > 0) return '{{ t('projects_list.synced') }} ' + okCount + ' {{ t('projects_list.peer') }}' + (okCount === 1 ? '' : '{{ t('projects_list.peer_plural_suffix') }}');
+            if (errs > 0) return pl(errs, {{ pf('projects_list.peers_offline') }});
+            if (okCount > 0) return pl(okCount, {{ pf('projects_list.synced_peers') }});
             return '{{ t('projects_list.sync_pending') }}';
         },
         get syncTooltip() {

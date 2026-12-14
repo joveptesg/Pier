@@ -81,7 +81,7 @@
                         <td class="px-4 py-3">
                             <span class="inline-block px-2 py-0.5 text-xs rounded-full"
                                   :class="statusClasses(r.status)"
-                                  x-text="r.status"></span>
+                                  x-text="stateLabel(r.status)"></span>
                         </td>
                         <td class="px-4 py-3 text-xs text-gray-600 dark:text-gray-300 font-mono max-w-sm truncate"
                             x-text="r.command_snapshot"></td>

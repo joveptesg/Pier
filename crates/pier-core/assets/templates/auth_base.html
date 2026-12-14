@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" :class="{ 'dark': dark }" x-data="{ dark: localStorage.getItem('pier-theme') !== 'light' }" x-init="$watch('dark', v => localStorage.setItem('pier-theme', v ? 'dark' : 'light'))">
+<html lang="{{ current_locale() }}" :class="{ 'dark': dark }" x-data="{ dark: localStorage.getItem('pier-theme') !== 'light' }" x-init="$watch('dark', v => localStorage.setItem('pier-theme', v ? 'dark' : 'light'))">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -24,8 +24,8 @@
         </div>
         <div class="flex items-center gap-3">
             <!-- Language switcher -->
-            <div x-data="{ open: false, cur: '{{ current_locale() }}', langs: [{ c: 'en', n: 'English', f: 'gb' }, { c: 'es', n: 'Español', f: 'es' }, { c: 'zh-CN', n: '中文', f: 'cn' }] }" class="relative">
-                <button @click="open = !open" type="button" aria-label="Language"
+            <div x-data="{ open: false, cur: '{{ current_locale() }}', langs: [{ c: 'en', n: 'English', f: 'gb' }, { c: 'es', n: 'Español', f: 'es' }, { c: 'zh-CN', n: '中文', f: 'cn' }, { c: 'ru', n: 'Русский', f: 'ru' }, { c: 'pt-BR', n: 'Português (Brasil)', f: 'br' }, { c: 'ja', n: '日本語', f: 'jp' }, { c: 'fr', n: 'Français', f: 'fr' }] }" class="relative">
+                <button @click="open = !open" type="button" aria-label="{{ t('common.language') }}"
                         class="p-2 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors flex items-center">
                     <img :src="'/static/icons/flags/' + (langs.find(l => l.c === cur)?.f || 'gb') + '.svg'" :alt="cur" style="width:22px;height:16px;border-radius:2px;object-fit:cover;flex:none">
                 </button>

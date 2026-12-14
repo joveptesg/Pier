@@ -75,13 +75,14 @@ fn resolve_locale(req: &Request) -> String {
 
 /// Read one cookie value out of the request's `Cookie` header without pulling in
 /// a cookie-jar dependency. Matches the whole `name` segment so `pier_locale`
-/// never collides with e.g. `pier_locale_x` or the session cookie.
+/// never collides with e.g. `pier_locale_x` or the session cookie. Over HTTP/2
+/// browsers send each cookie as its own `Cookie` header, so every one is read.
 fn cookie_value<'a>(req: &'a Request, name: &str) -> Option<&'a str> {
     req.headers()
-        .get(axum::http::header::COOKIE)?
-        .to_str()
-        .ok()?
-        .split(';')
+        .get_all(axum::http::header::COOKIE)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .flat_map(|header| header.split(';'))
         .find_map(|pair| pair.trim().strip_prefix(name)?.strip_prefix('='))
 }
 
@@ -118,6 +119,84 @@ pub fn te_args(key: &str, args: &[(&str, &str)]) -> String {
     rendered
 }
 
+/// Escape text for a single-quoted JS string inside an HTML attribute or
+/// `<script>`: quotes, backslash, markup characters and line breaks become
+/// `\uXXXX`, so a translation can never end the string or the attribute.
+fn js_escape(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for ch in text.chars() {
+        match ch {
+            '\'' | '"' | '`' | '\\' | '<' | '>' | '&' | '\n' | '\r' | '\u{2028}' | '\u{2029}' => {
+                escaped.push_str(&format!("\\u{:04x}", ch as u32))
+            }
+            _ => escaped.push(ch),
+        }
+    }
+    escaped
+}
+
+/// Raw state and category values the panel shows as badges (`running`,
+/// `completed`, `database`, …); each has a label in the `state_labels` section.
+const STATE_LABELS: &[&str] = &[
+    "running",
+    "stopped",
+    "exited",
+    "created",
+    "restarting",
+    "paused",
+    "dead",
+    "removing",
+    "deploying",
+    "building",
+    "pending",
+    "queued",
+    "provisioning",
+    "failed",
+    "error",
+    "success",
+    "completed",
+    "cancelled",
+    "timeout",
+    "partial",
+    "skipped",
+    "online",
+    "offline",
+    "unreachable",
+    "unknown",
+    "active",
+    "application",
+    "database",
+    "git",
+    "service",
+];
+
+/// Backing implementation of the MiniJinja `state_labels_js()` function: a JS
+/// object literal mapping every raw state value to its label in the current
+/// language, for the `stateLabel()` helper in `base.html`.
+pub fn state_labels_js() -> minijinja::Value {
+    let locale = current_locale();
+    let body: Vec<String> = STATE_LABELS
+        .iter()
+        .map(|key| {
+            let label = crate::_rust_i18n_try_translate(&locale, format!("state_labels.{key}"))
+                .map(|label| label.to_string())
+                .unwrap_or_else(|| key.to_string());
+            format!("{key}:'{}'", js_escape(&label))
+        })
+        .collect();
+    minijinja::Value::from_safe_string(format!("{{{}}}", body.join(",")))
+}
+
+/// The localized word for a status value stored in the database (`success`,
+/// `pending`, …) from the `status_words` catalog section, for messages that
+/// quote a status; the raw value when the catalog has no word for it.
+pub fn status_word(status: &str) -> String {
+    let locale = current_locale();
+    crate::_rust_i18n_try_translate(&locale, format!("status_words.{status}"))
+        .map(|word| word.to_string())
+        .unwrap_or_else(|| status.to_string())
+}
+
 /// Backing implementation of the MiniJinja `t()` function.
 ///
 /// - `{{ t("key") }}` looks `key` up in the catalog for the current request
@@ -141,6 +220,116 @@ pub fn translate(key: &str, kwargs: minijinja::value::Kwargs) -> Result<String, 
     kwargs.assert_all_used()?;
 
     Ok(rendered)
+}
+
+/// CLDR plural categories, in the order the catalog suffixes are tried.
+const PLURAL_CATEGORIES: [&str; 6] = ["zero", "one", "two", "few", "many", "other"];
+
+/// The CLDR plural category of `n` in `locale`, for the integer counts the
+/// panel shows. Covers the locales Pier ships; anything else uses the English
+/// rule. Must agree with the browser's `Intl.PluralRules`, which picks the form
+/// for counts rendered client-side (see `pl()` in `base.html`).
+pub fn plural_category(locale: &str, n: i64) -> &'static str {
+    let n = n.unsigned_abs();
+    match locale.split('-').next().unwrap_or(locale) {
+        "ru" | "uk" => {
+            let (m10, m100) = (n % 10, n % 100);
+            if m10 == 1 && m100 != 11 {
+                "one"
+            } else if (2..=4).contains(&m10) && !(12..=14).contains(&m100) {
+                "few"
+            } else {
+                "many"
+            }
+        }
+        "fr" | "pt" => {
+            if n <= 1 {
+                "one"
+            } else {
+                "other"
+            }
+        }
+        "ja" | "zh" | "ko" => "other",
+        _ => {
+            if n == 1 {
+                "one"
+            } else {
+                "other"
+            }
+        }
+    }
+}
+
+/// The plural forms of `base` (catalog keys `<base>_one`, `<base>_few`, …,
+/// `<base>_other`) for `locale`, with the locale they came from. A locale that
+/// doesn't define `<base>_other` falls back to English as a whole, so forms of
+/// two languages are never mixed.
+fn plural_forms(locale: &str, base: &str) -> (String, Vec<(&'static str, String)>) {
+    let backend = crate::_rust_i18n_backend();
+    for loc in [locale, "en"] {
+        let forms: Vec<(&'static str, String)> = PLURAL_CATEGORIES
+            .iter()
+            .filter_map(|cat| {
+                backend
+                    .translate(loc, &format!("{base}_{cat}"))
+                    .map(|text| (*cat, text.to_string()))
+            })
+            .collect();
+        if forms.iter().any(|(cat, _)| *cat == "other") {
+            return (loc.to_string(), forms);
+        }
+    }
+    ("en".to_string(), vec![("other", base.to_string())])
+}
+
+/// The form of `base` for `count` in `locale`, with `%{count}` filled in.
+pub fn plural_text(locale: &str, base: &str, count: i64) -> String {
+    let (loc, forms) = plural_forms(locale, base);
+    let cat = plural_category(&loc, count);
+    let text = forms
+        .iter()
+        .find(|(c, _)| *c == cat)
+        .or_else(|| forms.iter().find(|(c, _)| *c == "other"))
+        .map(|(_, text)| text.as_str())
+        .unwrap_or(base);
+    text.replace("%{count}", &count.to_string())
+}
+
+/// Backing implementation of the MiniJinja `tn()` function: the plural form of
+/// `base` for `count` (a number the server knows at render time), with
+/// `%{count}` and any other `%{name}` placeholders filled in.
+/// `{{ tn('packages_detail.versions', package.version_count) }}`.
+/// A missing count renders as 0 rather than failing the whole page.
+pub fn translate_plural(
+    base: &str,
+    count: Option<i64>,
+    kwargs: minijinja::value::Kwargs,
+) -> Result<String, minijinja::Error> {
+    let mut rendered = plural_text(&current_locale(), base, count.unwrap_or(0));
+    for name in kwargs.args() {
+        let value: minijinja::Value = kwargs.get(name)?;
+        rendered = rendered.replace(&format!("%{{{name}}}"), &value.to_string());
+    }
+    kwargs.assert_all_used()?;
+    Ok(rendered)
+}
+
+/// Backing implementation of the MiniJinja `pf()` function: the plural forms of
+/// `base` for the current locale as a JavaScript object literal
+/// (`{one:'…',few:'…',other:'…'}`), for counts computed in the browser:
+/// `x-text="pl(items.length, {{ pf('canvas.services_n') }})"`.
+///
+/// Every character that could end a JS string or an HTML attribute (`'`, `"`,
+/// `` ` ``, `\`, `<`, `>`, `&`, line breaks) is written as a `\uXXXX` escape, so
+/// the literal is valid both inside a `<script>` block and inside a
+/// double-quoted attribute; it is therefore marked safe (no HTML escaping).
+pub fn plural_forms_js(base: &str) -> minijinja::Value {
+    let (_, forms) = plural_forms(&current_locale(), base);
+    let body: Vec<String> = forms
+        .iter()
+        .map(|(cat, text)| format!("{cat}:'{}'", js_escape(text)))
+        .collect();
+    minijinja::Value::from_safe_string(format!("{{{}}}", body.join(",")))
 }
 
 #[cfg(test)]
@@ -221,12 +410,12 @@ mod tests {
         );
     }
 
-    /// With only `en` compiled in, any `Accept-Language` resolves to `en`, and a
+    /// An `Accept-Language` naming only uncompiled locales resolves to `en`, and a
     /// missing/garbage header also resolves to `en`.
     #[test]
     fn resolve_locale_constrained_to_available() {
         let with_header = Request::builder()
-            .header(axum::http::header::ACCEPT_LANGUAGE, "ru,fr;q=0.8,en;q=0.5")
+            .header(axum::http::header::ACCEPT_LANGUAGE, "ko,tr;q=0.8,en;q=0.5")
             .body(axum::body::Body::empty())
             .unwrap();
         assert_eq!(resolve_locale(&with_header), "en");
@@ -235,16 +424,23 @@ mod tests {
         assert_eq!(resolve_locale(&no_header), "en");
     }
 
-    /// The es and zh-CN catalogs resolve to real translations distinct from the
+    /// Every non-English catalog resolves to real translations distinct from the
     /// English source for prose keys.
     #[test]
-    fn es_and_zh_translations_resolve() {
-        for key in ["login.username", "dashboard.subtitle", "common.cancel"] {
-            let en = rust_i18n::t!(key, locale = "en");
-            let es = rust_i18n::t!(key, locale = "es");
-            let zh = rust_i18n::t!(key, locale = "zh-CN");
-            assert_ne!(en, es, "es should differ from en for {key}");
-            assert_ne!(en, zh, "zh-CN should differ from en for {key}");
+    fn translations_resolve() {
+        let locales: Vec<String> = rust_i18n::available_locales!()
+            .iter()
+            .map(|loc| loc.to_string())
+            .filter(|loc| loc != "en")
+            .collect();
+        assert!(locales.iter().any(|loc| loc == "es"));
+        assert!(locales.iter().any(|loc| loc == "zh-CN"));
+        for locale in &locales {
+            for key in ["login.username", "dashboard.subtitle", "common.cancel"] {
+                let en = rust_i18n::t!(key, locale = "en");
+                let tr = rust_i18n::t!(key, locale = locale);
+                assert_ne!(en, tr, "{locale} should differ from en for {key}");
+            }
         }
     }
 
@@ -260,10 +456,98 @@ mod tests {
         assert_eq!(resolve_locale(&chosen), "es");
 
         let unknown = Request::builder()
-            .header(axum::http::header::COOKIE, "pier_locale=de")
+            .header(axum::http::header::COOKIE, "pier_locale=ko")
             .header(axum::http::header::ACCEPT_LANGUAGE, "zh-CN")
             .body(axum::body::Body::empty())
             .unwrap();
         assert_eq!(resolve_locale(&unknown), "zh-CN");
+
+        // HTTP/2 splits cookies into separate headers; the locale may not be first.
+        let split = Request::builder()
+            .header(axum::http::header::COOKIE, "__Host-pier_session=abc")
+            .header(axum::http::header::COOKIE, "pier_locale=fr")
+            .header(axum::http::header::ACCEPT_LANGUAGE, "ru")
+            .body(axum::body::Body::empty())
+            .unwrap();
+        assert_eq!(resolve_locale(&split), "fr");
+    }
+
+    /// The plural rules match CLDR (and so the browser's `Intl.PluralRules`).
+    #[test]
+    fn plural_categories_follow_cldr() {
+        for (locale, n, cat) in [
+            ("en", 0, "other"),
+            ("en", 1, "one"),
+            ("en", 2, "other"),
+            ("es", 1, "one"),
+            ("ru", 1, "one"),
+            ("ru", 21, "one"),
+            ("ru", 11, "many"),
+            ("ru", 2, "few"),
+            ("ru", 22, "few"),
+            ("ru", 12, "many"),
+            ("ru", 5, "many"),
+            ("ru", 0, "many"),
+            ("fr", 0, "one"),
+            ("fr", 2, "other"),
+            ("pt-BR", 1, "one"),
+            ("pt-BR", 2, "other"),
+            ("ja", 1, "other"),
+            ("zh-CN", 1, "other"),
+        ] {
+            assert_eq!(plural_category(locale, n), cat, "{locale} {n}");
+        }
+    }
+
+    /// `plural_text` picks the locale's form, and falls back to English as a
+    /// whole for a locale without the forms.
+    #[test]
+    fn plural_text_picks_locale_forms() {
+        let base = "servers_detail.containers_n";
+        assert_eq!(plural_text("en", base, 1), "1 container");
+        assert_eq!(plural_text("en", base, 3), "3 containers");
+        assert_eq!(plural_text("ru", base, 21), "21 контейнер");
+        assert_eq!(plural_text("ru", base, 3), "3 контейнера");
+        assert_eq!(plural_text("ru", base, 5), "5 контейнеров");
+        assert_eq!(plural_text("ja", base, 3), "3個のコンテナ");
+        assert_eq!(plural_text("ko", base, 1), "1 container");
+    }
+
+    /// `pf()` output is a JS object literal with every quote, angle bracket and
+    /// ampersand escaped, so it is safe in `<script>` and in attributes.
+    #[test]
+    fn plural_forms_js_escapes_markup() {
+        let js = plural_forms_js("test_fixtures.quoted").to_string();
+        assert!(js.starts_with("{one:'") && js.ends_with("'}"), "{js}");
+        let inner = &js[6..js.len() - 2];
+        for bad in ['"', '<', '>', '&', '\n'] {
+            assert!(!inner.contains(bad), "unescaped {bad:?} in {js}");
+        }
+        assert!(js.contains("\\u0027"), "{js}");
+        assert!(js.contains("other:'\\u003cb\\u003e%{count}"), "{js}");
+    }
+
+    /// Every badge value has a label in every catalog, and the JS map carries
+    /// the label of the current language.
+    #[test]
+    fn state_labels_cover_every_locale() {
+        for loc in rust_i18n::available_locales!() {
+            for key in STATE_LABELS {
+                assert!(
+                    crate::_rust_i18n_backend()
+                        .translate(&loc, &format!("state_labels.{key}"))
+                        .is_some(),
+                    "{loc} lacks state_labels.{key}"
+                );
+            }
+        }
+        assert!(state_labels_js().to_string().contains("running:'running'"));
+        let ru = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap()
+            .block_on(
+                CURRENT_LOCALE.scope("ru".to_string(), async { state_labels_js().to_string() }),
+            );
+        assert!(ru.contains("database:'база данных'"), "{ru}");
     }
 }

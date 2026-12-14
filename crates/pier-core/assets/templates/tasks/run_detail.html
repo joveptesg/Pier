@@ -11,7 +11,7 @@
         <div class="flex items-center gap-3">
             <span class="inline-block px-3 py-1 text-xs rounded-full font-medium"
                   :class="statusClasses(run?.status)"
-                  x-text="run?.status || '…'"></span>
+                  x-text="stateLabel(run?.status) || '…'"></span>
             <button x-show="run && (run.status === 'running' || run.status === 'pending')" x-cloak
                     @click="cancel()"
                     class="px-3 py-1.5 text-xs font-medium bg-red-600 hover:bg-red-700 text-white rounded-lg">

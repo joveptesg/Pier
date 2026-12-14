@@ -9,17 +9,42 @@ Update a running panel from **Settings → Updates**.
 
 ## [Unreleased]
 
+## [1.7.5] - 2026-12-15
+
 ### Added
 - Updates from the panel can be turned off on a server you manage by hand,
   such as a source build or a fork, so the official release is never
   installed over it. Install with `PIER_DISABLE_SELF_UPDATE=1`, or create
   `/etc/pier/self-update.disabled`; checking for new versions keeps working.
   Suggested in #19.
+- The panel is now available in Russian, Brazilian Portuguese, Japanese and
+  French. Pick the language from the switcher in the header or on the login
+  page; the browser language is used by default. These translations are
+  machine-made, so corrections from native speakers are welcome.
 
 ### Fixed
 - The Spanish and Chinese panels no longer show some recent screens in
   English: database user privileges, deployment history, the init-process
   option and the update-helper warnings are now translated.
+- Choosing a language on the login page could make signing in fail in
+  Chrome, which kept returning to the login page, and the language picked in
+  the switcher was sometimes ignored. Both came from browsers sending cookies
+  as separate headers over HTTP/2.
+- Starting, stopping or restarting a container showed a garbled message
+  ("Container stoped"); each action now has its own message in every language.
+- The hint about inline comments in environment variables was cut off
+  halfway, and counts of domains, user databases and replicas got an English
+  "s" appended in the Chinese panel.
+- Counts in the panel now use each language's plural forms ("1 container",
+  "3 контейнера", "5 контейнеров") and relative times ("5 min ago") are
+  written in the panel language.
+- Status words appeared in English in translated panels: in messages, such
+  as a schedule run that "succeeded", and on service, container, server,
+  backup and task badges ("running", "completed", "database"). They are now
+  translated. The page also tells the browser its language, so spell-check
+  and screen readers use the right one.
+- The Security page logged script errors in the browser console before the
+  two-factor status had loaded.
 - A service removed from a stack's compose file kept running after the next
   deploy, holding its image on disk. Deploys now remove such leftover
   containers (volumes are kept). Stacks whose compose file sets its own
@@ -203,7 +228,8 @@ Update a running panel from **Settings → Updates**.
 
 First versioned release.
 
-[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.7.4...HEAD
+[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.7.5...HEAD
+[1.7.5]: https://github.com/joveptesg/Pier/compare/v1.7.4...v1.7.5
 [1.7.4]: https://github.com/joveptesg/Pier/compare/v1.7.3...v1.7.4
 [1.7.3]: https://github.com/joveptesg/Pier/compare/v1.7.2...v1.7.3
 [1.7.2]: https://github.com/joveptesg/Pier/compare/v1.7.1...v1.7.2

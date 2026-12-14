@@ -3,6 +3,7 @@
 # Machine-translated — native review advisable before production.
 
 common:
+  language: Idioma
   logout: Cerrar sesión
   view_all: Ver todo
   loading: Cargando…
@@ -46,8 +47,8 @@ layout:
   support_pier: Apoyar a Pier
   deploy_in_progress: En curso
   # Deploy badge count: "N deployment(s)". JS picks singular/plural by count.
-  deployment_one: despliegue
-  deployment_other: despliegues
+  deployments_one: "%{count} despliegue"
+  deployments_other: "%{count} despliegues"
 
 # Login + two-factor screen (login.html).
 login:
@@ -101,6 +102,8 @@ dashboard:
   volumes: Volúmenes
   build_cache: Caché de compilación
   total_disk_usage: Uso total de disco de Docker
+  cores_n_one: "%{count} núcleo"
+  cores_n_other: "%{count} núcleos"
 
 # Shared auth-page chrome (auth_base.html).
 auth:
@@ -209,16 +212,15 @@ projects_list:
   port_end_label: Puerto final
   create: Crear
   never: nunca
-  ago: atrás
-  peer: peer
-  peer_plural_suffix: s
-  offline: sin conexión
-  synced: Sincronizado
   sync_pending: Sincronización pendiente
   error: error
   unknown: desconocido
   last_sync: última sincronización
   project_created: Proyecto creado
+  peers_offline_one: "%{count} peer sin conexión"
+  peers_offline_other: "%{count} peers sin conexión"
+  synced_peers_one: "Sincronizado con %{count} peer"
+  synced_peers_other: "Sincronizado con %{count} peers"
 
 # Project detail (projects/detail.html).
 projects_detail:
@@ -252,9 +254,6 @@ projects_detail:
   password_token: Contraseña / token
   saving: Guardando…
   delete_project: Eliminar proyecto
-  has_services_prefix: Este proyecto tiene
-  service_singular: servicio
-  service_plural_suffix: s
   delete_services_first: Elimina cada servicio antes de poder quitar el proyecto.
   close: Cerrar
   permanent_delete_warning: Esto eliminará permanentemente el proyecto.
@@ -271,6 +270,8 @@ projects_detail:
   unknown: desconocido
   toast_project_updated: Proyecto actualizado
   toast_project_deleted: Proyecto eliminado
+  has_services_one: "Este proyecto tiene %{count} servicio."
+  has_services_other: "Este proyecto tiene %{count} servicios."
 
 # Servers list (servers/list.html).
 servers_list:
@@ -312,7 +313,6 @@ servers_list:
   preflight_unreachable: endpoint de comprobación previa inalcanzable
   service_dns: DNS de servicio
   service_dns_empty: No hay asignaciones. Registra un nombre lógico para que los stacks puedan referirse a un servicio por su rol en lugar del nodo.
-  service_dns_count: asignación(es) — los stacks se redespliegan automáticamente al cambiar
   new_plus: + Nuevo
   edit_prefix: Editar
   service_dns_new_title: Nueva asignación de DNS de servicio
@@ -325,7 +325,6 @@ servers_list:
   port_label: Puerto
   federation_tokens: Tokens de federación
   fed_tokens_empty: No se han emitido tokens. Genera uno para permitir que un pier-core primario remoto despliegue stacks aquí.
-  fed_tokens_count: token(s) emitido(s)
   new_token_plus: + Nuevo token
   never_used: nunca usado
   fed_token_create_title: Generar token de federación
@@ -372,9 +371,6 @@ servers_list:
   expires_now: ahora (actualiza — el arranque ha caducado)
   expires_lt_minute: en menos de un minuto
   expires_1_minute: en 1 minuto
-  expires_in_prefix: en
-  expires_minutes_suffix: minutos
-  ago: atrás
   warn_ipv6_only: Este host parece ser solo IPv6 pero este servidor no tiene IPv6 público — el handshake fallará. Añade una dirección v6 en este servidor o usa un host v4.
   warn_ipv4_no_public: Este host es IPv4 pero este servidor no tiene IPv4 público. El agente puede que alcance el núcleo bien de salida, pero el respaldo del mesh a IPv4 público no funcionará.
   toast_name_required: El nombre es obligatorio
@@ -409,11 +405,17 @@ servers_list:
   toast_apply_failed: Apply falló
   disable_confirm: ¿Deshabilitar el mesh? Esto bajará wg0 en cada peer y limpiará la asignación del lado de Pier.
   disable_uninstall_confirm: ¿Desinstalar también los paquetes pier-net-helper / wireguard en cada peer? (OK = desinstalar, Cancelar = mantener instalados)
-  toast_mesh_disabled_prefix: Mesh deshabilitado —
-  toast_mesh_disabled_suffix: peer(s) tuvieron problemas
   toast_mesh_disabled: Mesh deshabilitado
   toast_disable_failed: Deshabilitar falló
   toast_mesh_settings_saved: Ajustes del mesh guardados
+  service_dns_mappings_one: "%{count} asignación — los stacks se redespliegan automáticamente al cambiar"
+  service_dns_mappings_other: "%{count} asignaciones — los stacks se redespliegan automáticamente al cambiar"
+  fed_tokens_issued_one: "%{count} token emitido"
+  fed_tokens_issued_other: "%{count} tokens emitidos"
+  toast_mesh_partial_one: "Mesh deshabilitado — %{count} peer tuvo problemas"
+  toast_mesh_partial_other: "Mesh deshabilitado — %{count} peers tuvieron problemas"
+  expires_in_minutes_one: "en %{count} minuto"
+  expires_in_minutes_other: "en %{count} minutos"
 
 # Server detail (servers/detail.html).
 servers_detail:
@@ -468,8 +470,6 @@ servers_detail:
   cpu_usage: Uso de CPU
   memory: Memoria
   disk: Disco
-  containers_plural: contenedores
-  container_singular: contenedor
   no_containers: No se encontraron contenedores en este servidor
   col_name: Nombre
   col_image: Imagen
@@ -510,7 +510,6 @@ servers_detail:
   expires_now: "ahora (caducado — elimina y vuelve a crear el agente)"
   expires_lt_minute: en menos de un minuto
   expires_1_minute: en 1 minuto
-  expires_n_minutes: "en %{count} minutos"
   toast_federation_paired: Federación emparejada
   toast_save_failed: "El guardado falló:"
   confirm_unpair: ¿Desemparejar la federación? El primario perderá la capacidad de desplegar/reiniciar stacks en este peer hasta que pegues un token nuevo.
@@ -519,6 +518,10 @@ servers_detail:
   confirm_rotate: ¿Rotar el token del agente ahora? El agente será reiniciado por systemd y el token antiguo dejará de funcionar inmediatamente.
   toast_token_rotated: Token rotado; el agente se está reiniciando
   toast_rotate_failed: "La rotación falló:"
+  expires_in_minutes_one: "en %{count} minuto"
+  expires_in_minutes_other: "en %{count} minutos"
+  containers_n_one: "%{count} contenedor"
+  containers_n_other: "%{count} contenedores"
 
 resources_catalog:
   title: Nuevo Recurso
@@ -569,7 +572,6 @@ resources_create:
   cluster_unavailable_hint: Añade servidores remotos para habilitar el modo clúster
   cluster_version_pinned_hint: El modo clúster usa una versión fija — las versiones más recientes están disponibles para una instancia independiente
   number_of_nodes_label: Número de Nodos
-  nodes_suffix: nodos
   node_distribution_label: Distribución de Nodos
   node_primary: Primario
   node_replica: Réplica
@@ -580,7 +582,6 @@ resources_create:
   pick_from_list_button: Elegir de la lista
   enter_url_manually_button: Introducir URL manualmente
   already_deployed_suffix: "— ya desplegado"
-  repos_already_deployed_hint: repositorio(s) ya desplegado(s) en este Pier — puedes desplegarlos de nuevo (por ejemplo, un archivo compose diferente).
   change_repos_github: Cambiar Repositorios en GitHub ↗
   manual_url_hint: Debe ser un repositorio al que pueda acceder la instalación de tu GitHub App. La autenticación usa la fuente seleccionada arriba.
   configuration_heading: Configuración
@@ -615,6 +616,10 @@ resources_create:
   toast_deployed_success: desplegado correctamente
   toast_deploy_started: — despliegue iniciado, sigue el progreso en la página del servicio
   toast_resource_exists: 'El recurso "%{name}" ya existe — abriéndolo'
+  nodes_n_one: "%{count} nodo"
+  nodes_n_other: "%{count} nodos"
+  repos_already_deployed_one: "%{count} repositorio ya desplegado en este Pier — puedes desplegarlo de nuevo (por ejemplo, con otro archivo compose)."
+  repos_already_deployed_other: "%{count} repositorios ya desplegados en este Pier — puedes desplegarlos de nuevo (por ejemplo, con otro archivo compose)."
 
 # Catalog info modal partial (partials/catalog_info_modal.html).
 catalog_info_modal:
@@ -626,7 +631,6 @@ resources_detail:
   page_title: Recurso
   rename_hint: Haz doble clic para renombrar
   save: Guardar
-  deploying: desplegando
   deploy_in_progress: Desplegando
   toast_deploy_failed: El despliegue falló — mira el registro abajo
   toast_deploy_succeeded: Despliegue completado
@@ -652,7 +656,6 @@ resources_detail:
   tab_backups: Copias de seguridad
   tab_danger: Zona de peligro
   cluster_nodes: Nodos del clúster
-  nodes: nodos
   add_node: + Añadir nodo
   remove_node: "- Eliminar nodo"
   primary: Primario
@@ -673,9 +676,6 @@ resources_detail:
   toast_pgvector_switching: Cambiando la imagen, el servicio se está redesplegando…
   toast_pgvector_extension: Extensión vector creada
   local: Local
-  domains_plural: dominios
-  domain_singular: dominio
-  replicas_load_balanced: réplicas &mdash; Traefik equilibra la carga internamente
   no_ports: No hay puertos asignados
   public_port: Puerto público
   make_public: Hacerlo disponible públicamente
@@ -693,8 +693,6 @@ resources_detail:
   pgdata_unpinned_title: La ubicación de la base de datos no está registrada en este servicio
   pgdata_unpinned_desc: "Los datos están a salvo en el volumen con nombre, pero la ruta solo está definida en el contenedor en ejecución. El siguiente despliegue reconstruiría la configuración sin ella y PostgreSQL arrancaría en un directorio vacío. La reparación registra la ruta en el entorno del servicio."
   recreating_container: Recreando el contenedor del servicio con el nuevo enlace de puerto...
-  reachable_via: Accesible a través de
-  domain_label: dominio
   reachable_via_suffix: (HTTPS a través de Traefik). Este interruptor solo afecta a la exposición TCP en bruto — los dominios permanecen activos independientemente. Gestiónalos en la sección Dominios de abajo.
   details: Detalles
   image: Imagen
@@ -770,10 +768,7 @@ resources_detail:
   sql_editor_role_hint: Se requiere rol de Editor. Las sentencias se auditan.
   history: Historial
   history_load_title: Haz clic para cargar en el ejecutor
-  rows: filas
   no_history: Aún no hay historial.
-  rows_affected: fila(s) afectada(s)
-  rows_count: fila(s)
   truncated_1000: "— truncado a las primeras 1000"
   export: "Exportar:"
   no_rows_returned: No se devolvieron filas.
@@ -782,7 +777,6 @@ resources_detail:
   minimize: Minimizar
   maximize: Maximizar
   no_tables: sin tablas
-  rows_estimate: filas (estimación)
   no_tables_in_db: No hay tablas en esta base de datos.
   select_table: Selecciona una tabla para ver su estructura y datos.
   view_data: Datos
@@ -870,7 +864,7 @@ resources_detail:
   normal_view: Vista normal
   no_env_variables: No hay variables de entorno
   env_dev_hint1: "Estas variables se inyectan automáticamente en cada servicio mediante <code>env_file: .env</code>. Define <code>environment:</code> en tu <code>docker-compose.yml</code> solo para sobrescribir."
-  env_dev_hint2: Los comentarios en línea con un espacio antes de # (p. ej., KEY=value #comment) se eliminan.
+  env_dev_hint2: "Los comentarios en línea con un espacio antes de # (p. ej., KEY=value #comment) se eliminan."
   reset: Restablecer
   save_redeploy: Guardar y volver a desplegar
   add_domain_btn: Añadir dominio
@@ -888,8 +882,6 @@ resources_detail:
   scale_load_balancer: Escalado y equilibrador de carga
   scale_desc1: Ejecuta varias réplicas de este servicio y distribuye el tráfico mediante Traefik.
   scale_desc2: La URL pública y el puerto permanecen iguales — cada réplica obtiene su propio puerto de host interno usado solo para el enrutamiento.
-  replicas_plural: réplicas
-  replica_singular: réplica
   total_replicas: Réplicas totales
   strategy: Estrategia
   strategy_round_robin: Round-robin
@@ -900,7 +892,6 @@ resources_detail:
   per_server_placement_desc: En qué servidores ejecutar réplicas, y cuántas por servidor.
   replicas_label: réplicas
   weight_label: peso
-  running_of_requested: en ejecución de %{total} solicitadas
   running: en ejecución
   applying: Aplicando…
   git_configuration: Configuración de Git
@@ -965,11 +956,9 @@ resources_detail:
   download_logs: Descargar registros
   follow_autoscroll: Seguir (desplazamiento automático)
   no_logs: No hay registros disponibles
-  matches: coincidencias
   backup_now: Hacer copia de seguridad ahora
   edit_schedule: Editar programación
   delete_schedule: Eliminar programación
-  backups: copias de seguridad
   never: Nunca
   add_schedule: Añadir programación
   backup_schedules: "Programaciones de copias"
@@ -984,7 +973,6 @@ resources_detail:
   run_now: Ejecutar ahora
   backup_history: Historial de copias de seguridad
   cluster_badge: clúster
-  backup_singular: copia de seguridad
   last: última
   no_backups_yet: Aún no hay copias de seguridad
   manual: manual
@@ -1012,8 +1000,6 @@ resources_detail:
   edit_strip_checked_text: 'el backend recibe las solicitudes en <code class="text-[11px] px-1 rounded bg-gray-100 dark:bg-gray-800">/</code> (prefijo eliminado).'
   edit_strip_unchecked_text_prefix: el backend recibe la ruta completa tal cual (p. ej.
   edit_strip_unchecked_text_suffix: ") — úsalo para webhooks estilo Telegram cuyo router ya incluye el prefijo."
-  hosts_databases_prefix: Este servicio aloja
-  user_database_label: base de datos de usuario
   hosts_databases_suffix: Elimina cada base de datos antes de poder eliminar el servicio.
   open_databases_tab: Abrir la pestaña Bases de datos
   delete_permanent_warning: Esto detendrá y eliminará permanentemente el contenedor.
@@ -1096,7 +1082,6 @@ resources_detail:
   strategy_desc_sticky: Traefik establece una cookie en la primera solicitud y fija cada solicitud posterior de ese cliente a la misma réplica. Necesario para sesiones HTTP en memoria o conexiones WebSocket de larga duración.
   toast_min_replica: Se requiere al menos 1 réplica
   toast_sticky_cookie_required: La estrategia persistente requiere un nombre de cookie
-  toast_scaled_to: Escalado a %{count} réplica%{plural}
   err_scale_failed: El escalado falló
   toast_saved_redeploying: Guardado y volviendo a desplegar...
   toast_env_saved: Entorno guardado — vuelve a desplegar para aplicar
@@ -1150,6 +1135,34 @@ resources_detail:
   err_cancel_failed: La cancelación falló
   confirm_rollback: ¿Revertir a la versión anterior?
   toast_rollback_started: Reversión iniciada
+  replicas_lb_one: "%{count} réplica — Traefik equilibra la carga internamente"
+  replicas_lb_other: "%{count} réplicas — Traefik equilibra la carga internamente"
+  rows_n_one: "%{count} fila"
+  rows_n_other: "%{count} filas"
+  rows_affected_n_one: "%{count} fila afectada"
+  rows_affected_n_other: "%{count} filas afectadas"
+  rows_estimate_n_one: "%{count} fila (estimación)"
+  rows_estimate_n_other: "%{count} filas (estimación)"
+  matches_n_one: "%{count} coincidencia"
+  matches_n_other: "%{count} coincidencias"
+  nodes_n_one: "%{count} nodo"
+  nodes_n_other: "%{count} nodos"
+  deploying_n_one: "%{count} desplegando"
+  deploying_n_other: "%{count} desplegando"
+  running_of_requested_n_one: "%{count} en ejecución de %{total} solicitadas"
+  running_of_requested_n_other: "%{count} en ejecución de %{total} solicitadas"
+  domains_n_one: "%{count} dominio"
+  domains_n_other: "%{count} dominios"
+  reachable_via_domains_one: "Accesible a través de %{count} dominio"
+  reachable_via_domains_other: "Accesible a través de %{count} dominios"
+  replicas_n_one: "%{count} réplica"
+  replicas_n_other: "%{count} réplicas"
+  backups_n_one: "%{count} copia de seguridad"
+  backups_n_other: "%{count} copias de seguridad"
+  hosts_user_databases_one: "Este servicio aloja %{count} base de datos de usuario."
+  hosts_user_databases_other: "Este servicio aloja %{count} bases de datos de usuario."
+  toast_scaled_one: "Escalado a %{count} réplica"
+  toast_scaled_other: "Escalado a %{count} réplicas"
 
 sources_list:
   title: Fuentes
@@ -1309,7 +1322,6 @@ packages_list:
   packument_ttl: TTL del packument (segundos)
   max_cache_size: Tamaño máximo de caché (MiB, 0 = ilimitado)
   max_cache_help: 'El GC en segundo plano descarta los tarballs más antiguos cuando el total supera este límite. Guía aproximada: un solo <code>npm install next</code> necesita ~100 MiB; un equipo pequeño, 2–5 GiB; un CI / réplica compartida, 20+ GiB. Deja 0 para ilimitado (recomendado en hosts con mucho disco).'
-  cached_packages_suffix: paquete(s) en caché
   on_disk_suffix: en disco
   saving: Guardando…
   save: Guardar
@@ -1338,6 +1350,8 @@ packages_list:
   err_create_token: no se pudo crear el token
   err_save: no se pudo guardar
   saved: Guardado
+  cached_packages_one: "%{count} paquete en caché"
+  cached_packages_other: "%{count} paquetes en caché"
 
 # npm package detail (packages/detail.html).
 packages_detail:
@@ -1347,14 +1361,11 @@ packages_detail:
   badge_deprecated: Obsoleto
   latest_deprecated_title: La versión `latest` está obsoleta.
   latest_label: "Más reciente:"
-  versions_plural: versiones
-  versions_singular: versión
   bytes_total: bytes en total
   dist_tags_heading: Dist-tags
   dist_tags_manage_html: 'Gestiónalos con <code class="font-mono text-gray-700 dark:text-gray-300">npm dist-tag add/rm</code> en tu terminal.'
   versions_heading_downloaded: Versiones descargadas
   versions_heading: Versiones
-  manifest_only_note: 'más en caché solo como metadatos · los tarballs acaban en disco cuando un cliente los instala.'
   unpublish_package_btn: Despublicar paquete
   col_version: Versión
   col_size: Tamaño
@@ -1383,6 +1394,10 @@ packages_detail:
   deprecate_prompt_default: usa la versión más reciente
   unpublish_version_confirm: '¿Despublicar %{name}@%{version}? Las instalaciones de esta versión exacta empezarán a fallar.'
   unpublish_package_confirm: '¿Despublicar TODAS las versiones de %{name}? El paquete devolverá 404 en cada instalación hasta que lo vuelvas a publicar.'
+  manifest_only_one: "+%{count} más en caché solo como metadatos · los tarballs acaban en disco cuando un cliente los instala."
+  manifest_only_other: "+%{count} más en caché solo como metadatos · los tarballs acaban en disco cuando un cliente los instala."
+  versions_one: "%{count} versión"
+  versions_other: "%{count} versiones"
 
 s3_list:
   page_title: Almacenamientos S3
@@ -1533,7 +1548,6 @@ networks_list:
   create_network: Crear red
   default_badge: PREDETERMINADA
   driver_label: 'Controlador: '
-  service_count_suffix: ' servicio(s)'
   delete: Eliminar
   empty_state: No se encontraron redes
   name_label: Nombre
@@ -1544,6 +1558,8 @@ networks_list:
   toast_created: Red creada
   toast_deleted: Red eliminada
   confirm_delete: '¿Eliminar la red "%{name}"?'
+  services_n_one: "%{count} servicio"
+  services_n_other: "%{count} servicios"
 
 # Docker containers list (containers/list.html).
 containers_list:
@@ -1561,7 +1577,9 @@ containers_list:
   action_stop: Detener
   action_restart: Reiniciar
   empty: No se encontraron contenedores
-  action_done: Contenedor %{action}ed
+  toast_started: Contenedor iniciado
+  toast_stopped: Contenedor detenido
+  toast_restarted: Contenedor reiniciado
 
 # Docker container detail (containers/detail.html).
 containers_detail:
@@ -1581,7 +1599,6 @@ containers_detail:
   paused: Pausado
   clear: Limpiar
   no_logs: No hay registros disponibles
-  action_success: Contenedor %{action}
 
 # Docker images list (images/list.html).
 images_list:
@@ -1712,7 +1729,6 @@ settings_index:
   every_7_days: Cada 7 días
   unused_images: Imágenes sin usar
   unused_images_desc: Imágenes etiquetadas que ningún contenedor ni servicio referencia
-  images_to_remove: imágenes se eliminarán
   freed: 'Liberado '
   cleanup_failed: 'Fallo al limpiar '
   nothing_to_clean: Nada que limpiar
@@ -1720,8 +1736,6 @@ settings_index:
   autobuild_desc: Controla cuántas compilaciones de Railpack pueden ejecutarse en paralelo. Cada compilación puede usar varios GB de RAM durante la compilación, por lo que el límite predeterminado de 1 es una opción segura para hosts VPS pequeños. Auméntalo solo si tu host tiene capacidad disponible.
   currently_running: En ejecución actualmente
   currently_running_desc: Número de permisos activos en el semáforo en vivo
-  parallel_build_one: ' compilación en paralelo'
-  parallel_build_other: ' compilaciones en paralelo'
   max_parallel_builds: Máximo de compilaciones en paralelo
   saved_value_range: 'Valor guardado (aplicado en el próximo reinicio de pier-core). Rango:'
   saving: Guardando…
@@ -1814,6 +1828,10 @@ settings_index:
   session_revoked: Sesión revocada
   confirm_logout_others: ¿Cerrar todas las demás sesiones?
   sessions_revoked_count: Se revocaron %{count} sesión(es)
+  images_will_be_removed_one: "Se eliminará %{count} imagen"
+  images_will_be_removed_other: "Se eliminarán %{count} imágenes"
+  parallel_builds_one: "%{count} compilación en paralelo"
+  parallel_builds_other: "%{count} compilaciones en paralelo"
 
 # Settings — system logs (settings/logs.html).
 settings_logs:
@@ -1917,7 +1935,6 @@ settings_notifications:
   metric_docker_cleanup_failure: fallo de la limpieza de docker
   metric_server_reachable: servidor volviendo a estar en línea
   fires_on_every: Se dispara en cada %{label}
-  unit_days: ' días'
   sustained_suffix: ' durante %{min} min'
   load_alerts_failed: 'Error al cargar las alertas: '
   threshold_updated: Umbral actualizado
@@ -1935,6 +1952,8 @@ settings_notifications:
   load_slack_failed: 'Error al cargar Slack: '
   enter_slack_first: Introduce primero una URL de webhook de Slack
   test_slack_sent: Mensaje de prueba de Slack enviado
+  days_one: "%{count} día"
+  days_other: "%{count} días"
 
 # Settings — updates (settings/updates.html).
 settings_updates:
@@ -2018,7 +2037,6 @@ account_security:
   tfa_title: Autenticación de dos factores
   not_enabled: No habilitada. Añade un código de un solo uso desde una aplicación de autenticación en cada inicio de sesión.
   enabled_since: Habilitada desde
-  recovery_codes_left: códigos de recuperación restantes.
   enable_2fa: Habilitar 2FA
   disable_2fa: Deshabilitar 2FA
   step1_scan: 1. Escanea con una aplicación de autenticación
@@ -2035,6 +2053,8 @@ account_security:
   disable_failed: la desactivación falló
   notice_enabled: 2FA habilitada — tu próximo inicio de sesión requerirá un código.
   notice_disabled: 2FA deshabilitada.
+  recovery_codes_remaining_one: "Queda %{count} código de recuperación."
+  recovery_codes_remaining_other: "Quedan %{count} códigos de recuperación."
 
 # Audit log (audit/index.html).
 audit_index:
@@ -2086,8 +2106,6 @@ team_index:
   working: Trabajando…
   invite_link_intro: Envía este enlace de un solo uso a
   invite_link_warning: No se volverá a mostrar.
-  expires_in_prefix: Expira en
-  expires_in_suffix: horas.
   done: Listo
   toast_load_failed: No se pudo cargar
   toast_invite_failed: La invitación falló
@@ -2097,6 +2115,8 @@ team_index:
   prompt_new_role: 'Nuevo rol global para %{username} (owner/admin/user):'
   toast_role_updated: Rol actualizado
   toast_role_change_failed: El cambio de rol falló
+  expires_in_hours_one: "Expira en %{count} hora."
+  expires_in_hours_other: "Expira en %{count} horas."
 
 # Tasks list (tasks/list.html).
 tasks_list:
@@ -2197,18 +2217,17 @@ schedules_list:
   toast_created: Programación creada
   toast_create_failed: La creación falló
   toast_toggle_failed: El cambio falló
-  toast_run_status: Ejecución %{status}
   toast_run_failed: La ejecución falló
   confirm_delete: '¿Eliminar la programación "%{name}"?'
   toast_deleted: Programación eliminada
   toast_delete_failed: La eliminación falló
+  toast_run_success: "Ejecución completada"
 
 # Architecture canvas (canvas.html).
 canvas:
   title: Arquitectura
   dashboard: Panel
   architecture: Arquitectura
-  services_suffix: servicios
   create: Crear
   show_dependency_arrows: Mostrar flechas de dependencia
   deps: Deps
@@ -2247,7 +2266,6 @@ canvas:
   legend_failed: Falló
   legend_deploying: Desplegando
   legend_stopped: Detenido
-  action_initiated: "%{action} iniciado"
   failed_to_load_template: No se pudo cargar la plantilla
   name_is_required: El nombre es obligatorio
   log_deploying: 'Desplegando %{template} "%{name}"...'
@@ -2264,6 +2282,12 @@ canvas:
   layout_reset_done: Diseño restablecido
   standalone: Independientes
   collapse_hint: Doble clic para plegar/desplegar
+  services_n_one: "%{count} servicio"
+  services_n_other: "%{count} servicios"
+  initiated_start: "Inicio solicitado"
+  initiated_stop: "Detención solicitada"
+  initiated_restart: "Reinicio solicitado"
+  initiated_redeploy: "Redespliegue solicitado"
 
 # Support modal partial (partials/support_modal.html).
 backups_page:
@@ -2679,6 +2703,8 @@ errors:
     target_not_paired: "El destino %{v} no está emparejado para federación; establece su token en /servers/<id>"
     target_rejected_create: "el destino rechazó la creación: %{v}"
     target_deploy_failed: "falló el despliegue en el destino (se revirtió la fila del destino): %{v}"
+    reason_named_volumes: "el bloque `volumes:` de nivel superior declara volúmenes con nombre"
+    reason_volume_entry: "el servicio usa una entrada de volumen que no es bind: %{entry}"
   project_members:
     unknown_project_role: "project_role desconocido: %{v}"
     user_not_found: usuario no encontrado
@@ -2827,3 +2853,44 @@ db_field:
   hint_new: Pier crea un servicio PostgreSQL aparte, luego una base de datos y un usuario en él, y después despliega este servicio. Al eliminar este servicio, el PostgreSQL se conserva.
   hint_existing: Pier crea una base de datos y un usuario para este servicio en el PostgreSQL seleccionado.
   hint_url: La base de datos debe existir y ser accesible desde este servidor.
+status_words:
+  pending: "pendiente"
+  authorized: "autorizada"
+  expired: "caducada"
+  running: "en ejecución"
+  success: "completada"
+  failed: "fallida"
+  cancelled: "cancelada"
+  timeout: "con tiempo agotado"
+  unreachable: "inaccesible"
+state_labels:
+  running: "en ejecución"
+  stopped: "detenido"
+  exited: "finalizado"
+  created: "creado"
+  restarting: "reiniciando"
+  paused: "en pausa"
+  dead: "caído"
+  removing: "eliminando"
+  deploying: "desplegando"
+  building: "compilando"
+  pending: "pendiente"
+  queued: "en cola"
+  provisioning: "aprovisionando"
+  failed: "fallido"
+  error: "error"
+  success: "correcto"
+  completed: "completado"
+  cancelled: "cancelado"
+  timeout: "tiempo agotado"
+  partial: "parcial"
+  skipped: "omitido"
+  online: "en línea"
+  offline: "sin conexión"
+  unreachable: "inaccesible"
+  unknown: "desconocido"
+  active: "activo"
+  application: "aplicación"
+  database: "base de datos"
+  git: "git"
+  service: "servicio"

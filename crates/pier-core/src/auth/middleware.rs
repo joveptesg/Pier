@@ -331,15 +331,20 @@ pub async fn require_auth(
     // arrive in this one header, so we collect EVERY value and try each against
     // the DB — authenticating on the first that maps to a live session rather
     // than trusting header order. See `session_cookie_values` for why.
+    // Over HTTP/2 browsers send each cookie as its own `Cookie` header, so all of
+    // them are joined; reading only the first lost the session whenever another
+    // cookie (e.g. `pier_locale` chosen on the login page) was older.
     let cookie_header = req
         .headers()
-        .get(COOKIE)
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("");
+        .get_all(COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .collect::<Vec<_>>()
+        .join("; ");
     // Collect to owned strings so no immutable borrow of `req` lingers into the
     // `req.extensions_mut()` call below.
     let candidates: Vec<String> =
-        session_cookie_values(cookie_header, &state.config.session_cookie)
+        session_cookie_values(&cookie_header, &state.config.session_cookie)
             .into_iter()
             .map(|s| s.to_string())
             .collect();

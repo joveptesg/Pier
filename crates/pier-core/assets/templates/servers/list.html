@@ -94,7 +94,7 @@
                               :class="p.status === 'active' ? 'text-green-600 dark:text-green-400'
                                      : p.status === 'error' ? 'text-red-500'
                                      : 'text-gray-500'"
-                              x-text="p.status"></span>
+                              x-text="stateLabel(p.status)"></span>
                     </div>
                 </div>
                 <template x-if="p.error_message">
@@ -209,7 +209,7 @@
                         {{ t('servers_list.service_dns_empty') }}
                     </p>
                     <p class="text-xs text-gray-500" x-show="serviceDns.length"
-                       x-text="serviceDns.length + ' {{ t('servers_list.service_dns_count') }}'"></p>
+                       x-text="pl(serviceDns.length, {{ pf('servers_list.service_dns_mappings') }})"></p>
                 </div>
             </div>
             <button @click="showServiceDnsForm = true; serviceDnsForm = { name: '', server_id: '', port: '', service_id: '' }; serviceDnsEditing = null"
@@ -307,7 +307,7 @@
                         {{ t('servers_list.fed_tokens_empty') }}
                     </p>
                     <p class="text-xs text-gray-500" x-show="fedTokens.length"
-                       x-text="fedTokens.length + ' {{ t('servers_list.fed_tokens_count') }}'"></p>
+                       x-text="pl(fedTokens.length, {{ pf('servers_list.fed_tokens_issued') }})"></p>
                 </div>
             </div>
             <button @click="showFedTokenCreate = true; newFedToken.label = ''"
@@ -462,7 +462,7 @@
                         </div>
                         <div class="flex items-center gap-1.5 mt-0.5">
                             <span class="w-2 h-2 rounded-full" :class="srv.status === 'online' ? 'bg-green-500' : 'bg-gray-400'"></span>
-                            <span class="text-xs" :class="srv.status === 'online' ? 'text-green-600 dark:text-green-400' : 'text-gray-500'" x-text="srv.status"></span>
+                            <span class="text-xs" :class="srv.status === 'online' ? 'text-green-600 dark:text-green-400' : 'text-gray-500'" x-text="stateLabel(srv.status)"></span>
                             <template x-if="srv.kind === 'peer' && srv.remote_version">
                                 <span class="text-xs text-gray-500 ml-1" x-text="'v' + srv.remote_version"></span>
                             </template>
@@ -800,7 +800,7 @@ function serversData() {
             const mins = Math.floor(secs / 60);
             if (mins < 1) return '{{ t('servers_list.expires_lt_minute') }}';
             if (mins === 1) return '{{ t('servers_list.expires_1_minute') }}';
-            return '{{ t('servers_list.expires_in_prefix') }} ' + mins + ' {{ t('servers_list.expires_minutes_suffix') }}';
+            return pl(mins, {{ pf('servers_list.expires_in_minutes') }});
         },
         copyText(text) {
             try {
@@ -1017,10 +1017,7 @@ function serversData() {
         formatFedRelative(unixSecs) {
             if (!unixSecs) return '{{ t('servers_list.never') }}';
             const diff = Math.max(0, Math.floor(Date.now() / 1000) - unixSecs);
-            if (diff < 60) return diff + 's {{ t('servers_list.ago') }}';
-            if (diff < 3600) return Math.floor(diff / 60) + 'm {{ t('servers_list.ago') }}';
-            if (diff < 86400) return Math.floor(diff / 3600) + 'h {{ t('servers_list.ago') }}';
-            return Math.floor(diff / 86400) + 'd {{ t('servers_list.ago') }}';
+            return ago(diff);
         },
         // ─── Service DNS (mesh-layer logical names) ────────────────────
         async refreshServiceDns() {
@@ -1123,7 +1120,7 @@ function serversData() {
                 // instead of silently claiming success.
                 if (resp && resp.overall === 'partial') {
                     const bad = (resp.peers || []).filter(p => p.status === 'error');
-                    toast('{{ t('servers_list.toast_mesh_disabled_prefix') }} ' + bad.length + ' {{ t('servers_list.toast_mesh_disabled_suffix') }}', 'warn');
+                    toast(pl(bad.length, {{ pf('servers_list.toast_mesh_partial') }}), 'warn');
                 } else {
                     toast('{{ t('servers_list.toast_mesh_disabled') }}');
                 }

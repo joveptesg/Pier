@@ -3,6 +3,7 @@
 # Machine-translated — native review advisable before production.
 
 common:
+  language: 语言
   logout: 退出登录
   view_all: 查看全部
   loading: 加载中…
@@ -46,8 +47,7 @@ layout:
   support_pier: 支持 Pier
   deploy_in_progress: 进行中
   # Deploy badge count: "N deployment(s)". JS picks singular/plural by count.
-  deployment_one: 次部署
-  deployment_other: 次部署
+  deployments_other: "%{count} 次部署"
 
 # Login + two-factor screen (login.html).
 login:
@@ -101,6 +101,7 @@ dashboard:
   volumes: 卷
   build_cache: 构建缓存
   total_disk_usage: Docker 磁盘总使用量
+  cores_n_other: "%{count} 核"
 
 # Shared auth-page chrome (auth_base.html).
 auth:
@@ -209,16 +210,13 @@ projects_list:
   port_end_label: 结束端口
   create: 创建
   never: 从不
-  ago: 前
-  peer: 对等节点
-  peer_plural_suffix: 个
-  offline: 离线
-  synced: 已同步
   sync_pending: 同步待处理
   error: 错误
   unknown: 未知
   last_sync: 上次同步
   project_created: 项目已创建
+  peers_offline_other: "%{count} 个对等节点离线"
+  synced_peers_other: "已与 %{count} 个对等节点同步"
 
 # Project detail (projects/detail.html).
 projects_detail:
@@ -252,9 +250,6 @@ projects_detail:
   password_token: 密码 / 令牌
   saving: 保存中…
   delete_project: 删除项目
-  has_services_prefix: 此项目有
-  service_singular: 个服务
-  service_plural_suffix: 个
   delete_services_first: 在移除项目之前请先删除每一个服务。
   close: 关闭
   permanent_delete_warning: 这将永久删除该项目。
@@ -271,6 +266,7 @@ projects_detail:
   unknown: 未知
   toast_project_updated: 项目已更新
   toast_project_deleted: 项目已删除
+  has_services_other: "此项目有 %{count} 个服务。"
 
 # Servers list (servers/list.html).
 servers_list:
@@ -312,7 +308,6 @@ servers_list:
   preflight_unreachable: 预检端点不可达
   service_dns: 服务 DNS
   service_dns_empty: 暂无映射。注册一个逻辑名称，使各 stack 可以按角色而非按节点引用服务。
-  service_dns_count: 个映射 —— stack 会在变更时自动重新部署
   new_plus: + 新建
   edit_prefix: 编辑
   service_dns_new_title: 新建服务-DNS 映射
@@ -325,7 +320,6 @@ servers_list:
   port_label: 端口
   federation_tokens: 联邦令牌
   fed_tokens_empty: 尚未签发任何令牌。生成一个，让远程的主 pier-core 能够在此处部署 stack。
-  fed_tokens_count: 个令牌已签发
   new_token_plus: + 新建令牌
   never_used: 从未使用
   fed_token_create_title: 生成联邦令牌
@@ -372,9 +366,6 @@ servers_list:
   expires_now: 现在（请刷新 —— 引导令牌已过期）
   expires_lt_minute: 不到一分钟后
   expires_1_minute: 1 分钟后
-  expires_in_prefix: 在
-  expires_minutes_suffix: 分钟后
-  ago: 前
   warn_ipv6_only: 此主机看起来仅支持 IPv6，但此服务器没有公网 IPv6 —— 握手将失败。请在此服务器上添加 v6 地址，或改用 v4 主机。
   warn_ipv4_no_public: 此主机为 IPv4，但此服务器没有公网 IPv4。代理出站可能能正常连接核心，但 mesh 回退到公网 IPv4 将无法工作。
   toast_name_required: 名称为必填
@@ -409,11 +400,13 @@ servers_list:
   toast_apply_failed: 应用失败
   disable_confirm: 禁用 mesh？这将在每个 peer 上关闭 wg0 并清除 Pier 端的分配。
   disable_uninstall_confirm: 同时在每个 peer 上卸载 pier-net-helper / wireguard 软件包吗？（确定 = 卸载，取消 = 保留安装）
-  toast_mesh_disabled_prefix: Mesh 已禁用 ——
-  toast_mesh_disabled_suffix: 个 peer 出现问题
   toast_mesh_disabled: Mesh 已禁用
   toast_disable_failed: 禁用失败
   toast_mesh_settings_saved: Mesh 设置已保存
+  service_dns_mappings_other: "%{count} 个映射 —— stack 会在变更时自动重新部署"
+  fed_tokens_issued_other: "已签发 %{count} 个令牌"
+  toast_mesh_partial_other: "Mesh 已禁用 —— %{count} 个 peer 出现问题"
+  expires_in_minutes_other: "%{count} 分钟后"
 
 # Server detail (servers/detail.html).
 servers_detail:
@@ -468,8 +461,6 @@ servers_detail:
   cpu_usage: CPU 使用率
   memory: 内存
   disk: 磁盘
-  containers_plural: 个容器
-  container_singular: 个容器
   no_containers: 此服务器上未找到容器
   col_name: 名称
   col_image: 镜像
@@ -510,7 +501,6 @@ servers_detail:
   expires_now: "现在（已过期 —— 请删除并重新创建代理）"
   expires_lt_minute: 不到一分钟后
   expires_1_minute: 1 分钟后
-  expires_n_minutes: "%{count} 分钟后"
   toast_federation_paired: 联邦已配对
   toast_save_failed: "保存失败:"
   confirm_unpair: 解除联邦配对？在你粘贴新令牌之前，主端将失去在此 peer 上部署/重启 stack 的能力。
@@ -519,6 +509,8 @@ servers_detail:
   confirm_rotate: 现在轮换代理令牌？代理将由 systemd 重新启动，旧令牌将立即停止工作。
   toast_token_rotated: 令牌已轮换；代理正在重启
   toast_rotate_failed: "轮换失败:"
+  expires_in_minutes_other: "%{count} 分钟后"
+  containers_n_other: "%{count} 个容器"
 
 resources_catalog:
   title: 新建资源
@@ -569,7 +561,6 @@ resources_create:
   cluster_unavailable_hint: 添加远程服务器以启用集群模式
   cluster_version_pinned_hint: 集群模式使用固定版本——更新的版本可用于独立实例
   number_of_nodes_label: 节点数量
-  nodes_suffix: 个节点
   node_distribution_label: 节点分布
   node_primary: 主节点
   node_replica: 副本
@@ -580,7 +571,6 @@ resources_create:
   pick_from_list_button: 从列表中选择
   enter_url_manually_button: 手动输入 URL
   already_deployed_suffix: "— 已部署"
-  repos_already_deployed_hint: 个仓库已在此 Pier 上部署 — 您可以再次部署它们（例如使用不同的 compose 文件）。
   change_repos_github: 在 GitHub 上更改仓库 ↗
   manual_url_hint: 必须是您的 GitHub App 安装可以访问的仓库。身份验证使用上方选择的来源。
   configuration_heading: 配置
@@ -615,6 +605,8 @@ resources_create:
   toast_deployed_success: 部署成功
   toast_deploy_started: — 已开始部署，请在服务页面查看进度
   toast_resource_exists: '资源 "%{name}" 已存在 — 正在打开它'
+  nodes_n_other: "%{count} 个节点"
+  repos_already_deployed_other: "已有 %{count} 个仓库部署在此 Pier 上 —— 您可以再次部署它们（例如使用不同的 compose 文件）。"
 
 # Catalog info modal partial (partials/catalog_info_modal.html).
 catalog_info_modal:
@@ -626,7 +618,6 @@ resources_detail:
   page_title: 资源
   rename_hint: 双击以重命名
   save: 保存
-  deploying: 部署中
   deploy_in_progress: 部署中
   toast_deploy_failed: 部署失败 —— 请查看下方日志
   toast_deploy_succeeded: 部署完成
@@ -652,7 +643,6 @@ resources_detail:
   tab_backups: 备份
   tab_danger: 危险区域
   cluster_nodes: 集群节点
-  nodes: 个节点
   add_node: + 添加节点
   remove_node: "- 移除节点"
   primary: 主节点
@@ -673,9 +663,6 @@ resources_detail:
   toast_pgvector_switching: 正在切换镜像，服务正在重新部署…
   toast_pgvector_extension: 已创建 vector 扩展
   local: 本地
-  domains_plural: 个域名
-  domain_singular: 域名
-  replicas_load_balanced: 个副本 &mdash; Traefik 在内部进行负载均衡
   no_ports: 未分配端口
   public_port: 公开端口
   make_public: 公开访问
@@ -693,8 +680,6 @@ resources_detail:
   pgdata_unpinned_title: 该服务未记录数据库所在位置
   pgdata_unpinned_desc: "数据已安全存放在命名卷中，但该路径仅设置在正在运行的容器上。下次重新部署时会在不含该路径的情况下重建配置，PostgreSQL 将在空目录中启动。修复会将该路径记录到服务的环境变量中。"
   recreating_container: 正在使用新的端口绑定重建服务容器……
-  reachable_via: 可通过以下方式访问
-  domain_label: 域名
   reachable_via_suffix: （通过 Traefik 使用 HTTPS）。此开关仅影响原始 TCP 暴露 — 无论如何域名都保持在线。请在下方的「域名」部分进行管理。
   details: 详情
   image: 镜像
@@ -770,10 +755,7 @@ resources_detail:
   sql_editor_role_hint: 需要编辑者角色。语句将被审计。
   history: 历史记录
   history_load_title: 点击加载到运行器中
-  rows: 行
   no_history: 暂无历史记录。
-  rows_affected: 行受影响
-  rows_count: 行
   truncated_1000: "— 已截断为前 1000 行"
   export: "导出："
   no_rows_returned: 未返回任何行。
@@ -782,7 +764,6 @@ resources_detail:
   minimize: 最小化
   maximize: 最大化
   no_tables: 没有表
-  rows_estimate: 行（估计值）
   no_tables_in_db: 此数据库中没有表。
   select_table: 选择一个表以查看其结构和数据。
   view_data: 数据
@@ -870,7 +851,7 @@ resources_detail:
   normal_view: 普通视图
   no_env_variables: 没有环境变量
   env_dev_hint1: "这些变量通过 <code>env_file: .env</code> 自动注入到每个服务中。仅在需要覆盖时才在你的 <code>docker-compose.yml</code> 中定义 <code>environment:</code>。"
-  env_dev_hint2: 带有空格后跟 # 的行内注释（例如 KEY=value #comment）会被剥离。
+  env_dev_hint2: "带有空格后跟 # 的行内注释（例如 KEY=value #comment）会被剥离。"
   reset: 重置
   save_redeploy: 保存并重新部署
   add_domain_btn: 添加域名
@@ -888,8 +869,6 @@ resources_detail:
   scale_load_balancer: 扩缩容 &amp; 负载均衡
   scale_desc1: 运行此服务的多个副本，并通过 Traefik 分配流量。
   scale_desc2: 公开 URL 和端口保持不变 — 每个副本都会获得仅用于路由的独立内部主机端口。
-  replicas_plural: 个副本
-  replica_singular: 副本
   total_replicas: 副本总数
   strategy: 策略
   strategy_round_robin: 轮询
@@ -900,7 +879,6 @@ resources_detail:
   per_server_placement_desc: 在哪些服务器上运行副本，以及每台服务器运行多少个。
   replicas_label: 个副本
   weight_label: 权重
-  running_of_requested: 运行中，共请求 %{total} 个
   running: 运行中
   applying: 正在应用…
   git_configuration: Git 配置
@@ -965,11 +943,9 @@ resources_detail:
   download_logs: 下载日志
   follow_autoscroll: 跟随（自动滚动）
   no_logs: 没有可用的日志
-  matches: 个匹配项
   backup_now: 立即备份
   edit_schedule: 编辑计划
   delete_schedule: 删除计划
-  backups: 个备份
   never: 从不
   add_schedule: 添加计划
   backup_schedules: "备份计划"
@@ -984,7 +960,6 @@ resources_detail:
   run_now: 立即运行
   backup_history: 备份历史
   cluster_badge: 集群
-  backup_singular: 备份
   last: 上次
   no_backups_yet: 暂无备份
   manual: 手动
@@ -1012,8 +987,6 @@ resources_detail:
   edit_strip_checked_text: '后端在 <code class="text-[11px] px-1 rounded bg-gray-100 dark:bg-gray-800">/</code> 接收请求（前缀已去除）。'
   edit_strip_unchecked_text_prefix: 后端按原样接收完整路径（例如
   edit_strip_unchecked_text_suffix: "）— 用于路由已包含该前缀的 Telegram 风格 webhook。"
-  hosts_databases_prefix: 此服务托管了
-  user_database_label: 个用户数据库
   hosts_databases_suffix: 删除每个数据库后才能移除该服务。
   open_databases_tab: 打开「数据库」标签页
   delete_permanent_warning: 此操作将永久停止并移除该容器。
@@ -1096,7 +1069,6 @@ resources_detail:
   strategy_desc_sticky: Traefik 在首次请求时设置一个 Cookie，并将该客户端后续的每个请求固定到同一副本。内存中的 HTTP 会话或长连接 WebSocket 需要此策略。
   toast_min_replica: 至少需要 1 个副本
   toast_sticky_cookie_required: 会话保持策略需要一个 Cookie 名称
-  toast_scaled_to: 已扩缩容至 %{count} 个副本%{plural}
   err_scale_failed: 扩缩容失败
   toast_saved_redeploying: 已保存并正在重新部署...
   toast_env_saved: 环境变量已保存 — 重新部署以应用
@@ -1150,6 +1122,20 @@ resources_detail:
   err_cancel_failed: 取消失败
   confirm_rollback: 回滚到上一个版本？
   toast_rollback_started: 回滚已启动
+  replicas_lb_other: "%{count} 个副本 —— Traefik 在内部进行负载均衡"
+  rows_n_other: "%{count} 行"
+  rows_affected_n_other: "%{count} 行受影响"
+  rows_estimate_n_other: "%{count} 行（估计值）"
+  matches_n_other: "%{count} 个匹配项"
+  nodes_n_other: "%{count} 个节点"
+  deploying_n_other: "%{count} 个部署中"
+  running_of_requested_n_other: "%{count} 个运行中，共请求 %{total} 个"
+  domains_n_other: "%{count} 个域名"
+  reachable_via_domains_other: "可通过 %{count} 个域名访问"
+  replicas_n_other: "%{count} 个副本"
+  backups_n_other: "%{count} 个备份"
+  hosts_user_databases_other: "此服务托管了 %{count} 个用户数据库。"
+  toast_scaled_other: "已扩缩容至 %{count} 个副本"
 
 sources_list:
   title: 来源
@@ -1309,7 +1295,6 @@ packages_list:
   packument_ttl: Packument TTL（秒）
   max_cache_size: 最大缓存大小（MiB，0 = 无限制）
   max_cache_help: '后台 GC 会在总量超过此上限后丢弃最旧的 tarball。粗略参考：单次 <code>npm install next</code> 需要约 100 MiB；小型团队——2–5 GiB；CI / 共享镜像——20+ GiB。磁盘充裕的主机建议保留 0 表示无限制。'
-  cached_packages_suffix: 个已缓存的软件包
   on_disk_suffix: 在磁盘上
   saving: 保存中…
   save: 保存
@@ -1338,6 +1323,7 @@ packages_list:
   err_create_token: 创建令牌失败
   err_save: 保存失败
   saved: 已保存
+  cached_packages_other: "%{count} 个已缓存的软件包"
 
 # npm package detail (packages/detail.html).
 packages_detail:
@@ -1347,14 +1333,11 @@ packages_detail:
   badge_deprecated: 已弃用
   latest_deprecated_title: "`latest` 版本已弃用。"
   latest_label: "最新："
-  versions_plural: 个版本
-  versions_singular: 个版本
   bytes_total: 字节总计
   dist_tags_heading: Dist-tag
   dist_tags_manage_html: '在终端中使用 <code class="font-mono text-gray-700 dark:text-gray-300">npm dist-tag add/rm</code> 进行管理。'
   versions_heading_downloaded: 已下载的版本
   versions_heading: 版本
-  manifest_only_note: '更多版本仅作为元数据缓存 · 当客户端安装时 tarball 才会落到磁盘上。'
   unpublish_package_btn: 取消发布软件包
   col_version: 版本
   col_size: 大小
@@ -1383,6 +1366,8 @@ packages_detail:
   deprecate_prompt_default: 请使用最新版本
   unpublish_version_confirm: '取消发布 %{name}@%{version}？安装此精确版本的操作将开始失败。'
   unpublish_package_confirm: '取消发布 %{name} 的所有版本？在您重新发布之前，该软件包对每次安装都将返回 404。'
+  manifest_only_other: "另有 %{count} 个版本仅作为元数据缓存 · 当客户端安装时 tarball 才会落到磁盘上。"
+  versions_other: "%{count} 个版本"
 
 # S3 storages list (s3/list.html).
 s3_list:
@@ -1534,7 +1519,6 @@ networks_list:
   create_network: 创建网络
   default_badge: 默认
   driver_label: '驱动： '
-  service_count_suffix: ' 个服务'
   delete: 删除
   empty_state: 未找到网络
   name_label: 名称
@@ -1545,6 +1529,7 @@ networks_list:
   toast_created: 网络已创建
   toast_deleted: 网络已删除
   confirm_delete: '删除网络“%{name}”？'
+  services_n_other: "%{count} 个服务"
 
 # Docker containers list (containers/list.html).
 containers_list:
@@ -1562,7 +1547,9 @@ containers_list:
   action_stop: 停止
   action_restart: 重启
   empty: 未找到容器
-  action_done: 容器已%{action}
+  toast_started: 容器已启动
+  toast_stopped: 容器已停止
+  toast_restarted: 容器已重启
 
 # Docker container detail (containers/detail.html).
 containers_detail:
@@ -1582,7 +1569,6 @@ containers_detail:
   paused: 已暂停
   clear: 清除
   no_logs: 暂无可用日志
-  action_success: 容器%{action}
 
 # Docker images list (images/list.html).
 images_list:
@@ -1713,7 +1699,6 @@ settings_index:
   every_7_days: 每 7 天
   unused_images: 未使用的镜像
   unused_images_desc: 没有任何容器或服务引用的已标记镜像
-  images_to_remove: 个镜像将被删除
   freed: '已释放 '
   cleanup_failed: 清理失败：
   nothing_to_clean: 无需清理
@@ -1721,8 +1706,6 @@ settings_index:
   autobuild_desc: 控制可并行运行的 Railpack 构建数量。每个构建在编译期间可能使用数 GB 内存，因此默认上限 1 对于小型 VPS 主机是安全的选择。仅当主机有空余容量时才提高此值。
   currently_running: 当前运行中
   currently_running_desc: 实时信号量中的活跃许可数
-  parallel_build_one: ' 个并行构建'
-  parallel_build_other: ' 个并行构建'
   max_parallel_builds: 最大并行构建数
   saved_value_range: '已保存的值（在下次 pier-core 重启时应用）。范围：'
   saving: 保存中…
@@ -1815,6 +1798,8 @@ settings_index:
   session_revoked: 会话已撤销
   confirm_logout_others: 登出所有其他会话？
   sessions_revoked_count: 已撤销 %{count} 个会话
+  images_will_be_removed_other: "%{count} 个镜像将被删除"
+  parallel_builds_other: "%{count} 个并行构建"
 
 # Settings — system logs (settings/logs.html).
 settings_logs:
@@ -1918,7 +1903,6 @@ settings_notifications:
   metric_docker_cleanup_failure: docker 清理失败
   metric_server_reachable: 服务器恢复在线
   fires_on_every: 每次 %{label} 时触发
-  unit_days: ' 天'
   sustained_suffix: ' 持续 %{min} 分钟'
   load_alerts_failed: '加载告警失败： '
   threshold_updated: 阈值已更新
@@ -1936,6 +1920,7 @@ settings_notifications:
   load_slack_failed: '加载 slack 失败： '
   enter_slack_first: 请先输入 Slack webhook URL
   test_slack_sent: 测试 Slack 消息已发送
+  days_other: "%{count} 天"
 
 # Settings — updates (settings/updates.html).
 settings_updates:
@@ -2019,7 +2004,6 @@ account_security:
   tfa_title: 双重认证
   not_enabled: 未启用。每次登录时需额外输入认证器应用生成的一次性验证码。
   enabled_since: 启用时间
-  recovery_codes_left: 个恢复码剩余。
   enable_2fa: 启用 2FA
   disable_2fa: 禁用 2FA
   step1_scan: 1. 使用认证器应用扫描
@@ -2036,6 +2020,7 @@ account_security:
   disable_failed: 禁用失败
   notice_enabled: 2FA 已启用 — 您下次登录将需要输入验证码。
   notice_disabled: 2FA 已禁用。
+  recovery_codes_remaining_other: "剩余 %{count} 个恢复码。"
 
 # Audit log (audit/index.html).
 audit_index:
@@ -2087,8 +2072,6 @@ team_index:
   working: 处理中…
   invite_link_intro: 将此一次性链接发送给
   invite_link_warning: 此链接不会再次显示。
-  expires_in_prefix: 将于
-  expires_in_suffix: 小时后过期。
   done: 完成
   toast_load_failed: 加载失败
   toast_invite_failed: 邀请失败
@@ -2098,6 +2081,7 @@ team_index:
   prompt_new_role: '为 %{username} 设置新的全局角色（owner/admin/user）：'
   toast_role_updated: 角色已更新
   toast_role_change_failed: 角色更改失败
+  expires_in_hours_other: "将于 %{count} 小时后过期。"
 
 # Tasks list (tasks/list.html).
 tasks_list:
@@ -2198,18 +2182,17 @@ schedules_list:
   toast_created: 计划已创建
   toast_create_failed: 创建失败
   toast_toggle_failed: 切换失败
-  toast_run_status: 运行 %{status}
   toast_run_failed: 运行失败
   confirm_delete: '删除计划 "%{name}"？'
   toast_deleted: 计划已删除
   toast_delete_failed: 删除失败
+  toast_run_success: "运行成功"
 
 # Architecture canvas (canvas.html).
 canvas:
   title: 架构
   dashboard: 仪表盘
   architecture: 架构
-  services_suffix: 个服务
   create: 创建
   show_dependency_arrows: 显示依赖箭头
   deps: 依赖
@@ -2248,7 +2231,6 @@ canvas:
   legend_failed: 失败
   legend_deploying: 部署中
   legend_stopped: 已停止
-  action_initiated: "已发起 %{action}"
   failed_to_load_template: 加载模板失败
   name_is_required: 名称为必填项
   log_deploying: '正在部署 %{template} "%{name}"...'
@@ -2265,6 +2247,11 @@ canvas:
   layout_reset_done: 布局已重置
   standalone: 独立服务
   collapse_hint: 双击折叠/展开
+  services_n_other: "%{count} 个服务"
+  initiated_start: "已发起启动"
+  initiated_stop: "已发起停止"
+  initiated_restart: "已发起重启"
+  initiated_redeploy: "已发起重新部署"
 
 # Support modal partial (partials/support_modal.html).
 backups_page:
@@ -2680,6 +2667,8 @@ errors:
     target_not_paired: "目标 %{v} 未为联邦配对；请在 /servers/<id> 中设置其令牌"
     target_rejected_create: "目标拒绝了创建：%{v}"
     target_deploy_failed: "目标部署失败（目标行已回滚）：%{v}"
+    reason_named_volumes: "顶层 `volumes:` 块声明了命名卷"
+    reason_volume_entry: "服务使用了非 bind 挂载的卷条目：%{entry}"
   project_members:
     unknown_project_role: "未知的 project_role：%{v}"
     user_not_found: 未找到用户
@@ -2828,3 +2817,44 @@ db_field:
   hint_new: Pier 会先创建一个独立的 PostgreSQL 服务，再在其中创建数据库和用户，然后部署此服务。删除此服务时 PostgreSQL 会保留。
   hint_existing: Pier 会在所选的 PostgreSQL 中为此服务创建数据库和用户。
   hint_url: 数据库必须已存在，并且可从本服务器访问。
+status_words:
+  pending: "待处理"
+  authorized: "已授权"
+  expired: "已过期"
+  running: "运行中"
+  success: "成功"
+  failed: "失败"
+  cancelled: "已取消"
+  timeout: "超时"
+  unreachable: "无法访问"
+state_labels:
+  running: "运行中"
+  stopped: "已停止"
+  exited: "已退出"
+  created: "已创建"
+  restarting: "重启中"
+  paused: "已暂停"
+  dead: "已失效"
+  removing: "删除中"
+  deploying: "部署中"
+  building: "构建中"
+  pending: "等待中"
+  queued: "排队中"
+  provisioning: "准备中"
+  failed: "失败"
+  error: "错误"
+  success: "成功"
+  completed: "已完成"
+  cancelled: "已取消"
+  timeout: "超时"
+  partial: "部分完成"
+  skipped: "已跳过"
+  online: "在线"
+  offline: "离线"
+  unreachable: "不可达"
+  unknown: "未知"
+  active: "活动"
+  application: "应用"
+  database: "数据库"
+  git: "git"
+  service: "服务"

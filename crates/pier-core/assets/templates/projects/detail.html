@@ -116,14 +116,14 @@
                         </div>
                         <div class="min-w-0">
                             <h3 class="text-sm font-medium text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors truncate" x-text="svc.name"></h3>
-                            <p class="text-xs text-gray-500 truncate" x-text="formatCatalogName(svc.catalog_id) + ' · ' + (svc.category || svc.service_type)"></p>
+                            <p class="text-xs text-gray-500 truncate" x-text="formatCatalogName(svc.catalog_id) + ' · ' + (stateLabel(svc.category) || svc.service_type)"></p>
                         </div>
                     </div>
                     <div class="flex items-center justify-between text-xs mt-3 pt-3 border-t border-gray-100 dark:border-gray-800">
                         <div class="flex items-center gap-4">
                             <span class="inline-flex items-center gap-1">
                                 <span class="w-1.5 h-1.5 rounded-full" :class="svc.status === 'running' && svc.live_problem ? 'bg-red-500' : svc.status === 'running' ? 'bg-green-500' : svc.status === 'failed' ? 'bg-red-500' : 'bg-yellow-400'"></span>
-                                <span class="text-gray-500" x-text="svc.status === 'running' && svc.live_problem ? svc.live_problem : svc.status"></span>
+                                <span class="text-gray-500" x-text="svc.status === 'running' && svc.live_problem ? svc.live_problem : stateLabel(svc.status)"></span>
                             </span>
                             <span x-show="svc.primary_domain"
                                   class="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400"
@@ -244,8 +244,7 @@
             <template x-if="services.length > 0">
                 <div>
                     <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">
-                        {{ t('projects_detail.has_services_prefix') }} <strong x-text="services.length"></strong>
-                        {{ t('projects_detail.service_singular') }}<span x-show="services.length !== 1">{{ t('projects_detail.service_plural_suffix') }}</span>.
+                        <span x-text="pl(services.length, {{ pf('projects_detail.has_services') }})"></span>
                         {{ t('projects_detail.delete_services_first') }}
                     </p>
                     <div class="bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg p-3 mb-4 max-h-40 overflow-y-auto">

@@ -87,9 +87,9 @@ pub fn check_stack_stateless(compose_yaml: &str) -> StatelessVerdict {
         // the canonical compose form for declaring named volumes —
         // if it exists at all, this stack has state.
         if indent == 0 && stripped.starts_with("volumes:") {
-            return StatelessVerdict::Stateful(
-                "top-level `volumes:` block declares named volumes".into(),
-            );
+            return StatelessVerdict::Stateful(crate::i18n::te(
+                "errors.migration.reason_named_volumes",
+            ));
         }
 
         // A line that looks like a service-level `volumes:` block
@@ -119,8 +119,9 @@ pub fn check_stack_stateless(compose_yaml: &str) -> StatelessVerdict {
                     || entry.starts_with("'/")
                     || entry.starts_with("'.");
                 if !looks_bind {
-                    return StatelessVerdict::Stateful(format!(
-                        "service uses non-bind volume entry: {entry}"
+                    return StatelessVerdict::Stateful(crate::i18n::te_args(
+                        "errors.migration.reason_volume_entry",
+                        &[("entry", entry)],
                     ));
                 }
             } else if !item.starts_with('-') {

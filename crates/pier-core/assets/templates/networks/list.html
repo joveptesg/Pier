@@ -36,7 +36,7 @@
                             </div>
                             <div class="flex items-center gap-3 mt-0.5">
                                 <span class="text-xs text-gray-400" x-text="'{{ t('networks_list.driver_label') }}' + net.driver"></span>
-                                <span class="text-xs text-gray-400" x-text="net.service_count + '{{ t('networks_list.service_count_suffix') }}'"></span>
+                                <span class="text-xs text-gray-400" x-text="pl(net.service_count, {{ pf('networks_list.services_n') }})"></span>
                             </div>
                         </div>
                     </div>

@@ -34,6 +34,14 @@ pub fn init_templates() -> Environment<'static> {
     // "zh-CN"). Used by the language switcher to highlight the selected entry.
     env.add_function("current_locale", crate::i18n::current_locale);
 
+    // Plurals: `{{ tn("base", n) }}` picks the `<base>_one/_few/_many/_other`
+    // form for a count known at render time; `{{ pf("base") }}` emits all forms
+    // as a JS object for the `pl(n, forms)` helper in `base.html`, for counts
+    // computed in the browser.
+    env.add_function("tn", crate::i18n::translate_plural);
+    env.add_function("pf", crate::i18n::plural_forms_js);
+    env.add_function("state_labels_js", crate::i18n::state_labels_js);
+
     tracing::info!("Loaded {} templates", TemplateAssets::iter().count());
     env
 }
@@ -83,8 +91,8 @@ mod tests {
         assert!(dashboard.contains("Notifications"));
         // t() embedded inside an Alpine x-text expression is rendered too.
         assert!(dashboard.contains("+ ' running'"));
-        // Plural noun from base.html's deploy badge expression.
-        assert!(dashboard.contains("'deployments'"));
+        // Plural forms from base.html's deploy badge, emitted by pf().
+        assert!(dashboard.contains("other:'%{count} deployments'"));
 
         let login = env
             .get_template("login.html")
@@ -203,7 +211,7 @@ mod tests {
                     // Minimal mocks for templates that `| tojson` a server object
                     // into Alpine x-data (packages/detail.html) or take the
                     // `| length` of a server list (settings/logs.html).
-                    package => minijinja::context! { name => "demo", unpublished => false },
+                    package => minijinja::context! { name => "demo", unpublished => false, version_count => 3 },
                     units => Vec::<&str>::new(),
                 })
                 .unwrap_or_else(|e| panic!("{tpl} renders: {e}"));
@@ -254,6 +262,10 @@ mod tests {
     fn all_templates_parse() {
         let mut env = Environment::new();
         env.add_function("t", crate::i18n::translate);
+        env.add_function("tn", crate::i18n::translate_plural);
+        env.add_function("pf", crate::i18n::plural_forms_js);
+        env.add_function("state_labels_js", crate::i18n::state_labels_js);
+        env.add_function("current_locale", crate::i18n::current_locale);
         for path in TemplateAssets::iter() {
             let file = TemplateAssets::get(&path).expect("embedded asset");
             let content = std::str::from_utf8(file.data.as_ref()).expect("utf8 template");

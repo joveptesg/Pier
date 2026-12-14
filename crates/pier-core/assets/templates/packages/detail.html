@@ -32,7 +32,7 @@
         </div>
         <div class="text-right text-xs text-gray-500 space-y-0.5">
             <p>{{ t('packages_detail.latest_label') }} {% if package.latest_version %}<span class="font-mono text-gray-700 dark:text-gray-300">{{ package.latest_version }}</span>{% else %}—{% endif %}</p>
-            <p>{{ package.version_count }} {% if package.version_count != 1 %}{{ t('packages_detail.versions_plural') }}{% else %}{{ t('packages_detail.versions_singular') }}{% endif %}</p>
+            <p>{{ tn('packages_detail.versions', package.version_count) }}</p>
             <p>{{ package.total_size }} {{ t('packages_detail.bytes_total') }}</p>
         </div>
     </div>
@@ -80,7 +80,7 @@
                     {% if package.is_proxy %}{{ t('packages_detail.versions_heading_downloaded') }}{% else %}{{ t('packages_detail.versions_heading') }}{% endif %}
                 </p>
                 {% if manifest_only_count > 0 %}
-                <p class="text-[11px] text-gray-500 mt-0.5">+{{ manifest_only_count }} {{ t('packages_detail.manifest_only_note') }}</p>
+                <p class="text-[11px] text-gray-500 mt-0.5">{{ tn('packages_detail.manifest_only', manifest_only_count) }}</p>
                 {% endif %}
             </div>
             {% if not package.unpublished %}

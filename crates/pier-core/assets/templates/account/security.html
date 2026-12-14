@@ -18,8 +18,8 @@
                     {{ t('account_security.not_enabled') }}
                 </p>
                 <p class="text-xs text-emerald-600 dark:text-emerald-400 mt-1" x-show="status && status.enabled" x-cloak>
-                    {{ t('account_security.enabled_since') }} <span x-text="status.enabled_at"></span> ·
-                    <span x-text="status.recovery_codes_remaining"></span> {{ t('account_security.recovery_codes_left') }}
+                    {{ t('account_security.enabled_since') }} <span x-text="status?.enabled_at"></span> ·
+                    <span x-text="pl(status?.recovery_codes_remaining ?? 0, {{ pf('account_security.recovery_codes_remaining') }})"></span>
                 </p>
             </div>
             <div class="shrink-0">

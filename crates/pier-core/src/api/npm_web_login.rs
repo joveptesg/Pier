@@ -346,7 +346,7 @@ async fn authorize_session(
         if status != "pending" {
             return Err(AppError::Conflict(crate::i18n::te_args(
                 "errors.npm_web_login.session_already_status",
-                &[("v", &status)],
+                &[("v", &crate::i18n::status_word(&status))],
             )));
         }
 

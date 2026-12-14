@@ -230,7 +230,7 @@
                                         class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg
                                                text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
                                     <template x-for="n in nodeCountOptions" :key="n">
-                                        <option :value="n" x-text="n + ' {{ t('resources_create.nodes_suffix') }}'" :selected="n === nodeCount"></option>
+                                        <option :value="n" x-text="pl(n, {{ pf('resources_create.nodes_n') }})" :selected="n === nodeCount"></option>
                                     </template>
                                 </select>
                             </div>
@@ -318,7 +318,7 @@
                                 </template>
                             </select>
                             <p x-show="loadingRepos" class="text-xs text-gray-400 mt-1">{{ t('resources_create.loading_repositories') }}</p>
-                            <p x-show="deployedRepos.size > 0 && !loadingRepos" class="text-[11px] text-gray-400 mt-1" x-text="deployedRepos.size + ' {{ t('resources_create.repos_already_deployed_hint') }}'"></p>
+                            <p x-show="deployedRepos.size > 0 && !loadingRepos" class="text-[11px] text-gray-400 mt-1" x-text="pl(deployedRepos.size, {{ pf('resources_create.repos_already_deployed') }})"></p>
                             <a x-show="sourceId && !loadingRepos" :href="'https://github.com/apps/' + sources.find(s=>s.id===sourceId)?.name?.replace('GitHub App: ','') + '/installations/new'" target="_blank"
                                class="text-xs text-blue-500 hover:text-blue-400 mt-1 inline-block">{{ t('resources_create.change_repos_github') }}</a>
                         </div>

@@ -227,7 +227,7 @@ pub async fn cancel_run(state: &SharedState, task_id: &str) -> Result<(), AppErr
         if models::is_terminal(&run.status) {
             return Err(AppError::Conflict(crate::i18n::te_args(
                 "errors.executor.task_already_status",
-                &[("v", &run.status)],
+                &[("v", &crate::i18n::status_word(&run.status))],
             )));
         }
         let _ = models::run_mark_cancelled(&db, task_id);
