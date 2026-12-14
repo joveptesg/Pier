@@ -42,13 +42,29 @@ use state::AppState;
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    // One-shot CLI modes handled before the long-lived server starts.
-    // Usage: `pier --import-bundle path/to/bundle.json` — hydrate a fresh DB
-    // from a bundle exported by another core's `/api/v1/servers/{id}/promote-bundle`
-    // endpoint, then exit.
-    let args: Vec<String> = std::env::args().collect();
-    if args.len() >= 3 && args[1] == "--import-bundle" {
-        return import_bundle_cli(&args[2]);
+    // One-shot CLI modes handled before the long-lived server starts. Anything
+    // unrecognised exits instead of falling through: `pier --version` used to
+    // boot a second server (with its own data dir under the current directory).
+    // `--import-bundle path/to/bundle.json` hydrates a fresh DB from a bundle
+    // exported by another core's `/api/v1/servers/{id}/promote-bundle`.
+    const USAGE: &str = "Usage: pier [--import-bundle <bundle.json> | --version | --help]\n\
+                         With no arguments, starts the Pier server.";
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.first().map(String::as_str) {
+        None => {}
+        Some("--version" | "-V") => {
+            println!("pier {}", env!("CARGO_PKG_VERSION"));
+            return Ok(());
+        }
+        Some("--help" | "-h") => {
+            println!("{USAGE}");
+            return Ok(());
+        }
+        Some("--import-bundle") if args.len() == 2 => return import_bundle_cli(&args[1]),
+        Some(_) => {
+            eprintln!("error: unexpected arguments: {}\n{USAGE}", args.join(" "));
+            std::process::exit(2);
+        }
     }
 
     let config = PierConfig::from_env();

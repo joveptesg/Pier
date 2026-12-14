@@ -935,6 +935,27 @@ LOG "Promotion complete. Visit http://$(hostname -I | awk '{{print $1}}'):$CORE_
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    // Flags first, so `pier-agent --version` never boots a second agent.
+    // The unit starts it with no arguments.
+    const USAGE: &str = "Usage: pier-agent [--version | --help]\n\
+                         With no arguments, starts the agent (run by systemd).";
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.first().map(String::as_str) {
+        None => {}
+        Some("--version" | "-V") => {
+            println!("pier-agent {}", env!("CARGO_PKG_VERSION"));
+            return Ok(());
+        }
+        Some("--help" | "-h") => {
+            println!("{USAGE}");
+            return Ok(());
+        }
+        Some(_) => {
+            eprintln!("error: unexpected arguments: {}\n{USAGE}", args.join(" "));
+            std::process::exit(2);
+        }
+    }
+
     tracing_subscriber::fmt()
         .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()))
         .init();

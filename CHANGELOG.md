@@ -9,6 +9,13 @@ Update a running panel from **Settings → Updates**.
 
 ## [Unreleased]
 
+### Fixed
+- `pier --version` started a second copy of the server instead of printing
+  the version. `pier`, `pier-agent` and `pier-net-helper` now answer
+  `--version` and `--help` and refuse unknown arguments without starting;
+  before, a stray `pier-net-helper --version` run as root could take over the
+  running helper's socket.
+
 ## [1.7.5] - 2026-12-15
 
 ### Added

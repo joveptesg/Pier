@@ -1,2 +1,9 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Files that run on Linux servers stay LF in every checkout and `git archive`,
+# whatever core.autocrlf says (a CRLF install.sh fails with `bash\r`).
+*.sh       text eol=lf
+*.service  text eol=lf
+*.path     text eol=lf
+Dockerfile text eol=lf

@@ -801,6 +801,27 @@ mod imp {
 #[cfg(unix)]
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    // Handle flags before `run()`, which unlinks and re-binds the socket: a
+    // stray `pier-net-helper --version` as root used to hijack the live
+    // helper's socket. The unit starts it with no arguments.
+    const USAGE: &str = "Usage: pier-net-helper [--version | --help]\n\
+                         With no arguments, starts the helper (run by systemd).";
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.first().map(String::as_str) {
+        None => {}
+        Some("--version" | "-V") => {
+            println!("pier-net-helper {}", env!("CARGO_PKG_VERSION"));
+            return Ok(());
+        }
+        Some("--help" | "-h") => {
+            println!("{USAGE}");
+            return Ok(());
+        }
+        Some(_) => {
+            eprintln!("error: unexpected arguments: {}\n{USAGE}", args.join(" "));
+            std::process::exit(2);
+        }
+    }
     imp::run().await
 }
 
