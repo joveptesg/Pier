@@ -344,6 +344,58 @@
             return Array.from(arr, b => charset[b % charset.length]).join('');
         }
 
+        // Catalog fields of type "database" (api/linked_db.rs). The form keeps
+        // the choice ('' | 'new:<ver>' | 'service:<id>' | 'url') and the URL
+        // apart; databaseFieldValue() turns them into what the API expects.
+        const DB_FIELD_TEXT = {
+            newPg: {{ t('db_field.new_pg') | tojson }},
+            notRunning: {{ t('db_field.not_running') | tojson }},
+            urlRequired: {{ t('db_field.url_required') | tojson }},
+            hintNew: {{ t('db_field.hint_new') | tojson }},
+            hintExisting: {{ t('db_field.hint_existing') | tojson }},
+            hintUrl: {{ t('db_field.hint_url') | tojson }},
+        };
+
+        // "New PostgreSQL" and the PostgreSQL services already in Pier. Both
+        // need the new service on this server: the database is set up through
+        // the local Docker daemon. `disabled` is always set: Alpine binds an
+        // undefined `c.disabled` as "" and that disables the option.
+        function databaseFieldChoices(field, resources, onThisServer) {
+            if (!onThisServer) return [];
+            const out = (field.new_versions || []).map(v => ({
+                value: 'new:' + v,
+                label: DB_FIELD_TEXT.newPg.replace('%{version}', v.replace(/-alpine$/, '')),
+                disabled: false,
+            }));
+            for (const r of (resources || [])) {
+                if (!(field.engines || []).includes(r.catalog_id) || r.remote || r.cluster_mode === 'cluster') continue;
+                const running = r.status === 'running';
+                out.push({
+                    value: 'service:' + r.id,
+                    label: r.name + ' (' + r.catalog_id + ')' + (running ? '' : ' — ' + DB_FIELD_TEXT.notRunning),
+                    disabled: !running,
+                });
+            }
+            return out;
+        }
+
+        function databaseFieldHint(choice) {
+            choice = choice || '';
+            if (choice.startsWith('new:')) return DB_FIELD_TEXT.hintNew;
+            if (choice.startsWith('service:')) return DB_FIELD_TEXT.hintExisting;
+            if (choice === 'url') return DB_FIELD_TEXT.hintUrl;
+            return '';
+        }
+
+        // The config value for the API, or null (after a toast) when the URL
+        // choice was left empty.
+        function databaseFieldValue(choice, url) {
+            if (choice !== 'url') return choice || '';
+            const u = (url || '').trim();
+            if (!u) { toast(DB_FIELD_TEXT.urlRequired, 'error'); return null; }
+            return u;
+        }
+
         function copyText(text) {
             if (navigator.clipboard && window.isSecureContext) {
                 navigator.clipboard.writeText(text).then(() => toast('{{ t('common.copied') }}')).catch(() => fallbackCopy(text));

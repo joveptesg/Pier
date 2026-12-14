@@ -685,7 +685,7 @@ where
 /// Reject create when a service with the same (project_id, name) already exists.
 /// Returns `AppError::ResourceNameConflict` carrying the existing service id so the UI
 /// can offer "Open existing" / Retry instead of silently creating a duplicate row.
-fn check_name_available(
+pub(crate) fn check_name_available(
     state: &SharedState,
     project_id: Option<&str>,
     name: &str,
@@ -712,6 +712,26 @@ pub async fn create(
     State(state): State<SharedState>,
     axum::Extension(user): axum::Extension<AuthUser>,
     Json(body): Json<CreateResourceRequest>,
+) -> AppResult<Json<serde_json::Value>> {
+    create_resource(state, user, body).await
+}
+
+/// The create handler as a plain call, boxed so it can recurse: a catalog
+/// field of `type = "database"` may create its PostgreSQL service first
+/// (see [`super::linked_db`]).
+pub(crate) fn create_resource(
+    state: SharedState,
+    user: AuthUser,
+    body: CreateResourceRequest,
+) -> std::pin::Pin<Box<dyn std::future::Future<Output = AppResult<Json<serde_json::Value>>> + Send>>
+{
+    Box::pin(create_resource_inner(state, user, body))
+}
+
+async fn create_resource_inner(
+    state: SharedState,
+    user: AuthUser,
+    body: CreateResourceRequest,
 ) -> AppResult<Json<serde_json::Value>> {
     let name = body.name.trim().to_string();
     if name.is_empty() {
@@ -864,18 +884,197 @@ pub async fn create(
         .env
         .iter()
         .filter(|(k, _)| !vars.contains_key(*k))
-        .map(|(k, v)| {
-            let val = v
-                .default
-                .as_ref()
-                .map(|d| catalog::substitute(d, &vars))
-                .unwrap_or_default();
-            (k.clone(), val)
-        })
+        .map(|(k, v)| (k.clone(), v.initial_value(&vars)))
         .collect();
     for (k, v) in env_defaults {
         vars.insert(k, v);
     }
+
+    // A `type = "database"` field: link the service to PostgreSQL. Runs before
+    // anything is written for this service, so a refusal leaves nothing behind.
+    let linked_db =
+        super::linked_db::prepare(&state, &user, &body, &item, &name, &mut vars).await?;
+    create_catalog_service(
+        &state,
+        &body,
+        &item,
+        &name,
+        &stack_name,
+        service_id,
+        vars,
+        linked_db,
+    )
+    .await
+}
+
+/// The standard catalog path after the template vars are settled: ports,
+/// the `services` row, the compose file and the background deploy.
+///
+/// A failure also drops a database [`super::linked_db::prepare`] just made in
+/// an existing PostgreSQL, so a refused create leaves nothing behind there.
+#[allow(clippy::too_many_arguments)]
+async fn create_catalog_service(
+    state: &SharedState,
+    body: &CreateResourceRequest,
+    item: &catalog::CatalogItem,
+    name: &str,
+    stack_name: &str,
+    service_id: String,
+    vars: HashMap<String, String>,
+    linked_db: Option<super::linked_db::LinkedDb>,
+) -> AppResult<Json<serde_json::Value>> {
+    let result =
+        create_catalog_service_inner(state, body, item, name, stack_name, &service_id, vars).await;
+    let deploy = match result {
+        Ok(CatalogCreated::Done(resp)) => return Ok(resp),
+        Ok(CatalogCreated::Deploy(deploy)) => *deploy,
+        Err(e) => {
+            if let Some(l) = linked_db.filter(|l| !l.pending) {
+                super::databases::drop_pg_database(
+                    state,
+                    &l.pg_service_id,
+                    &l.container,
+                    &l.superuser,
+                    &l.name,
+                )
+                .await;
+            }
+            return Err(e);
+        }
+    };
+
+    match linked_db {
+        // The new PostgreSQL is still starting: deploy once its database exists.
+        Some(l) if l.pending => spawn_deploy_after_linked_db(
+            state,
+            l,
+            &deploy.conn,
+            &service_id,
+            stack_name,
+            &deploy.yaml,
+            deploy.auth,
+            deploy.follow_up,
+        ),
+        _ => spawn_catalog_deploy(
+            state,
+            &deploy.conn,
+            &service_id,
+            stack_name,
+            &deploy.yaml,
+            deploy.auth,
+            deploy.follow_up,
+        ),
+    }
+    Ok(deploy.response)
+}
+
+/// What [`create_catalog_service_inner`] leaves to its caller.
+enum CatalogCreated {
+    /// Fully handled (cluster deploys spawn their own task).
+    Done(Json<serde_json::Value>),
+    /// Row and compose are stored; the deploy still has to be started.
+    Deploy(Box<PendingDeploy>),
+}
+
+/// A standalone deploy that is ready to be started.
+struct PendingDeploy {
+    conn: crate::api::servers::AgentConn,
+    yaml: String,
+    auth: crate::docker::compose::ComposeAuth,
+    follow_up: DeployFollowUp,
+    response: Json<serde_json::Value>,
+}
+
+/// Deploy a service whose new PostgreSQL ([`super::linked_db`]) is still
+/// starting: wait for it, create the role and database, then hand over to the
+/// normal background deploy. A failure settles the service as `failed` with
+/// the reason in its Deployments tab; the PostgreSQL service stays.
+#[allow(clippy::too_many_arguments)]
+fn spawn_deploy_after_linked_db(
+    state: &SharedState,
+    linked: super::linked_db::LinkedDb,
+    conn: &crate::api::servers::AgentConn,
+    service_id: &str,
+    stack_name: &str,
+    yaml: &str,
+    auth: crate::docker::compose::ComposeAuth,
+    follow_up: DeployFollowUp,
+) {
+    let state = state.clone();
+    let conn = conn.clone();
+    let service_id = service_id.to_string();
+    let stack_name = stack_name.to_string();
+    let yaml = yaml.to_string();
+
+    tokio::spawn(async move {
+        let log_id = match state.db.lock() {
+            Ok(db) => {
+                let id = begin_deployment_log(&db, &service_id, "database");
+                append_deployment_log(
+                    &db,
+                    &id,
+                    &format!(
+                        "Waiting for PostgreSQL {} to accept connections…",
+                        linked.container
+                    ),
+                );
+                id
+            }
+            Err(e) => {
+                tracing::error!("Deploy for {}: DB lock failed: {e}", follow_up.name);
+                return;
+            }
+        };
+
+        match super::linked_db::wait_and_provision(&state, &linked).await {
+            Ok(msg) => {
+                if let Ok(db) = state.db.lock() {
+                    finish_deployment_log(&db, &log_id, "success", &msg);
+                }
+                spawn_catalog_deploy(
+                    &state,
+                    &conn,
+                    &service_id,
+                    &stack_name,
+                    &yaml,
+                    auth,
+                    follow_up,
+                );
+            }
+            Err(msg) => {
+                tracing::error!("Deploy for {}: {msg}", follow_up.name);
+                if let Ok(db) = state.db.lock() {
+                    let _ = db.execute(
+                        "UPDATE services SET status = 'failed', updated_at = datetime('now')
+                         WHERE id = ?1 AND status = 'deploying'",
+                        [&service_id],
+                    );
+                    finish_deployment_log(&db, &log_id, "failed", &msg);
+                }
+            }
+        }
+    });
+}
+
+/// Ports, the `services` row and the compose file for a standard catalog
+/// service. Unchanged from when it was inline in `create`, except that the
+/// standalone deploy is returned to the caller instead of being spawned here.
+#[allow(clippy::too_many_arguments)]
+async fn create_catalog_service_inner(
+    state: &SharedState,
+    body: &CreateResourceRequest,
+    item: &catalog::CatalogItem,
+    name: &str,
+    stack_name: &str,
+    service_id: &str,
+    mut vars: HashMap<String, String>,
+) -> AppResult<CatalogCreated> {
+    let state = state.clone();
+    let (name, stack_name, service_id) = (
+        name.to_string(),
+        stack_name.to_string(),
+        service_id.to_string(),
+    );
 
     // Determine port pool — uses project's range if set, otherwise global.
     let (port_start, port_end) = with_db(&state, |db| {
@@ -988,7 +1187,7 @@ pub async fn create(
                 body.catalog_id,
                 item.meta.category,
                 crate::crypto::encrypt_env_json(&serde_json::to_string(&vars).unwrap_or_else(|_| "{}".into())),
-                catalog::resolve_image(&item, &vars),
+                catalog::resolve_image(item, &vars),
             ],
         )?;
         // Catalog flow: honour body.host_port for single-port templates only.
@@ -1330,7 +1529,7 @@ pub async fn create(
             })
             .collect();
 
-        return Ok(Json(serde_json::json!({
+        return Ok(CatalogCreated::Done(Json(serde_json::json!({
             "ok": true,
             "id": service_id,
             "name": name,
@@ -1338,7 +1537,7 @@ pub async fn create(
             "deployment_mode": "cluster",
             "node_count": node_count,
             "ports": ports_json,
-        })));
+        }))));
     }
 
     // ── Standard (standalone) compose YAML ─────────────────
@@ -1358,7 +1557,7 @@ pub async fn create(
         catalog::build_from_template(&compose.template, &vars)
     } else if remote {
         catalog::build_compose_yaml_scaled(
-            &item,
+            item,
             &service_id,
             &name,
             &vars,
@@ -1368,7 +1567,7 @@ pub async fn create(
         )
     } else {
         catalog::build_compose_yaml(
-            &item,
+            item,
             &service_id,
             &name,
             &vars,
@@ -1409,7 +1608,7 @@ pub async fn create(
         });
     }
 
-    // Hand the deploy to a background task instead of awaiting it here.
+    // The caller hands the deploy to a background task instead of awaiting it.
     //
     // Awaiting tied the whole deploy — image pull included — to the lifetime of
     // this HTTP request. axum drops the handler future the moment the client
@@ -1417,19 +1616,11 @@ pub async fn create(
     // write and pinned the row at 'deploying' forever. The task now owns the
     // log row, the final status and the auto-domain, and the operator can walk
     // away mid-pull. Same shape as `create_railpack_app`.
-    spawn_catalog_deploy(
-        &state,
-        &target_conn,
-        &service_id,
-        &stack_name,
-        &yaml,
-        deploy_auth,
-        DeployFollowUp {
-            name: name.clone(),
-            is_database: item.meta.category == "database",
-            http_port: pick_http_port(&allocated_ports),
-        },
-    );
+    let follow_up = DeployFollowUp {
+        name: name.clone(),
+        is_database: item.meta.category == "database",
+        http_port: pick_http_port(&allocated_ports),
+    };
 
     // Build response
     let ports_json: Vec<serde_json::Value> = allocated_ports
@@ -1443,12 +1634,18 @@ pub async fn create(
         })
         .collect();
 
-    Ok(Json(serde_json::json!({
-        "ok": true,
-        "id": service_id,
-        "name": name,
-        "status": "deploying",
-        "ports": ports_json,
+    Ok(CatalogCreated::Deploy(Box::new(PendingDeploy {
+        conn: target_conn,
+        yaml,
+        auth: deploy_auth,
+        follow_up,
+        response: Json(serde_json::json!({
+            "ok": true,
+            "id": service_id,
+            "name": name,
+            "status": "deploying",
+            "ports": ports_json,
+        })),
     })))
 }
 
@@ -2700,6 +2897,10 @@ pub async fn list(
             "git_repo_url": row.get::<_, Option<String>>(10)?,
             "primary_domain": row.get::<_, Option<String>>(11)?,
             "icon": icon,
+            // For the create form's "link a database" choice, which only
+            // offers standalone services on this server.
+            "cluster_mode": row.get::<_, Option<String>>(12)?,
+            "remote": !row.get::<_, bool>(13)?,
         }))
     };
 
@@ -2707,7 +2908,9 @@ pub async fn list(
         let mut stmt = db.prepare(
             "SELECT s.id, s.project_id, s.name, s.service_type, s.status, s.port, s.image,
                     s.catalog_id, s.category, s.created_at, s.git_repo_url,
-                    (SELECT domain FROM domains WHERE service_id = s.id ORDER BY created_at LIMIT 1) AS primary_domain
+                    (SELECT domain FROM domains WHERE service_id = s.id ORDER BY created_at LIMIT 1) AS primary_domain,
+                    s.cluster_mode,
+                    COALESCE((SELECT is_local FROM servers WHERE id = s.server_id), 1)
              FROM services s WHERE s.catalog_id IS NOT NULL ORDER BY s.created_at DESC",
         )?;
         let rows: Vec<serde_json::Value> = stmt
@@ -2719,7 +2922,9 @@ pub async fn list(
         let mut stmt = db.prepare(
             "SELECT s.id, s.project_id, s.name, s.service_type, s.status, s.port, s.image,
                     s.catalog_id, s.category, s.created_at, s.git_repo_url,
-                    (SELECT domain FROM domains WHERE service_id = s.id ORDER BY created_at LIMIT 1) AS primary_domain
+                    (SELECT domain FROM domains WHERE service_id = s.id ORDER BY created_at LIMIT 1) AS primary_domain,
+                    s.cluster_mode,
+                    COALESCE((SELECT is_local FROM servers WHERE id = s.server_id), 1)
              FROM services s
              JOIN project_members pm ON pm.project_id = s.project_id
              WHERE s.catalog_id IS NOT NULL AND pm.user_id = ?1

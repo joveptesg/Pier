@@ -2404,6 +2404,13 @@ errors:
     invalid_credentials: Invalid credentials
   resources:
     name_required: Name is required
+    linked_db_invalid: Unknown database choice
+    linked_db_local_only: A PostgreSQL from Pier can only be linked on this server and in standalone mode — use an external URL instead
+    linked_db_not_found: The selected PostgreSQL service was not found
+    linked_db_wrong_engine: The selected service is not a PostgreSQL this template can use
+    linked_db_not_running: The selected PostgreSQL is not running
+    linked_db_exists: "A database or role named '%{name}' already exists in that PostgreSQL — rename the service or use an external URL"
+    linked_db_name_taken: "A service named '%{name}' already exists — pick it from the list or rename this service"
     create_without_project_requires_admin: creating resources without a project requires Admin
     catalog_template_not_found: "Catalog template '%{name}' not found"
     no_cluster_mode_support: "'%{name}' does not support cluster mode"
@@ -2831,3 +2838,13 @@ errors:
 test_fixtures:
   plain: Spike works
   interp: "Hello, %{name}"
+db_field:
+  new_pg: New PostgreSQL %{version} (separate service)
+  existing_group: PostgreSQL in Pier
+  not_running: not running
+  url: External PostgreSQL (URL)…
+  url_placeholder: postgresql://user:password@host:5432/database
+  url_required: Enter the PostgreSQL URL
+  hint_new: Pier creates a separate PostgreSQL service, then a database and user in it, then deploys this service. Deleting this service keeps the PostgreSQL.
+  hint_existing: Pier creates a database and user for this service in the selected PostgreSQL.
+  hint_url: The database must already exist and be reachable from this server.

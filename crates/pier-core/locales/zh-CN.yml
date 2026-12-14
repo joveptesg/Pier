@@ -2371,6 +2371,13 @@ errors:
     invalid_credentials: 凭据无效
   resources:
     name_required: 名称为必填项
+    linked_db_invalid: 未知的数据库选项
+    linked_db_local_only: 只能在本服务器上以单机模式关联 Pier 中的 PostgreSQL，请改用外部 URL
+    linked_db_not_found: 未找到所选的 PostgreSQL 服务
+    linked_db_wrong_engine: 所选服务不是此模板可用的 PostgreSQL
+    linked_db_not_running: 所选的 PostgreSQL 未在运行
+    linked_db_exists: "该 PostgreSQL 中已存在名为 '%{name}' 的数据库或角色，请重命名服务或使用外部 URL"
+    linked_db_name_taken: "已存在名为 '%{name}' 的服务，请在列表中选择它或重命名此服务"
     create_without_project_requires_admin: 在没有项目的情况下创建资源需要 Admin 权限
     catalog_template_not_found: "未找到目录模板 '%{name}'"
     no_cluster_mode_support: "'%{name}' 不支持集群模式"
@@ -2788,3 +2795,13 @@ errors:
     task_run_not_found: 未找到任务运行
     task_already_status: 任务已经是 %{v}
 
+db_field:
+  new_pg: 新建 PostgreSQL %{version}（独立服务）
+  existing_group: Pier 中的 PostgreSQL
+  not_running: 未运行
+  url: 外部 PostgreSQL（URL）…
+  url_placeholder: postgresql://用户:密码@主机:5432/数据库
+  url_required: 请输入 PostgreSQL URL
+  hint_new: Pier 会先创建一个独立的 PostgreSQL 服务，再在其中创建数据库和用户，然后部署此服务。删除此服务时 PostgreSQL 会保留。
+  hint_existing: Pier 会在所选的 PostgreSQL 中为此服务创建数据库和用户。
+  hint_url: 数据库必须已存在，并且可从本服务器访问。

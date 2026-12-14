@@ -26,11 +26,22 @@ pub async fn get_canvas(State(state): State<SharedState>) -> AppResult<impl Into
         )?;
         let resources: Vec<serde_json::Value> = stmt
             .query_map([], |row| {
+                let catalog_id: Option<String> = row.get(3)?;
+                // The template's icon name, which is not always its id
+                // (git-public → git, dockerfile → docker).
+                let icon: Option<String> = catalog_id.as_deref().and_then(|cid| {
+                    state
+                        .catalog
+                        .iter()
+                        .find(|i| i.meta.id == cid)
+                        .and_then(|i| i.meta.icon.clone())
+                });
                 Ok(serde_json::json!({
                     "id": row.get::<_, String>(0)?,
                     "name": row.get::<_, String>(1)?,
                     "status": row.get::<_, String>(2)?,
-                    "catalog_id": row.get::<_, Option<String>>(3)?,
+                    "catalog_id": catalog_id,
+                    "icon": icon,
                     "category": row.get::<_, Option<String>>(4)?,
                     "port": row.get::<_, Option<i64>>(5)?,
                     "image": row.get::<_, Option<String>>(6)?,
@@ -414,6 +425,7 @@ fn infer_label_from_target(
         "redis" => return "Redis",
         "mongodb" | "mongo" => return "MongoDB",
         "rabbitmq" => return "RabbitMQ",
+        "centrifugo" => return "Centrifugo",
         "mysql" => return "MySQL",
         "mariadb" => return "MariaDB",
         "clickhouse" => return "ClickHouse",
@@ -432,6 +444,9 @@ fn infer_label_from_target(
     }
     if img.contains("rabbitmq") || img.contains("amqp") {
         return "RabbitMQ";
+    }
+    if img.contains("centrifugo") {
+        return "Centrifugo";
     }
     if img.contains("mariadb") {
         return "MariaDB";
@@ -548,6 +563,18 @@ mod tests {
     #[test]
     fn label_from_redis_catalog_id() {
         assert_eq!(infer_label_from_target(None, Some("redis"), None), "Redis");
+    }
+
+    #[test]
+    fn label_from_centrifugo_catalog_id_and_image() {
+        assert_eq!(
+            infer_label_from_target(None, Some("centrifugo"), None),
+            "Centrifugo"
+        );
+        assert_eq!(
+            infer_label_from_target(Some("centrifugo/centrifugo:v6.10.5"), None, None),
+            "Centrifugo"
+        );
     }
 
     #[test]

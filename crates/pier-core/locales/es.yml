@@ -2370,6 +2370,13 @@ errors:
     invalid_credentials: Credenciales no válidas
   resources:
     name_required: El nombre es obligatorio
+    linked_db_invalid: Opción de base de datos desconocida
+    linked_db_local_only: Un PostgreSQL de Pier solo se puede vincular en este servidor y en modo independiente; usa una URL externa
+    linked_db_not_found: No se encontró el servicio PostgreSQL seleccionado
+    linked_db_wrong_engine: El servicio seleccionado no es un PostgreSQL que esta plantilla pueda usar
+    linked_db_not_running: El PostgreSQL seleccionado no está en ejecución
+    linked_db_exists: "Ya existe una base de datos o un rol '%{name}' en ese PostgreSQL; cambia el nombre del servicio o usa una URL externa"
+    linked_db_name_taken: "Ya existe un servicio llamado '%{name}'; elígelo en la lista o cambia el nombre de este servicio"
     create_without_project_requires_admin: crear recursos sin un proyecto requiere rol Admin
     catalog_template_not_found: "La plantilla de catálogo '%{name}' no se encontró"
     no_cluster_mode_support: "'%{name}' no admite el modo clúster"
@@ -2787,3 +2794,13 @@ errors:
     task_run_not_found: no se encontró la ejecución de la tarea
     task_already_status: la tarea ya está %{v}
 
+db_field:
+  new_pg: Nuevo PostgreSQL %{version} (servicio aparte)
+  existing_group: PostgreSQL en Pier
+  not_running: detenido
+  url: PostgreSQL externo (URL)…
+  url_placeholder: postgresql://usuario:contraseña@host:5432/base
+  url_required: Introduce la URL de PostgreSQL
+  hint_new: Pier crea un servicio PostgreSQL aparte, luego una base de datos y un usuario en él, y después despliega este servicio. Al eliminar este servicio, el PostgreSQL se conserva.
+  hint_existing: Pier crea una base de datos y un usuario para este servicio en el PostgreSQL seleccionado.
+  hint_url: La base de datos debe existir y ser accesible desde este servidor.

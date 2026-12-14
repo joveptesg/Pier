@@ -1,0 +1,75 @@
+[meta]
+id = "centrifugo"
+name = "Centrifugo"
+description = "Real-time messaging server: WebSocket, SSE and HTTP streaming pub/sub"
+category = "service"
+icon = "centrifugo"
+tags = ["realtime", "websocket", "pubsub", "messaging", "sse"]
+long_description = """
+Centrifugo is a self-hosted real-time messaging server. Browsers and mobile apps keep a persistent connection to it (WebSocket, SSE or HTTP streaming) and subscribe to channels; your backend publishes to a channel with one HTTP call and every subscriber gets the message instantly. One Go binary, language-agnostic — the backend can be Node, Python, PHP, Go, Ruby or anything that speaks HTTP. Used for chats, live comments, notifications, dashboards, multiplayer state and collaborative tools.
+
+How it works on Pier — Centrifugo on port 8000 behind Traefik with TLS: clients connect to wss://your-domain/connection/websocket, the backend calls https://your-domain/api/publish with the X-API-Key header, and the admin web UI is at the domain root. Pier generates the token HMAC secret, the API key and the admin password; all three are on the service's Environment tab. Clients authenticate with a JWT signed by CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY (claim sub = user id). Subscribing to a channel needs either a subscription JWT (claims sub + channel, same key) or the channel listed in the connection token's channels claim — client-side subscriptions are off by default.
+
+Browser origins — CENTRIFUGO_CLIENT_ALLOWED_ORIGINS starts as * (any site), which is safe while connections are authenticated by JWT. Set it to your app's origins, space-separated (https://app.example.com https://admin.example.com), especially if you ever forward cookies through a connect proxy.
+
+Scaling and history — the default memory engine keeps channel history and presence in the process, so they reset on restart and Centrifugo runs as one node. To keep them across restarts, or to run several nodes, deploy Redis from the Pier catalog, set CENTRIFUGO_ENGINE_TYPE to redis and CENTRIFUGO_ENGINE_REDIS_ADDRESS to redis://:password@pier-<redis-name>:6379, then Save & Redeploy.
+
+Compared to alternatives — Pusher and Ably are hosted and priced per connection and message. Soketi speaks the Pusher protocol but is far less active. Mercure is SSE-only. Socket.IO is a library you embed in a Node app, not a standalone server. Centrifugo is the standalone, backend-agnostic option with official SDKs for JavaScript, Swift, Dart/Flutter, Java/Kotlin, Python and Go. Licensed Apache 2.0.
+"""
+
+[docker]
+image = "centrifugo/centrifugo:{{version}}"
+
+[ports.primary]
+internal = 8000
+protocol = "tcp"
+description = "WebSocket, HTTP API & admin UI"
+
+# No volume: the memory engine keeps nothing on disk, and with the Redis
+# engine the state lives in Redis. Configuration comes from env vars only.
+
+[env]
+CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY = { generate = 64, description = "HMAC key that signs client connection and subscription JWTs", secret = true }
+CENTRIFUGO_HTTP_API_KEY = { generate = 32, description = "Server API key — send as the X-API-Key header to /api/*", secret = true }
+CENTRIFUGO_ADMIN_ENABLED = { default = "true", description = "Admin web UI at the service root" }
+CENTRIFUGO_ADMIN_PASSWORD = { default = "{{password}}", description = "Admin web UI password", secret = true }
+CENTRIFUGO_ADMIN_SECRET = { generate = 64, description = "Signs admin UI session tokens", secret = true }
+CENTRIFUGO_CLIENT_ALLOWED_ORIGINS = { default = "*", description = "Browser origins allowed to connect, space-separated (https://app.example.com); * allows any" }
+CENTRIFUGO_HEALTH_ENABLED = { default = "true", description = "Serves /health for the container healthcheck" }
+CENTRIFUGO_ENGINE_TYPE = { default = "memory", description = "memory (single node) or redis (history and presence survive restarts, several nodes)" }
+CENTRIFUGO_ENGINE_REDIS_ADDRESS = { default = "", description = "With engine redis: redis://:password@pier-<redis-name>:6379" }
+
+[healthcheck]
+test = ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8000/health"]
+interval = "10s"
+timeout = "5s"
+retries = 5
+start_period = "10s"
+
+[versions]
+available = ["v6.10.5"]
+default = "v6.10.5"
+
+[ui.fields.name]
+type = "text"
+label = "Service Name"
+required = true
+placeholder = "my-centrifugo"
+
+[ui.fields.version]
+type = "select"
+label = "Version"
+options_from = "versions.available"
+
+[ui.fields.admin_password]
+type = "password"
+label = "Admin Password"
+auto_generate = true
+maps_to = "CENTRIFUGO_ADMIN_PASSWORD"
+
+[ui.fields.allowed_origins]
+type = "text"
+label = "Allowed Origins"
+default = "*"
+placeholder = "https://app.example.com"
+maps_to = "CENTRIFUGO_CLIENT_ALLOWED_ORIGINS"

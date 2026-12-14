@@ -104,6 +104,13 @@ pub async fn get(
                 if let Some(opts) = &field.options {
                     f["options"] = serde_json::json!(opts);
                 }
+                if field.field_type == "database" {
+                    f["engines"] = serde_json::json!(field.engines);
+                    f["new_versions"] = serde_json::json!(field.new_versions);
+                    if let Some(l) = &field.none_label {
+                        f["none_label"] = serde_json::Value::String(l.clone());
+                    }
+                }
 
                 f
             })

@@ -102,6 +102,23 @@ pub struct EnvVar {
     pub description: Option<String>,
     #[serde(default)]
     pub secret: bool,
+    /// Generate a random value of this many characters when no `default` is
+    /// set. For keys an image checks for length — Django-based images refuse a
+    /// `SECRET_KEY` under 50 characters, longer than the 24 `{{password}}` gets.
+    #[serde(default)]
+    pub generate: Option<usize>,
+}
+
+impl EnvVar {
+    /// The value a new service starts with: the `default` with `{{vars}}`
+    /// substituted, else a generated secret when `generate` asks for one.
+    pub fn initial_value(&self, vars: &HashMap<String, String>) -> String {
+        match (&self.default, self.generate) {
+            (Some(d), _) => substitute(d, vars),
+            (None, Some(len)) => generate_password(len),
+            (None, None) => String::new(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -155,6 +172,17 @@ pub struct UiField {
     #[serde(default)]
     pub auto_generate: bool,
     pub options: Option<Vec<String>>,
+    /// `type = "database"` only: catalog ids of the Pier services the field
+    /// may link to (`postgresql`, `postgis`, `timescaledb`).
+    #[serde(default)]
+    pub engines: Vec<String>,
+    /// `type = "database"` only: label of the "no linked database" choice
+    /// (the app's built-in storage, e.g. SQLite).
+    pub none_label: Option<String>,
+    /// `type = "database"` only: `postgresql` versions offered as "create a
+    /// new PostgreSQL service". Empty hides that choice.
+    #[serde(default)]
+    pub new_versions: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -244,24 +272,26 @@ pub fn load_catalog() -> Vec<CatalogItem> {
                         "elasticsearch" => 3,
                         "elasticsearch-kibana" => 4,
                         "rabbitmq" => 5,
-                        "qdrant" => 6,
-                        "portainer" => 7,
-                        "gitea" => 8,
-                        "gitea-postgresql" => 9,
-                        "directus" => 10,
-                        "directus-postgresql" => 11,
-                        "nocobase" => 12,
-                        "matrix-synapse-postgresql" => 13,
-                        "matrix-synapse-sqlite" => 14,
-                        "beszel" => 15,
-                        "gotify" => 16,
-                        "audiobookshelf" => 17,
-                        "berth" => 18,
-                        "amneziawg" => 19,
-                        "minecraft" => 20,
-                        "terraria" => 21,
-                        "kasm-chrome" => 22,
-                        "kasm-desktop" => 23,
+                        "centrifugo" => 6,
+                        "qdrant" => 7,
+                        "portainer" => 8,
+                        "gitea" => 9,
+                        "gitea-postgresql" => 10,
+                        "directus" => 11,
+                        "directus-postgresql" => 12,
+                        "nocobase" => 13,
+                        "matrix-synapse-postgresql" => 14,
+                        "matrix-synapse-sqlite" => 15,
+                        "beszel" => 16,
+                        "bugsink" => 17,
+                        "gotify" => 18,
+                        "audiobookshelf" => 19,
+                        "berth" => 20,
+                        "amneziawg" => 21,
+                        "minecraft" => 22,
+                        "terraria" => 23,
+                        "kasm-chrome" => 24,
+                        "kasm-desktop" => 25,
                         _ => 99,
                     };
                     svc(&a.meta.id).cmp(&svc(&b.meta.id))
@@ -638,6 +668,56 @@ mod compose_builder_tests {
 "
             )
         );
+    }
+
+    #[test]
+    fn env_initial_value_generates_only_without_default() {
+        let vars: HashMap<String, String> = [("name".to_string(), "svc".to_string())].into();
+        let env = |default: Option<&str>, generate: Option<usize>| EnvVar {
+            default: default.map(str::to_string),
+            description: None,
+            secret: true,
+            generate,
+        };
+
+        let key = env(None, Some(64)).initial_value(&vars);
+        assert_eq!(key.len(), 64);
+        assert!(key.chars().all(|c| c.is_ascii_alphanumeric()));
+        assert_ne!(key, env(None, Some(64)).initial_value(&vars));
+
+        // A default wins over `generate`, and still has its vars substituted.
+        assert_eq!(
+            env(Some("db-{{name}}"), Some(64)).initial_value(&vars),
+            "db-svc"
+        );
+        assert_eq!(env(None, None).initial_value(&vars), "");
+    }
+
+    /// Every `type = "database"` field must say what it links to, and offer
+    /// only versions the `postgresql` template can actually deploy.
+    #[test]
+    fn database_fields_are_complete() {
+        let catalog = load_catalog();
+        let pg_versions = catalog
+            .iter()
+            .find(|i| i.meta.id == "postgresql")
+            .and_then(|i| i.versions.as_ref())
+            .map(|v| v.available.clone())
+            .expect("postgresql template");
+        let mut seen = 0;
+        for it in &catalog {
+            let Some(ui) = &it.ui else { continue };
+            for (key, f) in ui.fields.iter().filter(|(_, f)| f.field_type == "database") {
+                seen += 1;
+                let id = &it.meta.id;
+                assert!(!f.engines.is_empty(), "{id}.{key}: engines empty");
+                assert!(f.maps_to.is_some(), "{id}.{key}: maps_to missing");
+                for v in &f.new_versions {
+                    assert!(pg_versions.contains(v), "{id}.{key}: unknown version {v}");
+                }
+            }
+        }
+        assert!(seen > 0, "no template uses a database field");
     }
 
     fn item(id: &str) -> CatalogItem {

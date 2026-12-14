@@ -80,8 +80,8 @@
                             <h3 class="text-sm font-medium text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors truncate" x-text="p.name"></h3>
                             <span x-show="p.source === 'peer'"
                                   class="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300"
-                                  x-text="p.peer_name + ' · {{ t('projects_list.federated') }}'"
-                                  :title="'{{ t('projects_list.managed_on') }} ' + p.peer_name + '. {{ t('projects_list.opens_server_ui') }}'"></span>
+                                  x-text="p.peer_name + ' · {{ t('projects_list.federated') | replace("'", "\\'") }}'"
+                                  :title="'{{ t('projects_list.managed_on') | replace("'", "\\'") }} ' + p.peer_name + '. {{ t('projects_list.opens_server_ui') | replace("'", "\\'") }}'"></span>
                         </div>
                         <p class="text-xs text-gray-500 truncate" x-text="p.description || '{{ t('common.no_description') }}'"></p>
                     </div>

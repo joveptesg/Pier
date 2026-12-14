@@ -1,0 +1,80 @@
+[meta]
+id = "bugsink"
+name = "Bugsink"
+description = "Self-hosted error tracking, compatible with Sentry SDKs"
+category = "service"
+icon = "bugsink"
+tags = ["errors", "monitoring", "sentry", "apm", "debugging"]
+long_description = """
+Bugsink is a self-hosted error tracker that speaks the Sentry protocol. Point an official Sentry SDK (Python, JavaScript, PHP, Go, Ruby, Java, .NET…) at a Bugsink DSN and unhandled exceptions arrive with their stack traces, grouped into issues, with alerts by email, Slack, Mattermost, Discord, Microsoft Teams, Telegram, Google Chat or a custom webhook. One container — no Kafka, ClickHouse or Redis.
+
+Use it when you want Sentry-style error tracking without the SaaS bill or the 20-container self-hosted Sentry stack: small teams, side projects, internal tools, or apps whose stack traces must not leave your servers. Switching from Sentry is a DSN change.
+
+How it works on Pier — Bugsink on port 8000. Pick the database when you create it: built-in SQLite in the /data volume (the default, fine for most teams), a new PostgreSQL 18 or 19 that Pier deploys as a separate service, a PostgreSQL you already run in Pier (Pier creates a database and user for Bugsink in it), or an external PostgreSQL by URL. The admin user is created on first start from the email and password in the form; the password is shown on the service page.
+
+Open Bugsink through its domain: Pier attaches an HTTPS domain to the service, and Bugsink trusts the proxy in front of it (BEHIND_HTTPS_PROXY = True), so the login works there. Then set BASE_URL to https://your-domain in the Environment tab and Save & Redeploy: Bugsink builds DSNs and links from BASE_URL. If you serve it over plain HTTP instead (a public port, no domain), set BEHIND_HTTPS_PROXY to False — otherwise its cookies are HTTPS-only and the login fails.
+
+Compared to alternatives — Sentry SaaS is the most complete but priced per event. Self-hosted Sentry needs 16 GB of RAM and dozens of containers. GlitchTip is also Sentry-compatible and adds uptime checks, but needs PostgreSQL. Bugsink is the lightest of the three to run. Its license is PolyForm Shield 1.0.0: free to self-host, but not OSI open source.
+"""
+
+[docker]
+image = "bugsink/bugsink:{{version}}"
+
+[ports.primary]
+internal = 8000
+protocol = "tcp"
+description = "Web UI & event ingest"
+
+# SQLite database (default) and nothing else when PostgreSQL is linked.
+# The image owns /data as uid 14237; a named volume inherits that.
+[volumes.data]
+mount = "/data"
+
+# No [healthcheck]: the image ships one (python + requests → /health/ready).
+
+[env]
+# Bugsink's start command runs `check --deploy --fail-level WARNING`, which
+# refuses a key under 50 characters — longer than {{password}}.
+SECRET_KEY = { generate = 64, description = "Django secret key", secret = true }
+ADMIN_EMAIL = { default = "admin@example.com", description = "First admin user's email" }
+ADMIN_PASSWORD = { default = "{{password}}", description = "First admin user's password", secret = true }
+CREATE_SUPERUSER = { default = "{{ADMIN_EMAIL}}:{{ADMIN_PASSWORD}}", description = "Creates the admin on first start, while there are no users", secret = true }
+BASE_URL = { default = "http://localhost:8000", description = "Public URL used in DSNs and links — set to https://your-domain once a domain is attached" }
+# True by default: Pier serves the service through Traefik on an HTTPS domain,
+# and with False Django rejects the login there (CSRF: wrong scheme).
+BEHIND_HTTPS_PROXY = { default = "True", description = "True when served over HTTPS through a domain (Pier's default); False for plain HTTP" }
+
+[versions]
+available = ["2.7.3"]
+default = "2.7.3"
+
+[ui.fields.name]
+type = "text"
+label = "Service Name"
+required = true
+placeholder = "my-bugsink"
+
+[ui.fields.version]
+type = "select"
+label = "Version"
+options_from = "versions.available"
+
+[ui.fields.admin_email]
+type = "text"
+label = "Admin Email"
+default = "admin@example.com"
+maps_to = "ADMIN_EMAIL"
+
+[ui.fields.admin_password]
+type = "password"
+label = "Admin Password"
+auto_generate = true
+maps_to = "ADMIN_PASSWORD"
+
+[ui.fields.database]
+type = "database"
+label = "Database"
+engines = ["postgresql", "postgis", "timescaledb"]
+none_label = "Built-in SQLite (/data volume)"
+new_versions = ["18-alpine", "19-alpine"]
+maps_to = "DATABASE_URL"

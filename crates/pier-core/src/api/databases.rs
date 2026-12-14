@@ -377,6 +377,111 @@ pub async fn create_database(
     })))
 }
 
+/// Create a login role and a database it owns inside a local PostgreSQL
+/// container, for a service the catalog links to it (`type = "database"`
+/// fields), and record the credentials so they show on that PostgreSQL's
+/// Databases tab.
+///
+/// `name` is used for both and must already be a plain `[a-z0-9_]` name.
+/// Unlike the Databases tab, an existing role or database is an error, not
+/// something to reuse: the link is made for a brand-new service, and taking
+/// over a role would reset the password every other client of it uses.
+pub(crate) async fn provision_pg_database(
+    state: &SharedState,
+    pg_service_id: &str,
+    container: &str,
+    superuser: &str,
+    name: &str,
+    password: &str,
+) -> AppResult<()> {
+    let psql = |sql: String| async move {
+        exec_checked(
+            &state.docker,
+            container,
+            &[
+                "psql",
+                "-U",
+                superuser,
+                "-d",
+                "postgres",
+                "-t",
+                "-A",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-c",
+                &sql,
+            ],
+        )
+        .await
+    };
+
+    let lit = pg_literal(name);
+    let taken = psql(format!(
+        "SELECT (SELECT count(*) FROM pg_roles WHERE rolname = {lit}) \
+              + (SELECT count(*) FROM pg_database WHERE datname = {lit})"
+    ))
+    .await?;
+    if taken.trim() != "0" {
+        return Err(AppError::BadRequest(crate::i18n::te_args(
+            "errors.resources.linked_db_exists",
+            &[("name", name)],
+        )));
+    }
+
+    let ident = pg_ident(name);
+    psql(format!(
+        "CREATE ROLE {ident} WITH LOGIN PASSWORD {} {}",
+        pg_literal(password),
+        pg_role_flags(false, false)
+    ))
+    .await?;
+    // A separate statement: CREATE DATABASE cannot run inside a transaction.
+    if let Err(e) = psql(format!("CREATE DATABASE {ident} OWNER {ident}")).await {
+        let _ = psql(format!("DROP ROLE IF EXISTS {ident}")).await;
+        return Err(e);
+    }
+
+    let db = state
+        .db
+        .lock()
+        .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+    store_credentials(&db, pg_service_id, name, name, password, true)?;
+    tracing::info!("Created linked database {name} in {container}");
+    Ok(())
+}
+
+/// Undo [`provision_pg_database`] when the service it was made for could not
+/// be created after all. Best-effort: failures are logged, not returned.
+pub(crate) async fn drop_pg_database(
+    state: &SharedState,
+    pg_service_id: &str,
+    container: &str,
+    superuser: &str,
+    name: &str,
+) {
+    let ident = pg_ident(name);
+    for sql in [
+        format!("DROP DATABASE IF EXISTS {ident}"),
+        format!("DROP ROLE IF EXISTS {ident}"),
+    ] {
+        if let Err(e) = exec_checked(
+            &state.docker,
+            container,
+            &["psql", "-U", superuser, "-d", "postgres", "-c", &sql],
+        )
+        .await
+        {
+            tracing::warn!("Rollback of linked database {name} in {container}: {e}");
+        }
+    }
+    if let Ok(db) = state.db.lock() {
+        let _ = db.execute(
+            "DELETE FROM database_credentials WHERE service_id = ?1 AND db_name = ?2",
+            rusqlite::params![pg_service_id, name],
+        );
+    }
+}
+
 /// DELETE /api/v1/resources/{id}/databases/{dbname} — drop database + user.
 ///
 /// Optional `?delete_backups=true` removes S3 blobs scoped exactly to this

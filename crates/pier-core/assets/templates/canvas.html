@@ -162,7 +162,7 @@ html.dark .canvas-grid {
                              'ring-2 ring-blue-400/40 scale-105': hoveredId === card.id
                          }">
                         <div class="flex items-center gap-2.5 mb-1.5">
-                            <img :src="'/static/icons/' + (card.catalog_id || 'docker') + '.svg'"
+                            <img :src="'/static/icons/' + (card.icon || 'docker') + '.svg'"
                                  class="w-6 h-6 rounded" onerror="this.style.display='none'">
                             <span class="text-sm font-semibold text-gray-900 dark:text-white truncate flex-1" x-text="card.name"></span>
                             <span class="w-2.5 h-2.5 rounded-full shrink-0"
@@ -205,7 +205,7 @@ html.dark .canvas-grid {
                     <template x-for="item in catalogItems.filter(i => i.category === 'database')" :key="item.id">
                         <button @click="selectTemplate(item.id)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
                             <div class="w-6 h-6 rounded bg-gray-100 dark:bg-gray-800 flex items-center justify-center shrink-0 overflow-hidden">
-                                <img :src="'/static/icons/' + item.id + '.svg'" class="w-5 h-5" onerror="this.parentElement.innerHTML='<svg class=\'w-4 h-4 text-gray-500\' fill=\'none\' stroke=\'currentColor\' viewBox=\'0 0 24 24\'><path stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7c-2 0-3 1-3 3z\'/></svg>'">
+                                <img :src="'/static/icons/' + (item.icon || item.id) + '.svg'" class="w-5 h-5" onerror="this.parentElement.innerHTML='<svg class=\'w-4 h-4 text-gray-500\' fill=\'none\' stroke=\'currentColor\' viewBox=\'0 0 24 24\'><path stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7c-2 0-3 1-3 3z\'/></svg>'">
                             </div>
                             <div class="min-w-0">
                                 <span class="text-sm text-gray-900 dark:text-white" x-text="item.name"></span>
@@ -217,7 +217,7 @@ html.dark .canvas-grid {
                     <template x-for="item in catalogItems.filter(i => i.category === 'service')" :key="item.id">
                         <button @click="selectTemplate(item.id)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
                             <div class="w-6 h-6 rounded bg-gray-100 dark:bg-gray-800 flex items-center justify-center shrink-0 overflow-hidden">
-                                <img :src="'/static/icons/' + item.id + '.svg'" class="w-5 h-5" onerror="this.parentElement.innerHTML='<svg class=\'w-4 h-4 text-gray-500\' fill=\'none\' stroke=\'currentColor\' viewBox=\'0 0 24 24\'><path stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2\'/></svg>'">
+                                <img :src="'/static/icons/' + (item.icon || item.id) + '.svg'" class="w-5 h-5" onerror="this.parentElement.innerHTML='<svg class=\'w-4 h-4 text-gray-500\' fill=\'none\' stroke=\'currentColor\' viewBox=\'0 0 24 24\'><path stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2\'/></svg>'">
                             </div>
                             <div class="min-w-0">
                                 <span class="text-sm text-gray-900 dark:text-white" x-text="item.name"></span>
@@ -229,7 +229,7 @@ html.dark .canvas-grid {
                     <template x-for="item in catalogItems.filter(i => !i.category || (i.category !== 'database' && i.category !== 'service'))" :key="item.id">
                         <button @click="selectTemplate(item.id)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
                             <div class="w-6 h-6 rounded bg-gray-100 dark:bg-gray-800 flex items-center justify-center shrink-0 overflow-hidden">
-                                <img :src="'/static/icons/' + (item.id || 'docker') + '.svg'" class="w-5 h-5" onerror="this.parentElement.innerHTML='<svg class=\'w-4 h-4 text-blue-400\' fill=\'none\' stroke=\'currentColor\' viewBox=\'0 0 24 24\'><path stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4\'/></svg>'">
+                                <img :src="'/static/icons/' + (item.icon || item.id || 'docker') + '.svg'" class="w-5 h-5" onerror="this.parentElement.innerHTML='<svg class=\'w-4 h-4 text-blue-400\' fill=\'none\' stroke=\'currentColor\' viewBox=\'0 0 24 24\'><path stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4\'/></svg>'">
                             </div>
                             <div class="min-w-0">
                                 <span class="text-sm text-gray-900 dark:text-white" x-text="item.name"></span>
@@ -268,7 +268,25 @@ html.dark .canvas-grid {
                                             class="px-2 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-xs text-gray-300">{{ t('canvas.generate') }}</button>
                                 </div>
                             </template>
-                            <template x-if="field.type !== 'select' && field.type !== 'password'">
+                            <!-- Linked database (type = "database", see api/linked_db.rs). Canvas deploys to this server. -->
+                            <template x-if="field.type === 'database'">
+                                <div class="space-y-2">
+                                    <select x-model="createModal.dbChoice[field.key]"
+                                            class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                        <option value="" x-text="field.none_label || '—'"></option>
+                                        <template x-for="c in databaseFieldChoices(field, createModal.dbResources, true)" :key="c.value">
+                                            <option :value="c.value" x-text="c.label" :disabled="c.disabled"></option>
+                                        </template>
+                                        <option value="url">{{ t('db_field.url') }}</option>
+                                    </select>
+                                    <input x-show="createModal.dbChoice[field.key] === 'url'" type="text" x-model="createModal.dbUrl[field.key]"
+                                           placeholder="{{ t('db_field.url_placeholder') }}"
+                                           class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-white text-sm font-mono focus:ring-2 focus:ring-blue-500 outline-none">
+                                    <p x-show="databaseFieldHint(createModal.dbChoice[field.key])" x-text="databaseFieldHint(createModal.dbChoice[field.key])"
+                                       class="text-xs text-gray-400"></p>
+                                </div>
+                            </template>
+                            <template x-if="field.type !== 'select' && field.type !== 'password' && field.type !== 'database'">
                                 <input x-model="createModal.form[field.key]" type="text" :placeholder="field.placeholder || ''"
                                        class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                             </template>
@@ -365,7 +383,7 @@ html.dark .canvas-grid {
         <!-- Header -->
         <div class="flex items-center justify-between px-6 py-3 border-b border-gray-800">
             <div class="flex items-center gap-3">
-                <img :src="'/static/icons/' + (statsPopup.card?.catalog_id || 'docker') + '.svg'" class="w-6 h-6" onerror="this.style.display='none'">
+                <img :src="'/static/icons/' + (statsPopup.card?.icon || 'docker') + '.svg'" class="w-6 h-6" onerror="this.style.display='none'">
                 <span class="text-base font-semibold text-white" x-text="statsPopup.card?.name"></span>
                 <span class="flex items-center gap-1 text-[10px] text-green-400"><span class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span> {{ t('canvas.live') }}</span>
             </div>
@@ -451,7 +469,7 @@ function canvasApp() {
         hoveredId: null,
         contextMenu: { show: false, x: 0, y: 0, id: null },
         catalogItems: [],
-        createModal: { show: false, step: 'catalog', template: null, form: {}, networkId: '', projectId: '', projects: [], deploying: false, deployLog: '', deployStatus: '', deployedId: null },
+        createModal: { show: false, step: 'catalog', template: null, form: {}, dbChoice: {}, dbUrl: {}, dbResources: [], networkId: '', projectId: '', projects: [], deploying: false, deployLog: '', deployStatus: '', deployedId: null },
 
         async init() {
             await this.loadData();
@@ -694,7 +712,7 @@ function canvasApp() {
 
                 const mkCard = (r, gid, x, y, hidden) => ({
                     id: r.id, name: r.name, status: r.status,
-                    catalog_id: r.catalog_id, category: r.category,
+                    catalog_id: r.catalog_id, icon: r.icon, category: r.category,
                     port: r.port, network_id: r.network_id, server_id: sid,
                     project_id: r.project_id, group_id: gid,
                     x, y, hidden: !!hidden,
@@ -1176,6 +1194,13 @@ function canvasApp() {
                 const tmpl = await fetch('/api/v1/catalog/' + catalogId).then(r => r.json());
                 this.createModal.template = tmpl;
                 this.createModal.form = {};
+                this.createModal.dbChoice = {};
+                this.createModal.dbUrl = {};
+                const dbFields = (tmpl.fields || []).filter(f => f.type === 'database');
+                for (const f of dbFields) { this.createModal.dbChoice[f.key] = ''; this.createModal.dbUrl[f.key] = ''; }
+                this.createModal.dbResources = dbFields.length
+                    ? await fetch('/api/v1/resources').then(r => r.ok ? r.json() : []).catch(() => [])
+                    : [];
                 for (const f of (tmpl.fields || [])) {
                     if (f.key === 'name') {
                         this.createModal.form[f.key] = '';
@@ -1190,16 +1215,22 @@ function canvasApp() {
             const m = this.createModal;
             const name = m.form.name?.trim();
             if (!name) { toast('{{ t('canvas.name_is_required') }}', 'error'); return; }
+            const config = { ...m.form };
+            for (const f of (m.template.fields || []).filter(f => f.type === 'database')) {
+                const v = databaseFieldValue(m.dbChoice[f.key], m.dbUrl[f.key]);
+                if (v === null) return;
+                config[f.key] = v;
+            }
             m.deploying = true;
             m.step = 'deploying';
-            m.deployLog = '{{ t('canvas.log_deploying') }}'.replace('%{template}', m.template.name).replace('%{name}', name) + '\n';
+            m.deployLog = {{ t('canvas.log_deploying') | tojson }}.replace('%{template}', m.template.name).replace('%{name}', name) + '\n';
             m.deployStatus = 'deploying';
             m.deployedId = null;
 
             try {
                 m.deployLog += '{{ t('canvas.log_creating_resource') }}' + '\n';
                 const result = await api('/api/v1/resources', { method: 'POST', body: JSON.stringify({
-                    catalog_id: m.template.id, name, network_id: m.networkId || null, project_id: m.projectId || null, config: { ...m.form },
+                    catalog_id: m.template.id, name, network_id: m.networkId || null, project_id: m.projectId || null, config,
                 }) });
                 m.deployedId = result.id;
                 m.deployLog += '{{ t('canvas.log_container_created') }}' + '\n';
@@ -1210,6 +1241,7 @@ function canvasApp() {
                 // response and printing an empty log.
                 let settled = null;
                 let shownLen = 0;
+                let shownLogId = null;
                 for (let i = 0; i < 900; i++) {
                     await new Promise(r => setTimeout(r, 2000));
                     let svc = null;
@@ -1218,6 +1250,12 @@ function canvasApp() {
                     } catch { continue; }
                     try {
                         const logs = await fetch('/api/v1/resources/' + result.id + '/deployment-logs').then(r => r.json());
+                        const latestId = (logs && logs.length > 0 && logs[0].id) || null;
+                        if (latestId && latestId !== shownLogId) {
+                            if (shownLogId !== null) m.deployLog += '\n';
+                            shownLogId = latestId;
+                            shownLen = 0;
+                        }
                         const out = (logs && logs.length > 0 && logs[0].output) || '';
                         if (out.length > shownLen) {
                             m.deployLog += out.slice(shownLen);

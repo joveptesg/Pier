@@ -26,6 +26,7 @@ pub mod grants;
 pub mod images;
 pub mod install;
 pub mod invitations;
+pub mod linked_db;
 pub mod migration;
 pub mod pgdata_repair;
 // Note: `networks` (plural) is the Docker-networks management API.
