@@ -25,6 +25,11 @@ Update a running panel from **Settings → Updates**.
   containers (volumes are kept). Stacks whose compose file sets its own
   top-level `name:` are left as before, since that name can be shared with
   another stack.
+- **Clean all** in Settings → Cleanup skipped the *Unused images* row, which
+  is usually where most of the space is (images of deleted services), and then
+  reported "Nothing to clean". It now removes those images too, using the same
+  rules as the row's own button: anything a container, service or rollback
+  still needs is kept.
 
 ## [1.7.4] - 2026-12-14
 

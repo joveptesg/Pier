@@ -157,7 +157,7 @@
             <div class="border-t border-gray-100 dark:border-gray-800"></div>
             <div class="flex items-center justify-between pt-2">
                 <span class="text-xs" :class="cleanErr ? 'text-red-500' : 'text-gray-500'" x-text="cleanMsg"></span>
-                <button @click="runCleanup(['build_cache','images','containers','railpack_buildkit_cache'])" :disabled="cleaning || infoLoading"
+                <button @click="runCleanup(['build_cache','images','orphan_images','containers','railpack_buildkit_cache'])" :disabled="cleaning || infoLoading"
                         class="px-3 py-1.5 text-xs font-medium bg-yellow-500 hover:bg-yellow-600 text-white rounded-lg transition-colors disabled:opacity-50">
                     <span x-text="cleaning ? '{{ t('settings_index.cleaning') }}' : '{{ t('settings_index.clean_all') }}'"></span>
                 </button>
