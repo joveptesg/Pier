@@ -9,6 +9,13 @@ Update a running panel from **Settings → Updates**.
 
 ## [Unreleased]
 
+## [1.7.6] - 2026-12-15
+
+### Added
+- The panel is now available in German. Pick "Deutsch" in the language
+  switcher; browsers set to German get it by default. The translation is
+  machine-made, so corrections from native speakers are welcome.
+
 ### Fixed
 - `pier --version` started a second copy of the server instead of printing
   the version. `pier`, `pier-agent` and `pier-net-helper` now answer
@@ -235,7 +242,8 @@ Update a running panel from **Settings → Updates**.
 
 First versioned release.
 
-[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.7.5...HEAD
+[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.7.6...HEAD
+[1.7.6]: https://github.com/joveptesg/Pier/compare/v1.7.5...v1.7.6
 [1.7.5]: https://github.com/joveptesg/Pier/compare/v1.7.4...v1.7.5
 [1.7.4]: https://github.com/joveptesg/Pier/compare/v1.7.3...v1.7.4
 [1.7.3]: https://github.com/joveptesg/Pier/compare/v1.7.2...v1.7.3

@@ -1,0 +1,2914 @@
+# Deutsch (de) — machine translation of en.yml (Pier admin panel).
+# Same key structure as en.yml; any missing key falls back to en (i18n! fallback).
+# Machine-translated — native review advisable before production.
+
+# Words/labels reused across many screens.
+common:
+  language: Sprache
+  logout: Abmelden
+  view_all: Alle anzeigen
+  loading: Wird geladen…
+  no_description: Keine Beschreibung
+  cancel: Abbrechen
+  copy: Kopieren
+  optional: (optional)
+  # Client-side toast / fetch messages emitted from shared scripts.
+  copied: Kopiert!
+  copy_failed: Kopieren fehlgeschlagen
+  request_failed: Anfrage fehlgeschlagen
+
+# Sidebar navigation (labels + collapsed-sidebar tooltips share these keys).
+nav:
+  dashboard: Dashboard
+  projects: Projekte
+  servers: Server
+  sources: Quellen
+  s3: S3-Speicher
+  registries: Registries
+  packages: Pakete
+  domains: Domains
+  proxy: Proxy
+  networks: Netzwerke
+  team: Team
+  tasks: Tasks
+  schedules: Zeitpläne
+  backups: "Backups"
+  settings: Einstellungen
+  logs: Logs
+  updates: Updates
+  notifications: Benachrichtigungen
+  # Sidebar section headers.
+  group:
+    integrations: Integrationen
+    networking: Netzwerk
+    system: System
+
+# Shared chrome rendered by base.html.
+layout:
+  support_pier: Pier unterstützen
+  deploy_in_progress: Läuft
+  # Deploy badge count: "N deployment(s)". JS picks singular/plural by count.
+  deployments_one: "%{count} Deployment"
+  deployments_other: "%{count} Deployments"
+
+# Login + two-factor screen (login.html).
+login:
+  title: Anmelden
+  sign_in: Anmelden
+  two_factor: Zwei-Faktor-Authentifizierung
+  username: Benutzername
+  # Example username shown as the field placeholder (the default account name).
+  username_placeholder: admin
+  password: Passwort
+  signing_in: Anmeldung läuft…
+  totp_hint: Gib den 6-stelligen Code aus deiner Authenticator-App oder einen Wiederherstellungscode ein.
+  verify: Bestätigen
+  verifying: Wird geprüft…
+  back: ← zurück
+  error:
+    login_failed: Anmeldung fehlgeschlagen
+    invalid_code: Ungültiger Code
+    request_failed: Anfrage fehlgeschlagen
+
+# Dashboard (dashboard.html).
+dashboard:
+  title: Dashboard
+  subtitle: Systemübersicht und Ressourcennutzung
+  architecture: Architektur
+  cpu_usage: CPU-Auslastung
+  memory: Arbeitsspeicher
+  disk: Festplatte
+  containers: Container
+  # Suffixes/labels assembled in Alpine x-text expressions.
+  cores: Kerne
+  running: laufend
+  stopped: gestoppt
+  docker_engine: Docker Engine
+  version: Version
+  api_version: API-Version
+  storage_driver: Storage-Treiber
+  images: Images
+  projects: Projekte
+  no_projects: Noch keine Projekte
+  create_first_project: Erstelle dein erstes Projekt
+  system: System
+  hostname: Hostname
+  os: OS
+  uptime: Laufzeit
+  servers: Server
+  memory_by_container: Speichernutzung nach Container
+  loading_stats: Statistiken werden geladen…
+  no_running_containers: Keine laufenden Container
+  disk_usage: Festplattennutzung
+  volumes: Volumes
+  build_cache: Build-Cache
+  total_disk_usage: Docker-Festplattennutzung gesamt
+  cores_n_one: "%{count} Kern"
+  cores_n_other: "%{count} Kerne"
+
+# Shared auth-page chrome (auth_base.html).
+auth:
+  tagline: Alles deployen. Alles besitzen.
+
+# First-run admin setup (setup.html).
+setup:
+  title: Einrichtung
+  proxy_error_title: Reverse-Proxy (Traefik) konnte nicht gestartet werden
+  proxy_error_hint: "Ursache ist oft ein Rate-Limit von Docker Hub auf VPS mit geteilter IP. Zur manuellen Behebung führe auf dem Server aus:"
+  proxy_error_after: "Nach dem Neustart bringt Pier Traefik automatisch wieder hoch. Dieser Hinweis verschwindet auf /setup."
+  create_admin: Admin-Konto erstellen
+  subtitle: Ersteinrichtung. Lege das Administratorkonto an.
+  username: Benutzername
+  username_placeholder: admin
+  email: E-Mail
+  password: Passwort
+  generate_password: Starkes Passwort generieren
+  password_placeholder: Mind. 12 Zeichen, gemischt
+  confirm_password: Passwort bestätigen
+  confirm_placeholder: Passwort erneut eingeben
+  passwords_no_match: Passwörter stimmen nicht überein
+  creating: Wird erstellt…
+  strength:
+    very_weak: Sehr schwach
+    weak: Schwach
+    fair: Mittel
+    good: Gut
+    strong: Stark
+  pw_copied: Passwort in die Zwischenablage kopiert. Speichere es jetzt — es wird nicht erneut angezeigt.
+  pw_generated: Passwort generiert. Kopiere es aus dem Feld — es wird nicht erneut angezeigt.
+  fix_fields: Korrigiere bitte die markierten Felder, bevor du fortfährst.
+  setup_failed: Einrichtung fehlgeschlagen
+
+# CLI authorization page for `npm login --auth-type=web` (cli_login.html).
+cli_login:
+  title: CLI autorisieren
+  request_desc: Ein Kommandozeilen-Tool fordert ein Token an, um npm-Pakete in dieser Registry zu veröffentlichen oder daraus zu installieren.
+  authorizing_as: Autorisierung als
+  hostname: Hostname
+  source_ip: Quell-IP
+  user_agent: User-Agent
+  expires_in: Läuft ab in
+  expired_short: abgelaufen
+  token_name: Token-Name
+  token_name_placeholder: Laptop, CI-Runner, …
+  authorize: Autorisieren
+  issuing: Token wird ausgestellt…
+  authorized: CLI autorisiert
+  authorized_hint: "Dein Terminal sollte das Token innerhalb weniger Sekunden übernehmen. Falls nicht, kopiere das Token unten und füge es in <code class=\"font-mono\">.npmrc</code> ein."
+  token_fallback: Token (Fallback)
+  token_once: Das Token wird hier nur dieses eine Mal angezeigt. Sobald die CLI es abruft, wird der Eintrag gelöscht.
+  back_to_packages: Zurück zu Paketen
+  session_expired: Sitzung abgelaufen
+  expired_hint: "Führe <code class=\"font-mono\">npm login --auth-type=web --registry=…</code> in deinem Terminal erneut aus, um eine neue Sitzung zu starten."
+  auth_failed: Autorisierung fehlgeschlagen
+  clipboard_failed: Kopieren in die Zwischenablage fehlgeschlagen — markiere und kopiere manuell.
+
+# Invitation acceptance (invitations/accept.html).
+invite:
+  title: Einladung annehmen
+  verifying: Einladung wird geprüft…
+  invalid_title: Einladung ungültig
+  invalid_desc: Dieser Link ist abgelaufen, wurde bereits verwendet oder hat nie existiert. Bitte die Person, die dich eingeladen hat, um einen neuen.
+  back_to_login: Zurück zur Anmeldung
+  welcome: Willkommen bei Pier
+  invited_as: Du wurdest eingeladen als
+  choose_credentials: Wähle einen Benutzernamen und ein Passwort, um die Einrichtung deines Kontos abzuschließen.
+  username: Benutzername
+  password: Passwort
+  password_hint: Mindestens 12 Zeichen, nicht von deinem Benutzernamen oder deiner E-Mail abgeleitet.
+  create_account: Konto erstellen
+  working: Wird bearbeitet…
+  created_title: Konto erstellt
+  created_desc: Dein Konto ist bereit. Melde dich mit den gerade gewählten Zugangsdaten an.
+  go_to_login: Zur Anmeldung
+  accept_failed: Einladung konnte nicht angenommen werden
+
+# Projects list (projects/list.html).
+projects_list:
+  title: Projekte
+  heading: Projekte
+  subtitle: Projekte und eigenständige Ressourcen verwalten
+  all_servers: Alle Server
+  this_server: Dieser Server
+  new: Neu
+  menu_project: Projekt
+  menu_project_desc: Logische Gruppe für Ressourcen anlegen
+  menu_resource: Ressource
+  menu_resource_desc: Datenbank, Anwendung oder Service deployen
+  federated: föderiert
+  managed_on: Verwaltet auf
+  opens_server_ui: Öffnet die Oberfläche dieses Servers.
+  ports_label: 'Ports:'
+  created_label: 'Erstellt:'
+  synced_label: 'Synchronisiert:'
+  standalone_resources: Eigenständige Ressourcen
+  open_prefix: Öffnen
+  public: öffentlich
+  empty_title: Noch keine Projekte
+  empty_subtitle: Erstelle ein Projekt oder deploye eine Ressource, um loszulegen
+  modal_title: Neues Projekt
+  name_label: Name
+  description_label: Beschreibung
+  description_placeholder: Optionale Beschreibung
+  port_start_label: Erster Port
+  port_end_label: Letzter Port
+  create: Erstellen
+  never: nie
+  sync_pending: Sync ausstehend
+  error: Fehler
+  unknown: unbekannt
+  last_sync: letzte Synchronisierung
+  project_created: Projekt erstellt
+  peers_offline_one: "%{count} Peer offline"
+  peers_offline_other: "%{count} Peers offline"
+  synced_peers_one: "%{count} Peer synchronisiert"
+  synced_peers_other: "%{count} Peers synchronisiert"
+
+# Project detail (projects/detail.html).
+projects_detail:
+  title: Projekt
+  edit: Bearbeiten
+  delete: Löschen
+  name: Name
+  description: Beschreibung
+  port_start: Erster Port
+  port_end: Letzter Port
+  save_changes: Änderungen speichern
+  port_range: Portbereich
+  not_set: Nicht festgelegt
+  created: Erstellt
+  services: Services
+  new_service: Neuer Service
+  open: Öffnen
+  public: öffentlich
+  no_services: Keine Services in diesem Projekt
+  registry_credentials: Registry-Zugangsdaten
+  registry_credentials_desc: Projektbezogene Zugangsdaten überschreiben globale für denselben Registry-Host.
+  add: Hinzufügen
+  registry: Registry
+  username: Benutzername
+  label: Bezeichnung
+  actions: Aktionen
+  test: Testen
+  no_project_creds: 'Keine projektbezogenen Zugangsdaten. Es werden die <a href="/settings/registries" class="text-blue-500 hover:underline">globalen Zugangsdaten</a> verwendet.'
+  add_registry_credential: Registry-Zugangsdaten hinzufügen
+  registry_host: Registry-Host
+  password_token: Passwort / Token
+  saving: Wird gespeichert…
+  delete_project: Projekt löschen
+  delete_services_first: Lösche zuerst alle Services, bevor du das Projekt entfernen kannst.
+  close: Schließen
+  permanent_delete_warning: Dadurch wird das Projekt endgültig gelöscht.
+  type_to_confirm_prefix: Gib
+  type_to_confirm_suffix: 'zur Bestätigung ein:'
+  account_password: Kontopasswort
+  enter_password_placeholder: Passwort eingeben
+  deleting: Wird gelöscht…
+  toast_load_failed: Projekt konnte nicht geladen werden
+  confirm_delete_cred_prefix: 'Zugangsdaten löschen für '
+  toast_cred_added: Zugangsdaten hinzugefügt
+  toast_connection_ok: Verbindung OK
+  toast_failed_prefix: 'Fehlgeschlagen: '
+  unknown: unbekannt
+  toast_project_updated: Projekt aktualisiert
+  toast_project_deleted: Projekt gelöscht
+  has_services_one: "Dieses Projekt hat %{count} Service."
+  has_services_other: "Dieses Projekt hat %{count} Services."
+
+# Servers list (servers/list.html).
+servers_list:
+  title: Server
+  heading: Server
+  subtitle: "Lokaler Core, entfernte Agents und föderierte Peer-Cores — alles an einem Ort."
+  add_server: Server hinzufügen
+  add: Hinzufügen
+  edit: Bearbeiten
+  delete: Löschen
+  save: Speichern
+  create: Erstellen
+  done: Fertig
+  working: Wird bearbeitet…
+  rename: Umbenennen
+  test: Testen
+  remove: Entfernen
+  revoke: Widerrufen
+  revoked: widerrufen
+  local: lokal
+  peer: Peer
+  mesh_network: Mesh-Netzwerk
+  mesh_disabled_desc: WireGuard-Tunnel zwischen allen Pier-Knoten. Deaktiviert.
+  mesh_peers: Peers
+  mesh_on: in
+  enable_mesh: Mesh aktivieren
+  disable: Deaktivieren
+  apply: Anwenden
+  applying: Wird angewendet…
+  apply_title: Installation, Schlüsselpaar und Anwenden auf jedem Peer erneut ausführen
+  preflight_title: Mesh-Vorabprüfung
+  preflight_desc: 'Auf jedem Knoten muss <span class="font-mono">pier-net-helper</span> laufen, bevor das Mesh starten kann. Führe den folgenden Befehl auf jedem fehlenden Knoten aus und klicke dann auf <em>Erneut prüfen</em>.'
+  helper_online: Helper online
+  helper_missing: Helper fehlt
+  helper_permission_denied: Helper nicht erreichbar — Socket-Berechtigungen
+  preflight_run_command: "Führe diesen Befehl als root auf jedem oben rot markierten Knoten aus:"
+  recheck: Erneut prüfen
+  checking: Wird geprüft…
+  preflight_unreachable: Endpunkt der Vorabprüfung nicht erreichbar
+  service_dns: Service-DNS
+  service_dns_empty: Keine Mappings. Registriere einen logischen Namen, damit Stacks einen Service über seine Rolle statt über den Knoten ansprechen können.
+  new_plus: + Neu
+  edit_prefix: Bearbeiten
+  service_dns_new_title: Neues Service-DNS-Mapping
+  service_dns_form_desc: 'Ein Name wie <span class="font-mono">db</span> wird in jedem Stack zu <span class="font-mono">db.mesh</span>. Kleinbuchstaben, [a-z0-9-], 1-31 Zeichen.'
+  name_label: Name
+  target_server_label: Zielserver
+  select_option: "— auswählen —"
+  local_suffix: (lokal)
+  meshed_only_hint: Nur Server im Mesh werden tatsächlich eingetragen; Peers ohne Mesh werden beim Deployen stillschweigend übersprungen.
+  port_label: Port
+  federation_tokens: Föderations-Tokens
+  fed_tokens_empty: Keine Tokens ausgestellt. Erstelle eines, damit ein entfernter Primary-pier-core hier Stacks deployen kann.
+  new_token_plus: + Neues Token
+  never_used: nie verwendet
+  fed_token_create_title: Föderations-Token erstellen
+  fed_token_create_desc: 'Das Klartext-Token wird nur <strong>einmal</strong> angezeigt. Kopiere es direkt nach dem Erstellen in das Formular „Mit Peer verbinden“ des Primary.'
+  label_label: Bezeichnung
+  label_hint: Beliebige Kennung für den Primary, der dieses Token verwendet.
+  token_for: Token für
+  reveal_warning: Kopiere es jetzt — Pier zeigt es nie wieder an. Nach dem Schließen dieses Dialogs ist nur noch das Präfix sichtbar.
+  reveal_instructions: 'Auf dem Primary-pier-core: <span class="font-mono">/servers</span> öffnen → Zeile dieses Peers → diesen Wert in das Feld <strong>Föderations-Token</strong> einfügen.'
+  copied_confirm: Habe ich kopiert
+  mesh_settings: Mesh-Einstellungen
+  mesh_settings_desc: Nur bearbeitbar, solange das Mesh deaktiviert ist — eine Subnetzänderung in einem aktiven Mesh würde alle zugewiesenen IPs verwaisen lassen.
+  subnet_label: Subnetz (CIDR)
+  subnet_hint: /30 oder kürzeres Präfix. /24 fasst 254 Knoten.
+  listen_port_label: Listen-Port
+  listen_port_hint: UDP. Muss auf jedem Knoten in der Firewall offen sein.
+  keepalive_label: PersistentKeepalive (Sek.)
+  keepalive_hint: 0 deaktiviert Keepalive. Verwende ≥25, wenn ein Knoten hinter NAT liegt.
+  cpu: CPU
+  ram: RAM
+  disk: Festplatte
+  hostname: Hostname
+  host: Host
+  uptime: Laufzeit
+  os: OS
+  url: URL
+  last_heartbeat: Letzter Heartbeat
+  never: Nie
+  view_snapshot: Snapshot anzeigen
+  open_panel: Panel öffnen
+  kind_agent: Agent
+  kind_agent_desc: Leichtgewichtiger Worker, Metadaten bleiben hier
+  kind_peer: Peer-Core
+  kind_peer_desc: Autonomer pier-core mit eigener DB
+  name_placeholder: Produktionsserver
+  peer_token_instructions: "Auf dem Zielserver: Einstellungen → Externer Zugriff → Token ausstellen, dann das Token unten einfügen."
+  peer_token_label: Peer-Token
+  peer_token_placeholder: vom entfernten Core ausgestelltes Token
+  agent_created: Agent erstellt
+  agent_created_desc: Führe den Installationsbefehl auf dem entfernten Server aus
+  install_command_expires: Installationsbefehl — Bootstrap-Token läuft ab
+  install_command_note: Der Befehl tauscht das Bootstrap-Token gegen ein langfristiges Token und startet den Agent. Das Bootstrap-Token gilt nur einmal — du siehst es nicht wieder. Schlägt die Installation fehl, lösche den Server und lege ihn neu an, um ein neues Bootstrap-Token zu erhalten.
+  expires_soon: bald
+  expires_now: jetzt (neu laden — Bootstrap-Token ist abgelaufen)
+  expires_lt_minute: in weniger als einer Minute
+  expires_1_minute: in 1 Minute
+  warn_ipv6_only: Dieser Host scheint nur IPv6 zu haben, aber dieser Server hat keine öffentliche IPv6 — der Handshake schlägt fehl. Füge diesem Server eine v6-Adresse hinzu oder nutze einen v4-Host.
+  warn_ipv4_no_public: Dieser Host ist IPv4, aber dieser Server hat keine öffentliche IPv4. Der Agent erreicht den Core ausgehend vermutlich problemlos, aber der Mesh-Fallback auf öffentliches IPv4 funktioniert nicht.
+  toast_name_required: Gib einen Namen an
+  toast_agent_created: Agent erstellt — führe den Installationsbefehl aus
+  toast_peer_registered: Peer registriert
+  toast_server_online: Server ist online
+  remove_confirm_prefix: Gib
+  remove_confirm_suffix: "ein, um das Entfernen zu bestätigen:"
+  toast_name_mismatch: Name stimmt nicht überein
+  toast_server_removed: Server entfernt
+  toast_renamed: Umbenannt
+  configure_aborted: Konfiguration auf einem Peer abgebrochen. Details stehen in den Peer-Zeilen unten.
+  toast_mesh_active: Mesh aktiv
+  toast_mesh_partial: Mesh teilweise konfiguriert
+  toast_enable_mesh_failed: Mesh-Aktivierung fehlgeschlagen
+  toast_command_copied: Befehl kopiert
+  toast_create_failed: Erstellen fehlgeschlagen
+  revoke_confirm_prefix: Föderations-Token
+  revoke_confirm_suffix: " widerrufen? Aufrufe des Primary mit diesem Token liefern dann 401."
+  toast_token_revoked: Token widerrufen
+  toast_revoke_failed: Widerrufen fehlgeschlagen
+  toast_token_copied: Token kopiert
+  toast_mapping_updated: Mapping aktualisiert; Stacks werden neu deployt
+  toast_mapping_created: Mapping erstellt; Stacks werden neu deployt
+  toast_save_failed: Speichern fehlgeschlagen
+  delete_mapping_confirm_prefix: Mapping
+  delete_mapping_confirm_suffix: " löschen? Stacks, die darauf verweisen, verlieren den Host beim nächsten Redeploy."
+  toast_mapping_removed: Mapping entfernt; Stacks werden neu deployt
+  toast_delete_failed: Löschen fehlgeschlagen
+  toast_mesh_reapplied: Mesh erneut angewendet
+  toast_apply_partial: Anwenden teilweise fehlgeschlagen
+  toast_apply_failed: Anwenden fehlgeschlagen
+  disable_confirm: Mesh deaktivieren? Dadurch wird wg0 auf jedem Peer heruntergefahren und die Zuweisung auf Pier-Seite gelöscht.
+  disable_uninstall_confirm: Auch die Pakete pier-net-helper / wireguard auf jedem Peer deinstallieren? (OK = deinstallieren, Abbrechen = installiert lassen)
+  toast_mesh_disabled: Mesh deaktiviert
+  toast_disable_failed: Deaktivieren fehlgeschlagen
+  toast_mesh_settings_saved: Mesh-Einstellungen gespeichert
+  service_dns_mappings_one: "%{count} Mapping — Stacks werden bei Änderungen automatisch neu deployt"
+  service_dns_mappings_other: "%{count} Mappings — Stacks werden bei Änderungen automatisch neu deployt"
+  fed_tokens_issued_one: "%{count} Token ausgestellt"
+  fed_tokens_issued_other: "%{count} Tokens ausgestellt"
+  toast_mesh_partial_one: "Mesh deaktiviert — bei %{count} Peer gab es Probleme"
+  toast_mesh_partial_other: "Mesh deaktiviert — bei %{count} Peers gab es Probleme"
+  expires_in_minutes_one: "in %{count} Minute"
+  expires_in_minutes_other: "in %{count} Minuten"
+
+# Server detail (servers/detail.html).
+servers_detail:
+  title: Serverdetails
+  rename_hint: Doppelklick zum Umbenennen
+  save: Speichern
+  testing: Wird getestet…
+  test_connection: Verbindung testen
+  open_panel: Panel öffnen
+  promote_to_standalone: Eigenständig hochstufen
+  remove: Entfernen
+  promote_modal_title: "Agent → eigenständiger pier-core"
+  promote_modal_desc_pre: "Exportiert ein Bundle mit allen Services, Domains, Umgebungsvariablen, Backup-Zeitplänen und der globalen Konfiguration, die derzeit verknüpft sind mit "
+  promote_modal_desc_post: ". Wende es auf diesem Server an, damit er als vollständiges Pier-Panel statt als leichtgewichtiger Agent laufen kann."
+  promote_heads_up: Achtung
+  promote_warn_core: Auf dem Zielserver muss pier-core laufen (gleiche Hauptversion). Läuft dort nur pier-agent, installiere zuerst pier-core.
+  promote_warn_empty_db: Die Zieldatenbank muss leer sein (keine vorhandenen Services). Der Import überschreibt nichts.
+  promote_warn_secrets: "Benutzer / Sitzungen / Secrets aus diesem Panel werden <em>nicht</em> exportiert — lege nach dem Start im neuen Panel einen Admin an."
+  promote_automatic_title: Automatisch (empfohlen)
+  promote_automatic_desc: Der Core überträgt das Bundle an den Agent; dieser lädt pier-core herunter, importiert das Bundle, installiert eine systemd-Unit, stoppt sich selbst und startet den neuen pier-core. Das Log verfolgst du auf dem Zielserver.
+  promote_detach_label: Diesen Server aus meinem Panel entfernen, nachdem der Agent die Hochstufung angenommen hat
+  promoting: Wird hochgestuft…
+  promote_now: Jetzt hochstufen
+  log_label: "Log:"
+  manual_alternative: Manuelle Alternative
+  manual_step1: 1. Bundle herunterladen
+  download_bundle: Bundle herunterladen (.json)
+  manual_step2: 2. Auf dem Zielserver anwenden
+  close: Schließen
+  connection_info: Verbindungsinfo
+  host: Host
+  port: Port
+  agent_token: Agent-Token
+  agent_token_prefix_hint: Nur das Präfix wird angezeigt. Das vollständige Token liegt in der systemd-Unit des Agents.
+  bootstrap_pending: Bootstrap ausstehend
+  os: OS
+  hostname: Hostname
+  uptime: Laufzeit
+  location_and_docker: "Standort & Docker"
+  location: Standort
+  docker_version: Docker-Version
+  containers: Container
+  running: laufend
+  total: gesamt
+  images: Images
+  last_heartbeat: Letzter Heartbeat
+  local: Lokal
+  never: Nie
+  system_metrics: Systemmetriken
+  unavailable: Nicht verfügbar
+  refreshes_every_5s: Aktualisierung alle 5 s
+  cpu_usage: CPU-Auslastung
+  memory: Arbeitsspeicher
+  disk: Festplatte
+  no_containers: Keine Container auf diesem Server gefunden
+  col_name: Name
+  col_image: Image
+  col_state: Zustand
+  col_status: Status
+  bootstrap_waiting: "Warte darauf, dass der entfernte Host den Installationsbefehl ausführt. Das Bootstrap-Token gilt nur einmal und wurde beim Erstellen angezeigt — wir speichern keine Kopie."
+  bootstrap_expires_pre: "Bootstrap-Token läuft ab: "
+  bootstrap_expires_post: ". Falls du den Installationsbefehl verloren hast, lösche diesen Agent und lege ihn neu an, um ein neues Bootstrap-Token zu erhalten."
+  federation_token: Föderations-Token
+  paired: gekoppelt
+  not_paired: nicht gekoppelt
+  federation_token_desc: "Füge das Klartext-Token ein, das dieser Peer unter <span class=\"font-mono\">/servers</span> → Föderations-Tokens → <em>Neues Token</em> erstellt hat. Pier speichert es im Klartext (derselbe Kompromiss wie bei <span class=\"font-mono\">agent_token</span>); nach dem Speichern wird es nie wieder angezeigt."
+  working: "Wird bearbeitet…"
+  clear: Leeren
+  agent_credential: Agent-Zugangsdaten
+  rotate_hint: Neues langfristiges Token erzeugen, an den Agent übertragen und den Agent-Dienst neu starten.
+  rotate: Rotieren
+  rotating: "Wird rotiert…"
+  agent_credential_desc: Aktuell verwendetes langfristiges Token (nur das Präfix wird angezeigt; der vollständige Wert liegt in der systemd-Unit des Agents auf dem entfernten Host).
+  version: Version
+  last_rotated: Zuletzt rotiert
+  never_rotated: Nie rotiert
+  err_load_server: Server konnte nicht geladen werden
+  err_metrics_unavailable: Metriken nicht verfügbar
+  err_server_offline: Server ist offline
+  err_fetch_metrics: Metriken konnten nicht abgerufen werden
+  toast_renamed: Server umbenannt
+  toast_agent_online: Agent ist online
+  confirm_promote: "%{name} zu eigenständigem pier-core hochstufen?"
+  confirm_promote_detail: Der Agent stoppt sich selbst und pier-core übernimmt auf dem entfernten Host.
+  toast_promotion_started: Hochstufung auf dem Zielserver gestartet
+  err_bundle_export: Bundle-Export fehlgeschlagen
+  toast_bundle_downloaded: Bundle heruntergeladen
+  prompt_confirm_removal: "Gib \"%{name}\" ein, um das Entfernen zu bestätigen:"
+  toast_name_mismatch: Name stimmt nicht überein
+  toast_server_removed: Server entfernt
+  expires_soon: bald
+  expires_now: "jetzt (abgelaufen — Agent löschen und neu anlegen)"
+  expires_lt_minute: in weniger als einer Minute
+  expires_1_minute: in 1 Minute
+  toast_federation_paired: Föderation gekoppelt
+  toast_save_failed: "Speichern fehlgeschlagen:"
+  confirm_unpair: Föderation entkoppeln? Der Primary kann auf diesem Peer keine Stacks mehr deployen oder neu starten, bis du ein neues Token einfügst.
+  toast_federation_unpaired: Föderation entkoppelt
+  toast_unpair_failed: "Entkoppeln fehlgeschlagen:"
+  confirm_rotate: Agent-Token jetzt rotieren? Der Agent wird von systemd neu gestartet und das alte Token funktioniert sofort nicht mehr.
+  toast_token_rotated: Token rotiert; Agent startet neu
+  toast_rotate_failed: "Rotieren fehlgeschlagen:"
+  expires_in_minutes_one: "in %{count} Minute"
+  expires_in_minutes_other: "in %{count} Minuten"
+  containers_n_one: "%{count} Container"
+  containers_n_other: "%{count} Container"
+
+# Resource catalog picker (resources/catalog.html).
+resources_catalog:
+  title: Neue Ressource
+  heading: Neue Ressource
+  subtitle: Wähle eine Ressource, die auf deinem Server deployt werden soll
+  search_placeholder: Suchen...
+  filter_all: Alle Kategorien
+  category_git: Git-basiert
+  category_docker: Docker-basiert
+  category_databases: Datenbanken
+  category_services: Services
+  loading: Katalog wird geladen...
+  about_aria: Info
+  empty_state: Keine Vorlagen passen zu deiner Suche
+  trademarks_note: Die auf dieser Seite genannten Marken sind Eigentum der jeweiligen Unternehmen; ihre Verwendung bedeutet weder eine Verbindung zu diesen noch eine Empfehlung durch sie.
+  load_failed: Laden des Katalogs fehlgeschlagen
+
+# Resource creation wizard (resources/create.html).
+resources_create:
+  page_title: Ressource deployen
+  deploy_heading: Deployen
+  loading_template: Vorlage wird geladen...
+  service_name_label: Service-Name
+  service_name_fallback: service
+  service_name_hint: Name für Container und Stack
+  railpack_first_build_title: Der erste Build kann 1–10 Minuten dauern
+  railpack_first_build_body: "Railpack lädt die Abhängigkeiten herunter und kompiliert dein Projekt aus dem Quellcode. Spitzenverbrauch an RAM: Node ~3 GB, Python ~4 GB, Rust ~8 GB. Der buildkit-Container behält den Layer-Cache zwischen Builds, daher sind spätere Deploys deutlich schneller."
+  railpack_low_ram_title: "Dein Server hat nur %{ram} GB RAM"
+  railpack_low_ram_body: 'Railpack-Builds scheitern auf diesem Host wahrscheinlich an Speichermangel (Out of Memory). Empfohlen: <strong>4 GB+ RAM</strong> (8 GB für Rust-Projekte). Leichtere Alternativen, die auf kleinen VPS problemlos laufen: <a href="/resources/new/dockerfile" class="underline hover:no-underline">Dockerfile</a>, <a href="/resources/new/docker-image" class="underline hover:no-underline">Docker Image</a> oder <a href="/resources/new/docker-compose" class="underline hover:no-underline">Docker Compose</a>.'
+  railpack_pick_github: Aus verbundener GitHub App wählen
+  railpack_pick_github_note: (optional — bei öffentlichen Repos leer lassen)
+  github_app_source_label: GitHub-App-Quelle
+  source_none_option: "— Keine (öffentliches Repo oder URL unten einfügen) —"
+  add_source_button: + Hinzufügen
+  railpack_no_sources: 'Keine GitHub-App-Quellen konfiguriert. <a href="/sources" class="underline">Verbinde eine</a>, um private Repos zu deployen.'
+  repository_label: Repository
+  select_repository_option: Repository auswählen...
+  private_suffix: (privat)
+  loading_repositories: Repositories werden geladen...
+  repo_filled_hint: URL und Branch sind unten eingetragen — passe Port und Startbefehl nach Bedarf an.
+  auto_generated_placeholder: Wird automatisch erzeugt, wenn leer
+  generate_button: Generieren
+  railpack_start_cmd_hint: "Leer lassen, damit Railpack den Befehl aus deinem Projekt erkennt (z. B. <code>npm start</code> für Node, <code>python app.py</code> für Python). Nur überschreiben, wenn du einen eigenen Einstiegspunkt brauchst."
+  railpack_env_vars_hint: "Ein <code>KEY=VALUE</code> pro Zeile. Nur während des <em>Builds</em> verfügbar — für Laufzeitvariablen nutze nach dem Erstellen des Service den Tab Umgebung. Kommentare (<code>#</code>) und Leerzeilen werden ignoriert."
+  deployment_mode_label: Deployment-Modus
+  standalone_button: Standalone
+  cluster_button: Cluster
+  cluster_unavailable_hint: Füge Remote-Server hinzu, um den Cluster-Modus zu aktivieren
+  cluster_version_pinned_hint: Der Cluster-Modus nutzt eine feste Version — neuere Versionen gibt es für eine Standalone-Instanz
+  number_of_nodes_label: Anzahl der Knoten
+  node_distribution_label: Verteilung der Knoten
+  node_primary: Primary
+  node_replica: Replikat
+  local_suffix: (lokal)
+  select_github_app_label: GitHub App auswählen
+  select_github_app_source_option: GitHub-App-Quelle auswählen...
+  wizard_no_sources: 'Keine GitHub-App-Quellen. <a href="/sources" class="underline">Verbinde zuerst eine</a>.'
+  pick_from_list_button: Aus Liste wählen
+  enter_url_manually_button: URL manuell eingeben
+  already_deployed_suffix: "— bereits deployt"
+  change_repos_github: Repositories auf GitHub ändern ↗
+  manual_url_hint: Muss ein Repository sein, auf das deine GitHub-App-Installation zugreifen kann. Die Authentifizierung nutzt die oben gewählte Quelle.
+  configuration_heading: Konfiguration
+  branch_label: Branch
+  loading_branches: Branches werden geladen...
+  build_pack_label: Build Pack
+  build_pack_railpack_option: Railpack (Auto-Build)
+  dockerfile_path_label: Dockerfile-Pfad
+  compose_location_label: Compose-Pfad
+  port_label: Port
+  wizard_railpack_note: Railpack erkennt Sprache und Startbefehl automatisch. Der erste Build kann 1-10 Minuten dauern und braucht ~4 GB RAM (8 GB für Rust). Für Anpassungen (Startbefehl / Umgebungsvariablen zur Build-Zeit) nutze die Standalone-Vorlage Railpack.
+  project_label: Projekt (optional)
+  no_project_option: Kein Projekt
+  network_label: Netzwerk
+  default_suffix: (Standard)
+  target_server_label: Zielserver
+  local_dash_suffix: "— lokal"
+  offline_suffix: "[offline]"
+  target_server_hint: Server, auf dem die Ressource deployt wird
+  host_port_label: Host-Port (optional)
+  host_port_auto_placeholder: auto
+  host_port_hint: "Leer lassen für automatisch: Pier versucht den Standardport (z. B. 5432 für Postgres) und weicht auf seinen Pool aus, wenn er belegt ist."
+  btn_creating: Wird erstellt...
+  btn_continue: Weiter
+  btn_deploy_cluster: Cluster deployen
+  btn_deploy: Deployen
+  toast_load_failed: Laden der Vorlage fehlgeschlagen
+  toast_name_required: Gib einen Namen an
+  toast_select_source_first: Wähle zuerst eine GitHub-App-Quelle
+  err_invalid_url: Gib eine vollständige HTTPS-URL ein, z. B.
+  toast_repo_url_invalid: Repository-URL ist ungültig
+  toast_deployed_success: erfolgreich deployt
+  toast_deploy_started: — Deploy gestartet, den Fortschritt siehst du auf der Service-Seite
+  toast_resource_exists: 'Ressource "%{name}" existiert bereits — wird geöffnet'
+  nodes_n_one: "%{count} Knoten"
+  nodes_n_other: "%{count} Knoten"
+  repos_already_deployed_one: "%{count} Repository ist bereits auf diesem Pier deployt — du kannst es erneut deployen (z. B. mit einer anderen Compose-Datei)."
+  repos_already_deployed_other: "%{count} Repositories sind bereits auf diesem Pier deployt — du kannst sie erneut deployen (z. B. mit einer anderen Compose-Datei)."
+
+# Catalog info modal partial (partials/catalog_info_modal.html).
+catalog_info_modal:
+  close: Schließen
+  no_extended_description: Für diese Vorlage gibt es noch keine ausführliche Beschreibung.
+  deploy_this_service: Diesen Service deployen
+
+# Resource detail (resources/detail.html). Large multi-tab screen.
+resources_detail:
+  page_title: Ressource
+  rename_hint: Doppelklick zum Umbenennen
+  save: Speichern
+  deploy_in_progress: Wird deployt
+  toast_deploy_failed: Deploy fehlgeschlagen — siehe Log unten
+  toast_deploy_succeeded: Deploy abgeschlossen
+  redeploy: Neu deployen
+  force_deploy: Deploy erzwingen (ohne Cache)
+  deploy: Deployen
+  start: Starten
+  stop: Stoppen
+  restart: Neu starten
+  env_dirty_title: Umgebungsänderungen nicht angewendet
+  env_dirty_desc: Der laufende Container nutzt noch die alten Werte. Deploye neu, um die neue Umgebung anzuwenden.
+  redeploy_now: Jetzt neu deployen
+  tab_overview: Übersicht
+  tab_databases: Datenbanken
+  tab_data: Daten
+  tab_monitor: Monitor
+  tab_environment: Umgebung
+  tab_domains: Domains
+  tab_scale: Skalierung
+  tab_git: Git
+  tab_deployments: Deployments
+  tab_logs: Logs
+  tab_backups: Backups
+  tab_danger: Gefahrenzone
+  cluster_nodes: Cluster-Knoten
+  add_node: + Knoten hinzufügen
+  remove_node: "- Knoten entfernen"
+  primary: Primary
+  replica: Replikat
+  ports: Ports
+  public: Öffentlich
+  port_protocol: Port-Protokoll
+  toast_protocol_changed: Port-Protokoll aktualisiert
+  pgvector_title: pgvector (Vektorsuche)
+  pgvector_on: Aktiviert — dieses PostgreSQL läuft mit dem pgvector-Image. Lege die Erweiterung in einer Datenbank über den Button „vector“ an.
+  pgvector_available: Nicht aktiviert. Beim Umschalten bleiben die Daten erhalten; der Container startet mit derselben PostgreSQL-Version plus pgvector neu.
+  pgvector_alpine_hint: Für diesen Service nicht verfügbar — er läuft auf einem alpine-Image. Erstelle ein neues PostgreSQL mit der Version 18-pgvector und stelle ein Backup darin wieder her.
+  pgvector_enable_btn: pgvector aktivieren
+  pgvector_disable_btn: pgvector deaktivieren
+  pgvector_enable_confirm: Dieses PostgreSQL auf das pgvector-Image umstellen? Der Container startet neu, die Daten bleiben erhalten.
+  pgvector_disable_confirm: Zurück zum normalen PostgreSQL-Image wechseln? Nur möglich, wenn keine Datenbank die Erweiterung vector nutzt.
+  pgvector_db_btn_title: CREATE EXTENSION vector in dieser Datenbank
+  toast_pgvector_switching: Image wird gewechselt, der Service wird neu deployt…
+  toast_pgvector_extension: Erweiterung vector erstellt
+  local: Lokal
+  no_ports: Keine Ports zugewiesen
+  public_port: Öffentlicher Port
+  make_public: Öffentlich erreichbar machen
+  make_public_desc: "Direkte TCP-Freigabe (z. B. für DB-Clients) per Docker-Port-Binding. Das Umschalten erstellt den Container dieses Service neu (~3 s Ausfall); die Plattform bleibt online. Für HTTP-Zugriff nutze den Tab Domains."
+  public_toggle_db_confirm: "Der Datenbank-Container wird gestoppt und neu erstellt. Stelle sicher, dass ein aktuelles Backup existiert. Fortfahren?"
+  pgdata_at_risk_title: Datenbankdateien liegen in einem anonymen Volume
+  live_problem_hint: Der letzte Deploy war erfolgreich, aber der Container läuft gerade nicht. Sieh im Tab Logs nach.
+  pgdata_at_risk_desc: "Dieser Cluster liegt außerhalb des benannten Volumes des Service. Er wird daher von Volume-Backups übersprungen und bei jedem Neuerstellen des Containers zerstört. Die Reparatur verschiebt die Daten in das benannte Volume und legt PGDATA dort fest."
+  pgdata_not_repairable: "Automatische Reparatur nicht möglich — dieser Service hat kein benanntes Volume, in das die Daten verschoben werden könnten. Sichere die Datenbank und erstelle den Service neu."
+  pgdata_repair_btn: Speicher reparieren
+  pgdata_repairing: Wird repariert…
+  pgdata_repair_confirm: "Die Datenbank wird gestoppt, während ihre Dateien in das benannte Volume kopiert werden, und danach neu deployt. Das ursprüngliche Volume bleibt unverändert. Stelle sicher, dass ein aktuelles Backup existiert. Fortfahren?"
+  pgdata_repair_done: Datenbankspeicher repariert
+  pgdata_repair_noop: Speicher ist bereits korrekt — nichts zu tun
+  pgdata_unpinned_title: Speicherort der Datenbank ist im Service nicht hinterlegt
+  pgdata_unpinned_desc: "Die Daten liegen sicher im benannten Volume, aber der Pfad ist nur am laufenden Container gesetzt. Der nächste Redeploy würde die Konfiguration ohne ihn neu aufbauen, und PostgreSQL würde in einem leeren Verzeichnis starten. Die Reparatur hinterlegt den Pfad in der Umgebung des Service."
+  recreating_container: Service-Container wird mit neuem Port-Binding neu erstellt...
+  reachable_via_suffix: (HTTPS über Traefik). Dieser Schalter betrifft nur die direkte TCP-Freigabe — Domains bleiben in jedem Fall aktiv. Verwalte sie unten im Bereich Domains.
+  details: Details
+  image: Image
+  mode: Modus
+  mode_cluster: Cluster
+  mode_standalone: Standalone
+  created: Erstellt
+  project: Projekt
+  network: Netzwerk
+  domains: Domains
+  multi_service: Multi-Service
+  reload_compose_title: docker-compose.yml erneut aus Git lesen und port_allocations + Traefik-Routen aktualisieren (ohne Rebuild)
+  reload_from_git: ↻ Aus Git neu laden
+  reloading: Wird neu geladen...
+  add_domain: + Domain hinzufügen
+  manage_in_domains_tab: Im Tab Domains verwalten →
+  no_domains: Keine Domains konfiguriert
+  th_domain: Domain
+  th_target: Ziel
+  th_status: Status
+  th_ssl: SSL
+  th_actions: Aktionen
+  auto: auto
+  inactive: inaktiv
+  active: aktiv
+  activate_domain: Domain aktivieren
+  deactivate_domain: Domain deaktivieren
+  edit_domain_title: Bearbeiten (Pfad, Präfix entfernen)
+  remove_domain_title: Domain entfernen (destruktiv)
+  internal_network: Internes Netzwerk
+  internal_network_hint: Damit verbindest du Services im Docker-Netzwerk (pier-net)
+  connection_urls: Verbindungs-URLs
+  hide_passwords: Passwörter ausblenden
+  show_passwords: Passwörter anzeigen
+  hide: Ausblenden
+  show: Anzeigen
+  host_from_server: Host (vom Server)
+  docker_from_containers: Docker (von Containern in pier-net)
+  public_from_anywhere: Öffentlich (von überall)
+  advanced: Erweitert
+  auto_deploy: Auto-Deploy
+  auto_deploy_desc: Automatisch deployen, wenn ein Git-Push eingeht
+  force_https: HTTPS erzwingen
+  force_https_desc: HTTP für alle Domains auf HTTPS umleiten
+  inject_init: Init-Prozess (PID 1)
+  inject_init_desc: Startet einen Init als PID 1, damit die App verwaiste Prozesse aufräumt und bei SIGTERM sauber stoppt. Deaktiviere das für Images, die selbst PID 1 sein müssen.
+  docker_compose: Docker Compose
+  raw: roh
+  load_from_git: Aus Git laden
+  compose_empty_hint: Deploye, um den Compose-Inhalt zu sehen, oder klicke für eine Vorschau auf „Aus Git laden“.
+  command: Befehl
+  editor_audited_suffix: · Editor · protokolliert
+  run: Ausführen
+  scan: Scannen
+  no_keys: Keine Keys in dieser DB.
+  load_more: Mehr laden…
+  select_key: Wähle einen Key, um seinen Wert zu sehen.
+  th_field: Feld
+  th_value: Wert
+  th_member: Member
+  th_score: Score
+  mongo_shell: Mongo Shell
+  running_ellipsis: Läuft…
+  database: Datenbank
+  no_collections: Keine Collections.
+  select_collection: Wähle eine Collection, um ihre Dokumente zu sehen.
+  skip: Offset
+  total: gesamt
+  prev: Zurück
+  next: Weiter
+  no_documents: Keine Dokumente.
+  sql_runner: SQL-Konsole
+  sql_editor_role_hint: Rolle Editor erforderlich. Anweisungen werden protokolliert.
+  history: Verlauf
+  history_load_title: Klicken, um in die Konsole zu laden
+  no_history: Noch kein Verlauf.
+  truncated_1000: "— auf die ersten 1000 gekürzt"
+  export: "Export:"
+  no_rows_returned: Keine Zeilen zurückgegeben.
+  exit_fullscreen: Vollbild beenden
+  fullscreen: Vollbild
+  minimize: Minimieren
+  maximize: Maximieren
+  no_tables: keine Tabellen
+  no_tables_in_db: Keine Tabellen in dieser Datenbank.
+  select_table: Wähle eine Tabelle, um Struktur und Daten zu sehen.
+  view_data: Daten
+  view_structure: Struktur
+  th_column: Spalte
+  th_type: Typ
+  th_nullable: Nullable
+  th_default: Standard
+  primary_key: Primärschlüssel
+  "yes": "JA"
+  "no": "NEIN"
+  add_row: + Zeile
+  filter_column: "— Spalte filtern —"
+  value_placeholder: Wert
+  apply: Anwenden
+  clear: Leeren
+  click_to_view: Zum Anzeigen klicken
+  no_rows: Keine Zeilen.
+  of: von
+  edit: Bearbeiten
+  delete_row: Zeile löschen
+  confirm_delete: Löschen bestätigen
+  read_only_no_pk: schreibgeschützt (kein PK)
+  saving: Wird gespeichert…
+  set_null: Auf NULL setzen
+  set_value: Wert setzen
+  updates_by_pk_prefix: Aktualisiert
+  updates_by_pk_suffix: per Primärschlüssel · Editor · protokolliert.
+  insert_row: "Zeile einfügen —"
+  default_prefix: "Standard: "
+  null_default: NULL / Standard
+  insert: Einfügen
+  inserting: Wird eingefügt…
+  empty_db_default: Leer = DB-Standard · Editor · protokolliert
+  monitor_intro: "<strong>MONITOR</strong> streamt jeden Befehl (samt Daten), den der Server ausführt — so siehst du Aktivität kurzlebiger Keys bzw. Keys mit kurzer TTL, die weder der Snapshot im Tab Daten noch die Docker-Logs je zeigen. <strong>Nur Editor · protokolliert.</strong> Solange es läuft, erzeugt es zusätzliche Last auf Redis — lass es nur beim Debuggen offen; <strong>Stoppen</strong> schließt den Stream und beendet die Last sofort."
+  live: live
+  monitor_filter_placeholder: "Filter (z. B. foooh:)"
+  autoscroll: Auto-Scroll
+  monitor_idle_hint: 'Klicke auf <strong>Starten</strong>, um Redis-Befehle live zu streamen. Löse Aktivität in deiner App aus und sieh zu, wie die Keys (z. B. <span class="font-mono">"SET" "foooh:…"</span>) in Echtzeit erscheinen, mit dem DB-Index in eckigen Klammern.'
+  databases: Datenbanken
+  create_database_btn: + Datenbank erstellen
+  th_database: Datenbank
+  th_owner: Eigentümer
+  th_privileges: Berechtigungen
+  privilege_createrole: Darf Rollen erstellen
+  privilege_createdb: Darf Datenbanken erstellen
+  privileges_label: Benutzerberechtigungen
+  privileges_hint: "Berechtigungen gehören zum Benutzer: Sie gelten für jede Datenbank, deren Eigentümer er ist. Nötig, wenn die Migrationen der App eigene Rollen anlegen."
+  privilege_toggle_title: Klicken zum Ein- oder Ausschalten
+  th_password: Passwort
+  th_size: Größe
+  th_connection_url: Verbindungs-URL
+  restore_from_file: Aus Datei wiederherstellen
+  change_password_title: Passwort ändern
+  delete_database: Datenbank löschen
+  delete_database_title: Datenbank löschen
+  no_databases: Keine Datenbanken gefunden
+  create_database: Datenbank erstellen
+  database_name: Datenbankname
+  username: Benutzername
+  password: Passwort
+  auto_generated_placeholder: Wird automatisch erzeugt, wenn leer
+  generate: Generieren
+  postgis_extensions: PostGIS-Erweiterungen
+  creating: Wird erstellt...
+  create: Erstellen
+  change_password: Passwort ändern
+  database_colon: "Datenbank:"
+  user_colon: "Benutzer:"
+  new_password: Neues Passwort
+  changing: Wird geändert...
+  restore_database: Datenbank wiederherstellen
+  owner_colon: "Eigentümer:"
+  restore_warning_prefix: ⚠ Die Datenbank
+  restore_warning_suffix: wird <strong>gelöscht und neu erstellt</strong>. Alle aktuellen Daten gehen verloren.
+  backup_file: Backup-Datei
+  restore_accepted_hint: "Akzeptiert: .dump (Postgres custom), .sql.gz, .tar.gz (Cluster), .archive.gz (Mongo). Max. 5 GB."
+  restoring: Wird wiederhergestellt…
+  restore: Wiederherstellen
+  env_variables: Umgebungsvariablen
+  add: + Hinzufügen
+  hide_values: Werte ausblenden
+  show_values: Werte anzeigen
+  developer_view: Entwickleransicht
+  normal_view: Normale Ansicht
+  no_env_variables: Keine Umgebungsvariablen
+  env_dev_hint1: "Diese Variablen werden per <code>env_file: .env</code> automatisch in jeden Service eingebunden. Definiere <code>environment:</code> in deiner <code>docker-compose.yml</code> nur zum Überschreiben."
+  env_dev_hint2: "Inline-Kommentare mit Leerzeichen vor # (z. B. KEY=value #comment) werden entfernt."
+  reset: Zurücksetzen
+  save_redeploy: Speichern & neu deployen
+  add_domain_btn: Domain hinzufügen
+  no_domains_service: Für diesen Service sind keine Domains konfiguriert
+  activate: Aktivieren
+  deactivate: Deaktivieren
+  delete: Löschen
+  stack_defines_prefix: Dieser Stack definiert
+  stack_defines_suffix: Services. Jeder kann eigene Domains haben; das Routing geht an den passenden Container.
+  domains_for: Domains für
+  container_label: "Container:"
+  port_label: · Port
+  orphaned_domains: Verwaiste Domains
+  orphaned_domains_desc: 'Diese Domains verweisen auf Compose-Services, die es in <span class="font-mono">docker-compose.yml</span> nicht mehr gibt. Lösche sie oder korrigiere die Compose-Datei.'
+  scale_load_balancer: Skalierung &amp; Load Balancer
+  scale_desc1: Betreibe mehrere Replikate dieses Service und verteile den Traffic über Traefik.
+  scale_desc2: Öffentliche URL und Port bleiben gleich — jedes Replikat erhält einen eigenen internen Host-Port, der nur für das Routing dient.
+  total_replicas: Replikate gesamt
+  strategy: Strategie
+  strategy_round_robin: Round-Robin
+  strategy_weighted: Gewichtet
+  strategy_sticky: Sticky Sessions (Cookie)
+  session_cookie_name: Name des Session-Cookies
+  per_server_placement: Verteilung pro Server
+  per_server_placement_desc: Auf welchen Servern Replikate laufen und wie viele pro Server.
+  replicas_label: Replikate
+  weight_label: Gewicht
+  running: läuft
+  applying: Wird angewendet…
+  git_configuration: Git-Konfiguration
+  repository_url: Repository-URL
+  branch: Branch
+  build_strategy: Build-Strategie
+  git_source_optional: Git-Quelle (optional)
+  none_public_repo: Keine (öffentliches Repo)
+  monorepo_optional: Monorepo (optional)
+  compose_location: Compose-Pfad
+  compose_location_hint: Pfad zur Compose-Datei, relativ zum Stammverzeichnis. Leer = docker-compose.yml.
+  root_directory: Stammverzeichnis
+  root_directory_hint: Unterverzeichnis, das als Build-Kontext dient. Leer = Repo-Stamm.
+  watch_paths: Überwachte Pfade
+  watch_paths_hint: Ein Glob pro Zeile. Ein Push deployt diesen Service nur neu, wenn eine geänderte Datei passt. Leer = aus dem Stammverzeichnis ableiten oder alles überwachen.
+  save_git_config: Git-Konfiguration speichern
+  dependencies: Abhängigkeiten
+  dependencies_desc: Wird einer dieser Services durch einen Push neu deployt, wird auch dieser Service neu deployt. Nur im selben Projekt.
+  remove: Entfernen
+  no_dependencies: Keine Abhängigkeiten festgelegt.
+  select_service: Service auswählen…
+  webhook: Webhook
+  github_webhook_url: GitHub-Webhook-URL
+  gitlab_webhook_url: GitLab-Webhook-URL
+  webhook_secret: Webhook-Secret
+  compose_in_git: docker-compose.yml in Git
+  compose_live_read_prefix: Live gelesen aus
+  compose_live_read_suffix: '<strong>Neu laden</strong> synchronisiert port_allocations + Traefik-Routen erneut, <em>ohne</em> den Container neu zu bauen — nützlich, wenn sich in Git nur <span class="font-mono">ports:</span> geändert hat.'
+  refresh: Aktualisieren
+  reload_ports_from_git: Ports aus Git neu laden
+  compose_refresh_hint: Klicke auf <strong>Aktualisieren</strong>, um die aktuelle Datei aus Git zu holen.
+  deploy_now: Jetzt deployen
+  back_to_deployments: Zurück zu den Deployments
+  cicd_deployments: CI/CD-Deployments
+  action_history: Aktionsverlauf
+  never_deployed: Dieser Service wurde noch nicht deployt
+  never_deployed_hint: Er wurde erstellt, aber nie gebaut. Starte den ersten Deploy, um das Repository zu holen und den Service hochzufahren.
+  no_deployments_yet: Noch keine Deployments
+  no_deployments_hint: Deploy-, Stopp- und Neustart-Aktionen erscheinen hier.
+  view_log: Log anzeigen
+  hide_log: Log ausblenden
+  rollback: Rollback
+  manual_deployment: Manuelles Deployment
+  cancelling: Wird abgebrochen…
+  cancel_deploy: Deploy abbrechen
+  commit: Commit
+  triggered_by: Ausgelöst von
+  duration: Dauer
+  started: Gestartet
+  finished: Beendet
+  build_log: Build-Log
+  autoscroll_bottom: Automatisch nach unten scrollen
+  copy_log: Log kopieren
+  page: Seite
+  services: Services
+  logs: Logs
+  lines_label: "Zeilen:"
+  font_label: "Schrift:"
+  find_in_logs: In Logs suchen
+  stop_streaming: Streaming stoppen
+  start_streaming: Streaming starten
+  download_logs: Logs herunterladen
+  follow_autoscroll: Folgen (Auto-Scroll)
+  no_logs: Noch keine Ausgabe — dieser Container hat noch nichts geloggt
+  backup_now: Jetzt sichern
+  edit_schedule: Zeitplan bearbeiten
+  delete_schedule: Zeitplan löschen
+  never: Nie
+  add_schedule: Zeitplan hinzufügen
+  backup_schedules: "Backup-Zeitpläne"
+  backup_schedules_desc: "Eine Datenbank kann mehrere Zeitpläne haben — zum Beispiel täglich in einen Speicher und stündlich in einen anderen."
+  th_storage: "Speicher"
+  cluster_all_dbs: "Alle Datenbanken (Cluster)"
+  no_schedules: "Noch keine Backup-Zeitpläne"
+  th_cron: Cron
+  th_keep: Behalten
+  th_last_run: Letzter Lauf
+  th_next_run: Nächster Lauf
+  run_now: Jetzt ausführen
+  backup_history: Backup-Verlauf
+  cluster_badge: Cluster
+  last: zuletzt
+  no_backups_yet: Noch keine Backups
+  manual: manuell
+  download: Herunterladen
+  delete_backup_title: Backup löschen (entfernt es aus dem Speicher)
+  danger_zone: Gefahrenzone
+  danger_zone_intro: Vorsicht. Ich hoffe, du weißt, was du tust.
+  delete_resource: Ressource löschen
+  delete_resource_desc: Das stoppt deine Container, löscht alle zugehörigen Daten usw. Achtung! Das lässt sich nicht rückgängig machen!
+  for: für
+  domain_supports_hint: "Unterstützt: domain, https://domain, https://domain/path"
+  strip_path_prefix: Pfadpräfix vor dem Weiterleiten entfernen
+  strip_checked_default: "Aktiviert (Standard):"
+  strip_checked_text_prefix: das Backend erhält Anfragen unter
+  strip_checked_text_mid: "— das Präfix"
+  strip_checked_text_suffix: wird entfernt.
+  strip_unchecked: "Deaktiviert:"
+  strip_unchecked_text_prefix: das Backend erhält
+  strip_unchecked_text_suffix: unverändert. Nutze das, wenn der Router deines Backends selbst auf diesem Pfad lauscht (Webhook-Bots im Telegram-Stil).
+  edit_domain: Domain bearbeiten
+  path_prefix: Pfadpräfix
+  path_prefix_placeholder: /api/v1 (oder leer)
+  path_prefix_hint: Leitet nur Anfragen weiter, die zu diesem Pfad passen. Leer = gesamter Host.
+  strip_checked: "Aktiviert:"
+  edit_strip_checked_text: 'das Backend erhält Anfragen unter <code class="text-[11px] px-1 rounded bg-gray-100 dark:bg-gray-800">/</code> (Präfix entfernt).'
+  edit_strip_unchecked_text_prefix: das Backend erhält den vollständigen Pfad unverändert (z. B.
+  edit_strip_unchecked_text_suffix: ") — für Webhooks im Telegram-Stil, deren Router das Präfix bereits enthält."
+  hosts_databases_suffix: Lösche zuerst jede Datenbank, bevor du den Service entfernen kannst.
+  open_databases_tab: Tab Datenbanken öffnen
+  delete_permanent_warning: Der Container wird dauerhaft gestoppt und entfernt.
+  type_to_confirm_prefix: Gib
+  type_to_confirm_suffix: "zur Bestätigung ein:"
+  account_password: Kontopasswort
+  enter_password_placeholder: Gib dein Passwort ein
+  delete_volumes: Auch Volumes löschen (dauerhafter Datenverlust)
+  delete_s3_backups: Auch S3-Backups löschen (nicht wiederherstellbar)
+  deleting: Wird gelöscht…
+  delete_db_warning: Das führt <strong>DROP DATABASE</strong> aus und entfernt den Eigentümer-Benutzer aus dem Container.
+  delete_db_s3_backups: Auch S3-Backups dieser Datenbank löschen
+  delete_db_s3_backups_hint: Clusterweite Backups (alle Datenbanken) bleiben in jedem Fall erhalten.
+  restoring_from_prefix: Wiederherstellung aus dem Backup vom
+  source_label: "Quelle:"
+  cluster_wide_archive: clusterweites Archiv
+  target_database: Zieldatenbank
+  select_database: Datenbank auswählen...
+  target_database_hint: Muss im Tab Datenbanken bereits existieren. Die Zugangsdaten ihres Eigentümers werden wiederverwendet.
+  restore_drop_warning_prefix: Das führt <strong>DROP</strong> auf der Zieldatenbank aus und ersetzt sie durch den Inhalt des Backups. Die aktuellen Daten in
+  restore_drop_warning_suffix: gehen verloren.
+  to_confirm: zur Bestätigung ein
+  make_private_title: Service privat machen?
+  make_private_desc: "Das Deaktivieren des öffentlichen Zugriffs <strong>entfernt die folgenden Domains</strong> und baut ihre HTTPS-Routen ab:"
+  make_private_note: Auch der direkte TCP-Port (falls vorhanden) wird geschlossen. Das lässt sich rückgängig machen — du kannst Domains später wieder hinzufügen.
+  remove_domains_disable: Domains entfernen und deaktivieren
+  s3_storage: S3-Speicher
+  select_storage: Speicher auswählen...
+  schedule: Zeitplan
+  cron_daily_2am: Täglich um 2:00 Uhr
+  cron_weekly_sunday: Wöchentlich (Sonntag 2:00 Uhr)
+  cron_every_6h: Alle 6 Stunden
+  cron_every_hour: Stündlich
+  cron_custom: "Benutzerdefiniert (Cron-Ausdruck)"
+  cron_custom_hint: "Cron mit 5 Feldern in UTC: Minute Stunde Tag Monat Wochentag. Beispiel: 30 3 * * * — täglich um 03:30."
+  retention: Aufbewahrung (Anzahl Backups)
+  ext_postgis_hint: "Kern: Geometrien, ST_*-Funktionen (für die übrigen erforderlich)"
+  ext_postgis_topology_hint: Topologie-Schemas und topologiefähige Geometrietypen
+  ext_postgis_raster_hint: Raster-Datentyp und Analysefunktionen
+  ext_fuzzystrmatch_hint: soundex, levenshtein — unscharfer String-Vergleich
+  ext_tiger_geocoder_hint: "Nur USA: Adress-Geocoder auf Basis der TIGER-Daten des US Census"
+  cluster_wide: Clusterweit
+  err_conflict: Konflikt
+  toast_public_enabled: Öffentlicher Zugriff aktiviert (Port %{port})
+  toast_public_disabled: Öffentlicher Zugriff deaktiviert
+  toast_public_port_updated: Öffentlicher Port auf %{port} geändert
+  confirm_change_network: Netzwerk ändern? Der Service wird dabei neu deployt.
+  toast_network_changed: Netzwerk geändert
+  err_db_connect: Verbindung zur Datenbank fehlgeschlagen.
+  err_load_tables: Laden der Tabellen fehlgeschlagen.
+  err_no_pk_editable: Tabelle hat keinen Primärschlüssel — nicht bearbeitbar.
+  err_update_failed: Aktualisierung fehlgeschlagen
+  err_no_pk: Tabelle hat keinen Primärschlüssel.
+  err_delete_failed: Löschen fehlgeschlagen
+  err_enter_value: Gib mindestens einen Wert ein (oder setze eine Spalte auf NULL).
+  err_insert_failed: Einfügen fehlgeschlagen
+  err_monitor_failed: "Monitor fehlgeschlagen: "
+  err_load_keys: Laden der Keys fehlgeschlagen.
+  err_mongo_connect: Verbindung zu MongoDB fehlgeschlagen.
+  no_output: (keine Ausgabe)
+  confirm_destructive_sql: Das sieht nach einer destruktiven Anweisung aus (DROP/TRUNCATE oder DELETE/UPDATE ohne WHERE). Trotzdem ausführen?
+  err_query_failed: Abfrage fehlgeschlagen
+  toast_all_fields_required: Fülle alle Felder aus
+  toast_database_created: Datenbank %{name} erstellt
+  toast_privileges_updated: Berechtigungen von %{name} aktualisiert
+  toast_database_deleted: Datenbank gelöscht
+  toast_password_required: Gib ein Passwort an
+  toast_password_changed: Passwort geändert
+  toast_choose_backup_file: Wähle zuerst eine Backup-Datei
+  toast_database_restored: Datenbank wiederhergestellt
+  toast_restore_failed: "Wiederherstellung fehlgeschlagen: "
+  building: Wird gebaut...
+  toast_load_resource_failed: Laden der Ressource fehlgeschlagen
+  action_add_node: einen Knoten hinzufügen
+  action_remove_node: einen Knoten entfernen
+  confirm_scale_cluster: "Cluster skalieren: %{action}? Neue Anzahl: %{count}"
+  toast_cluster_scaled: Cluster auf %{count} Knoten skaliert
+  strategy_desc_round_robin: Anfragen werden reihum gleichmäßig auf die Replikate verteilt. Einfach und vorhersehbar — ideal, wenn die Replikate identisch und zustandslos sind.
+  strategy_desc_weighted: Jedes Replikat erhält Traffic im Verhältnis zu seinem Gewicht. Nützlich, wenn Replikate auf Servern mit unterschiedlicher Kapazität laufen.
+  strategy_desc_sticky: Traefik setzt bei der ersten Anfrage ein Cookie und leitet alle weiteren Anfragen dieses Clients an dasselbe Replikat. Erforderlich für HTTP-Sessions im Arbeitsspeicher oder langlebige WebSocket-Verbindungen.
+  toast_min_replica: Mindestens 1 Replikat erforderlich
+  toast_sticky_cookie_required: Die Sticky-Strategie braucht einen Cookie-Namen
+  err_scale_failed: Skalierung fehlgeschlagen
+  toast_saved_redeploying: Gespeichert, wird neu deployt...
+  toast_env_saved: Umgebung gespeichert — zum Anwenden neu deployen
+  toast_select_s3: Wähle einen S3-Speicher
+  toast_select_database: Wähle eine Datenbank
+  toast_enter_cron: "Gib einen Cron-Ausdruck ein"
+  toast_schedule_saved: Zeitplan gespeichert
+  confirm_delete_schedule: Diesen Zeitplan löschen? Vorhandene Backups in S3 werden nicht entfernt.
+  toast_schedule_deleted: Zeitplan gelöscht
+  toast_backup_started: Backup gestartet
+  large_backup_warning: "Das Backup von %{name} ist %{size} groß (über %{limit}). Datenbank-Backups werden beim Hochladen im Arbeitsspeicher des Panels gehalten; wächst die Datenbank weiter, kann das Backup fehlschlagen. Für große Datenbanken nutze den Env-Export mit DB-Dumps: Er schreibt auf die Festplatte und lädt in Teilen hoch."
+  confirm_delete_backup: Backup vom %{when} löschen? Das Objekt wird auch aus S3 entfernt.
+  toast_backup_deleted: Backup gelöscht
+  toast_restore_complete: Wiederherstellung abgeschlossen
+  toast_resource_started: Ressource gestartet
+  toast_resource_stopped: Ressource gestoppt
+  toast_resource_restarted: Ressource neu gestartet
+  toast_redeploying: Wird neu deployt...
+  toast_force_deploying: Erzwungener Deploy läuft...
+  toast_resource_deleted: Ressource gelöscht
+  log_not_deployed: Service noch nicht deployt
+  log_container_not_found: "Container nicht gefunden: %{name}"
+  log_load_failed: Laden der Logs fehlgeschlagen
+  no_log_output: Keine Log-Ausgabe
+  toast_domain_required: Gib eine Domain an
+  toast_domain_added: Domain hinzugefügt
+  confirm_remove_domain: Diese Domain entfernen?
+  toast_domain_removed: Domain entfernt
+  toast_domain_activated: Domain aktiviert — SSL wird eingerichtet
+  toast_domain_deactivated: Domain deaktiviert
+  confirm_deactivate_domain: "%{name} deaktivieren? Die Traefik-Route wird entfernt, das SSL-Zertifikat bleibt aber für eine sofortige Reaktivierung im Cache."
+  toast_domain_updated: Domain aktualisiert
+  toast_pick_service: Wähle einen Service
+  toast_dependency_added: Abhängigkeit hinzugefügt
+  toast_dependency_removed: Abhängigkeit entfernt
+  toast_repo_url_required: Gib eine Repository-URL an
+  toast_git_config_saved: Git-Konfiguration gespeichert
+  confirm_manual_deploy: Neues Deployment aus dem konfigurierten Git-Repo starten?
+  toast_deploy_started: Deploy gestartet
+  confirm_reload_compose: Compose aus Git neu laden? Ports und Traefik-Routen werden neu synchronisiert (der laufende Container wird NICHT neu gebaut).
+  toast_compose_reloaded: Compose neu geladen — Ports und Traefik-Routen aktualisiert
+  toast_no_git_source: Keine Git-Quelle konfiguriert
+  toast_detected_ports: "Erkannte Ports: "
+  toast_name_required: Gib einen Namen an
+  confirm_rename: Beim Umbenennen wird der Container neu gestartet. Fortfahren?
+  toast_service_renamed: Service umbenannt
+  enabled: aktiviert
+  disabled: deaktiviert
+  confirm_cancel_deploy: Dieses Deployment abbrechen? Der Build-Task kann im Hintergrund trotzdem noch fertig werden, das Deployment wird aber als abgebrochen markiert.
+  toast_deployment_cancelled: Deployment abgebrochen
+  err_cancel_failed: Abbrechen fehlgeschlagen
+  confirm_rollback: Auf die vorherige Version zurücksetzen?
+  toast_rollback_started: Rollback gestartet
+  replicas_lb_one: "%{count} Replikat — Traefik verteilt die Last intern"
+  replicas_lb_other: "%{count} Replikate — Traefik verteilt die Last intern"
+  rows_n_one: "%{count} Zeile"
+  rows_n_other: "%{count} Zeilen"
+  rows_affected_n_one: "%{count} Zeile betroffen"
+  rows_affected_n_other: "%{count} Zeilen betroffen"
+  rows_estimate_n_one: "%{count} Zeile (geschätzt)"
+  rows_estimate_n_other: "%{count} Zeilen (geschätzt)"
+  matches_n_one: "%{count} Treffer"
+  matches_n_other: "%{count} Treffer"
+  nodes_n_one: "%{count} Knoten"
+  nodes_n_other: "%{count} Knoten"
+  deploying_n_one: "%{count} wird deployt"
+  deploying_n_other: "%{count} werden deployt"
+  running_of_requested_n_one: "%{count} von %{total} angeforderten läuft"
+  running_of_requested_n_other: "%{count} von %{total} angeforderten laufen"
+  domains_n_one: "%{count} Domain"
+  domains_n_other: "%{count} Domains"
+  reachable_via_domains_one: "Erreichbar über %{count} Domain"
+  reachable_via_domains_other: "Erreichbar über %{count} Domains"
+  replicas_n_one: "%{count} Replikat"
+  replicas_n_other: "%{count} Replikate"
+  backups_n_one: "%{count} Backup"
+  backups_n_other: "%{count} Backups"
+  hosts_user_databases_one: "Dieser Service hostet %{count} Benutzerdatenbank."
+  hosts_user_databases_other: "Dieser Service hostet %{count} Benutzerdatenbanken."
+  toast_scaled_one: "Auf %{count} Replikat skaliert"
+  toast_scaled_other: "Auf %{count} Replikate skaliert"
+
+# Git sources list (sources/list.html).
+sources_list:
+  title: Quellen
+  heading: Quellen
+  subtitle: Git-Quellen für deine Anwendungen
+  connect_github: GitHub verbinden
+  add_source: Quelle hinzufügen
+  empty_title: Keine Quellen konfiguriert
+  empty_description: Verbinde deine Git-Repositorys, um Anwendungen direkt aus dem Quellcode zu deployen.
+  remove: Entfernen
+  modal_title: Git-Quelle hinzufügen
+  name_label: Name
+  name_placeholder: Mein GitHub
+  type_label: Typ
+  type_github: GitHub (PAT)
+  type_github_app: GitHub App
+  type_gitlab: GitLab
+  type_bitbucket: Bitbucket
+  type_custom: Eigenes Git
+  base_url_label: Basis-URL / Organisation
+  access_token_label: Zugriffstoken
+  app_id_label: App-ID
+  installation_id_label: Installations-ID
+  private_key_label: Privater Schlüssel (PEM)
+  github_app_help: "Erstelle eine GitHub App unter github.com/settings/apps. Wähle bei der Installation die Repositorys aus, für die du Zugriff gewähren willst."
+  project_label: Projekt
+  all_projects: Alle Projekte
+  save: Speichern
+  err_name_required: Name ist erforderlich
+  err_github_app_required: "App-ID, Installations-ID und privater Schlüssel sind erforderlich"
+  err_url_required: URL ist erforderlich
+  err_connect_github: GitHub-Verbindung fehlgeschlagen
+  confirm_remove: Diese Quelle entfernen?
+  toast_added: Quelle hinzugefügt
+  toast_removed: Quelle entfernt
+
+# Git source detail (sources/detail.html).
+sources_detail:
+  title: Quellendetails
+  github_app_for_private_repos: GitHub App für private Repositorys
+  save: Speichern
+  delete: Löschen
+  app_name: App-Name
+  rename: Umbenennen
+  update_repos: Repos aktualisieren
+  type: Typ
+  html_url: HTML-URL
+  api_url: API-URL
+  app_id: App-ID
+  installation_id: Installations-ID
+  not_installed_yet: Noch nicht installiert
+  client_id: Client-ID
+  client_secret: Client-Secret
+  webhook_secret: Webhook-Secret
+  base_url: Basis-URL
+  created: Erstellt
+  repositories: Repositorys
+  repositories_accessible: Repositorys, auf die diese GitHub App Zugriff hat.
+  refresh: Aktualisieren
+  private: privat
+  no_repositories: Keine Repositorys. Klicke auf Aktualisieren oder aktualisiere die Installation.
+  installation_required: Installation erforderlich
+  installation_required_note: Diese GitHub App muss in deinen Repositorys installiert werden. Nach der Installation wird die Installations-ID automatisch per Webhook gespeichert.
+  install_on_repositories: In Repositorys installieren
+  resources: Ressourcen
+  resources_note: Services, die aus dieser Quelle deployt wurden.
+  col_name: Name
+  col_status: Status
+  col_type: Typ
+  application: Anwendung
+  open: Öffnen
+  no_resources: Noch keine Ressourcen nutzen diese Quelle
+  failed_to_load_source: Quelle konnte nicht geladen werden
+  source_saved: Quelle gespeichert
+  confirm_deletion: 'Gib „%{name}“ ein, um das Löschen zu bestätigen:'
+  name_does_not_match: Name stimmt nicht überein
+  source_deleted: Quelle gelöscht
+
+# Registry credentials (registries/index.html).
+registries_index:
+  title: Registry-Zugangsdaten
+  heading: Registry-Zugangsdaten
+  subtitle: Melde dich bei privaten Container-Registries an, damit Deploys Images pullen können.
+  add_docker_hub: + Docker Hub hinzufügen
+  add_registry: Registry hinzufügen
+  scope_all: Alle
+  scope_global_only: Nur global
+  col_registry: Registry
+  col_username: Benutzername
+  col_scope: Bereich
+  col_label: Label
+  col_updated: Aktualisiert
+  col_actions: Aktionen
+  badge_global: Global
+  badge_project: Projekt
+  testing: Wird getestet…
+  test: Testen
+  edit: Bearbeiten
+  delete: Löschen
+  empty_state: Noch keine Registry-Zugangsdaten.
+  modal_title_edit: Registry bearbeiten
+  modal_title_add: Registry hinzufügen
+  field_registry_host: Registry-Host
+  field_username: Benutzername
+  field_password_edit: Neues Passwort / Token (leer lassen, um es zu behalten)
+  field_password_add: Passwort / Token
+  field_label: Label (optional)
+  field_label_placeholder: CI-Token
+  saving: Wird gespeichert…
+  save: Speichern
+  add: Hinzufügen
+  toast_saved: Gespeichert
+  toast_deleted: Gelöscht
+  toast_connection_ok: Verbindung OK
+  toast_failed: "Fehlgeschlagen: %{error}"
+  unknown_error: unbekannt
+  confirm_delete: Zugangsdaten für %{registry} löschen?
+
+# npm packages list (packages/list.html).
+packages_list:
+  title: Pakete
+  heading: npm-Pakete
+  subtitle: 'Integrierte npm-kompatible Registry unter <code class="text-xs font-mono">/registry/npm/</code>.'
+  configure_client: Client einrichten
+  in_your_npmrc: 'In der <code class="font-mono">.npmrc</code> deines Projekts:'
+  always_auth_note: '<code class="font-mono">always-auth=true</code> ist für yarn 1.x erforderlich (sonst sendet es bei GET kein Bearer-Token). npm, pnpm und bun ignorieren es problemlos.'
+  col_package: Paket
+  col_latest: Neueste
+  col_versions: Versionen
+  col_total_size: Gesamtgröße
+  col_updated: Aktualisiert
+  badge_unpublished: Zurückgezogen
+  badge_deprecated: Veraltet
+  badge_deprecated_title: Die neueste Version ist als veraltet markiert.
+  bytes_unit: Bytes
+  empty_packages: 'Noch keine Pakete. Führe <code class="font-mono text-gray-700 dark:text-gray-300">npm publish</code> gegen diese Registry aus, damit sie hier erscheinen.'
+  tokens_intro: Bearer-Tokens für die npm-Registry, CI-Runner und externe Integrationen.
+  new_token: + Neuer Token
+  copy_token_warning: Kopiere den Token jetzt — er wird nicht noch einmal angezeigt.
+  dismiss: Schließen
+  create_token: Token erstellen
+  token_name_placeholder: z. B. CI-Publish-Token
+  creating: Wird erstellt…
+  create: Erstellen
+  col_name: Name
+  col_prefix: Präfix
+  col_created: Erstellt
+  col_last_used: Zuletzt genutzt
+  col_actions: Aktionen
+  never: Nie
+  revoke: Widerrufen
+  empty_tokens: 'Noch keine Tokens. Klicke oben auf <strong>+ Neuer Token</strong>, um einen zu erstellen.'
+  proxy_intro: Öffentliche Pakete aus einer Upstream-Registry spiegeln.
+  proxy_help: 'Wenn aktiviert, holt eine Anfrage nach einem Paket, das noch nicht in dieser Registry liegt, das Packument transparent von der Upstream-URL (Standard: <code>registry.npmjs.org</code>), cacht es lokal mit <code>is_proxy = 1</code> und lädt Tarballs erst beim ersten Zugriff herunter. Private Veröffentlichungen sind nicht betroffen — sie haben immer Vorrang vor einem Proxy-Eintrag.'
+  enable_proxy: Upstream-Proxy aktivieren
+  upstream_url: Upstream-URL
+  packument_ttl: Packument-TTL (Sekunden)
+  max_cache_size: Max. Cache-Größe (MiB, 0 = unbegrenzt)
+  max_cache_help: 'Eine Hintergrund-GC entfernt die ältesten Tarballs, sobald die Gesamtgröße dieses Limit überschreitet. Grobe Richtwerte: ein einzelnes <code>npm install next</code> braucht ~100 MiB; ein kleines Team 2–5 GiB; CI / gemeinsamer Mirror 20+ GiB. 0 bedeutet unbegrenzt (empfohlen auf Hosts mit viel Speicherplatz).'
+  on_disk_suffix: auf der Festplatte
+  saving: Wird gespeichert…
+  save: Speichern
+  mirror_intro: Aus der Upstream-Registry gecachte Pakete.
+  mirror_help: Jede Zeile ist ein öffentliches Paket, das dieses Pier mindestens einmal abgerufen hat. Tarballs werden bei Bedarf geladen — nur die Versionen, die Clients tatsächlich installiert haben, landen auf der Festplatte. Versionen nur mit Metadaten liegen in SQLite und zählen nicht zum Cache-Limit.
+  pinned_only: Nur angeheftete
+  refreshing: Wird aktualisiert…
+  refresh: Aktualisieren
+  col_versions_cached: Gecachte Versionen
+  col_tarballs_on_disk: Tarballs auf Festplatte
+  col_last_fetched: Zuletzt abgerufen
+  unpin: Lösen
+  pin: Anheften
+  empty_mirror: 'Noch keine Pakete aus dem Upstream gecacht. Führe <code class="font-mono">npm install &lt;pkg&gt;</code> gegen diese Registry aus, um den Cache zu füllen.'
+  s3_intro: Cold-Tier-Speicher für Tarballs.
+  s3_help: Wähle einen S3-kompatiblen Speicher, in den veröffentlichte Tarballs gespiegelt werden. Tarballs werden weiterhin mit geringer Latenz aus dem lokalen Dateisystem ausgeliefert — S3 dient als Absicherung und ermöglicht die Wiederherstellung nach einer Neuinstallation des VPS. Leer lassen, um das Spiegeln zu deaktivieren.
+  mirror_tarballs_to: Tarballs spiegeln nach
+  s3_disabled_option: "— Deaktiviert (kein Spiegeln) —"
+  empty_s3: 'Noch keine S3-Speicher definiert. Lege zuerst einen unter <a href="/s3" class="text-blue-500 hover:underline">S3-Speicher</a> an.'
+  tab_packages: Pakete
+  tab_mirror: Mirror
+  tab_tokens: Tokens verwalten
+  tab_proxy: Upstream-Proxy
+  tab_s3: S3-Konfiguration
+  revoke_confirm: 'Token „%{name}“ widerrufen? Clients, die ihn nutzen, können sich dann nicht mehr authentifizieren.'
+  err_create_token: Token konnte nicht erstellt werden
+  err_save: Speichern fehlgeschlagen
+  saved: Gespeichert
+  cached_packages_one: "%{count} gecachtes Paket"
+  cached_packages_other: "%{count} gecachte Pakete"
+
+# npm package detail (packages/detail.html).
+packages_detail:
+  title_suffix: Pakete
+  back_all_packages: Alle Pakete
+  badge_unpublished: Zurückgezogen
+  badge_deprecated: Veraltet
+  latest_deprecated_title: Die `latest`-Version ist als veraltet markiert.
+  latest_label: "Neueste:"
+  bytes_total: Bytes gesamt
+  dist_tags_heading: Dist-Tags
+  dist_tags_manage_html: 'Verwalte sie mit <code class="font-mono text-gray-700 dark:text-gray-300">npm dist-tag add/rm</code> im Terminal.'
+  versions_heading_downloaded: Heruntergeladene Versionen
+  versions_heading: Versionen
+  unpublish_package_btn: Paket zurückziehen
+  col_version: Version
+  col_size: Größe
+  col_integrity: Integrität
+  col_published: Veröffentlicht
+  col_cold_tier: Cold-Tier
+  col_actions: Aktionen
+  badge_deprecated_inline: veraltet
+  bytes_unit: Bytes
+  cold_tier_uploaded: Hochgeladen
+  cold_tier_fs_only: Nur FS
+  undeprecate_btn: Nicht mehr veraltet
+  deprecate_btn: Als veraltet markieren
+  unpublish_btn: Zurückziehen
+  no_tarballs_cached: Noch keine Tarballs lokal gecacht.
+  download_latest: Neueste herunterladen
+  proxy_run_prefix: Oder führe
+  proxy_run_suffix: gegen diese Registry aus. Tarballs werden bei Bedarf geladen — nur Versionen, die Clients tatsächlich anfordern, landen auf der Festplatte.
+  fetching_upstream: Wird vom Upstream abgerufen…
+  downloaded_version: '✓ %{version} heruntergeladen (%{size} KiB)'
+  reloading: Wird neu geladen…
+  fetch_failed: 'Abruf fehlgeschlagen (%{status})'
+  downloaded_reloading: Heruntergeladen — wird neu geladen…
+  request_method_failed: '%{method} %{path} fehlgeschlagen (%{status})'
+  deprecate_prompt: 'Veraltungshinweis für %{name}@%{version}:'
+  deprecate_prompt_default: verwende die neueste Version
+  unpublish_version_confirm: '%{name}@%{version} zurückziehen? Installationen genau dieser Version schlagen dann fehl.'
+  unpublish_package_confirm: 'ALLE Versionen von %{name} zurückziehen? Das Paket liefert bei jeder Installation 404, bis du es erneut veröffentlichst.'
+  manifest_only_one: "+%{count} weitere Version nur als Metadaten gecacht · Tarballs landen auf der Festplatte, sobald ein Client sie installiert."
+  manifest_only_other: "+%{count} weitere Versionen nur als Metadaten gecacht · Tarballs landen auf der Festplatte, sobald ein Client sie installiert."
+  versions_one: "%{count} Version"
+  versions_other: "%{count} Versionen"
+
+# S3 storages list (s3/list.html).
+s3_list:
+  page_title: S3-Speicher
+  title: S3-Speicher
+  subtitle: S3-kompatibler Speicher für Datenbank-Backups und Dateien
+  add_storage: Speicher hinzufügen
+  empty_title: Kein S3-Speicher konfiguriert
+  empty_desc: Füge S3-kompatiblen Speicher hinzu (AWS S3, MinIO, Backblaze B2 usw.) für automatische Datenbank-Backups.
+  test_connection: Verbindung testen
+  test: Testen
+  edit: Bearbeiten
+  remove: Entfernen
+  modal_edit_title: S3-Speicher bearbeiten
+  modal_add_title: S3-Speicher hinzufügen
+  label_name: Name
+  placeholder_name: Mein S3-Backup
+  label_type: Typ
+  type_s3: S3-kompatibel
+  label_storage_hostname: Speicher-Hostname
+  label_endpoint: Endpoint
+  label_region: Region
+  label_bucket: Bucket
+  label_key_prefix: Key-Präfix
+  key_prefix_help: Erster Ordner im Bucket — z. B. der Servername. Leer lassen, um in das Stammverzeichnis des Buckets zu schreiben.
+  label_addressing: Adressierung
+  addressing_path: "Pfadstil — https://host/bucket"
+  addressing_virtual: "Virtual-Hosted — https://bucket.host"
+  addressing_help: "Die meisten selbst gehosteten Speicher (MinIO, Ceph, RustFS) nutzen Pfadstil. Wähle Virtual-Hosted, wenn der Anbieter den Bucket im Hostnamen verlangt (z. B. Alibaba OSS). Endpoint ohne Bucket-Namen angeben."
+  label_access_key: Access Key
+  label_secret_key: Secret Key
+  placeholder_secret_keep: Leer lassen, um den aktuellen zu behalten
+  placeholder_secret: Secret
+  save: Speichern
+  toast_required: Name, Endpoint und Bucket sind erforderlich
+  toast_updated: Speicher aktualisiert
+  toast_added: Speicher hinzugefügt
+  toast_connection_ok: Verbindung erfolgreich
+  confirm_remove: Diesen S3-Speicher entfernen?
+  toast_removed: Speicher entfernt
+
+# Custom domains (domains/list.html).
+domains_list:
+  check_dns: "DNS prüfen"
+  checking_dns: "Wird geprüft…"
+  toast_dns_checked: "DNS geprüft: %{n} Domain(s)"
+  toast_dns_failed: "DNS-Prüfung fehlgeschlagen"
+  dns_mismatch: "DNS → %{ips}"
+  dns_mismatch_hint: "Der DNS-Eintrag zeigt auf einen anderen Server, nicht auf den, auf dem dieser Service läuft. Let’s Encrypt kann hier kein Zertifikat ausstellen — aktualisiere den A-Record oder entferne die Domain."
+  dns_nxdomain: "DNS: kein Eintrag"
+  dns_nxdomain_hint: "Die Domain wird nicht aufgelöst (kein A-Record oder die Domain ist abgelaufen). Bis dahin kann kein Zertifikat ausgestellt werden."
+  dns_proxied: "Cloudflare-Proxy"
+  dns_proxied_hint: "Die Domain wird auf Cloudflare-Edges aufgelöst. HTTP-01-Zertifikatsprüfungen können hinter dem Proxy fehlschlagen — nutze den SSL-Modus Full mit einem Origin-Zertifikat oder pausiere den Proxy, während das Zertifikat ausgestellt wird."
+  title: Domains
+  heading: Domains
+  subtitle: Eigene Domains und SSL-Zertifikate verwalten
+  add_domain: Domain hinzufügen
+  add_custom_domain: Eigene Domain hinzufügen
+  domain_label: Domain
+  domain_supports: "Unterstützt:"
+  service_label: Service
+  select_service: Service auswählen...
+  strip_prefix_label: Pfadpräfix vor der Weiterleitung entfernen
+  strip_checked_label: "Aktiviert (Standard):"
+  strip_checked_pre: das Backend erhält Anfragen unter
+  strip_checked_mid: "— das Präfix"
+  strip_checked_post: wird entfernt.
+  strip_unchecked_label: "Deaktiviert:"
+  strip_unchecked_pre: das Backend erhält
+  strip_unchecked_post: unverändert. Nutze das, wenn der Router deines Backends selbst auf diesem Pfad lauscht (Webhook-Bots im Telegram-Stil).
+  add: Hinzufügen
+  filter_placeholder: Nach Service filtern...
+  showing: "Angezeigt:"
+  of: von
+  empty_title: Keine Domains konfiguriert
+  empty_hint: Füge eine eigene Domain hinzu oder deploye einen Service mit aktiviertem Proxy
+  no_match: Keine Domains passen zum Filter
+  clear_filter: Filter zurücksetzen
+  col_domain: Domain
+  col_service: Service
+  col_type: Typ
+  col_actions: Aktionen
+  type_auto: auto
+  type_custom: eigene
+  delete: Löschen
+  toast_load_failed: Domains konnten nicht geladen werden
+  toast_required: Domain und Service sind erforderlich
+  toast_added: Domain hinzugefügt
+  toast_add_failed: Domain konnte nicht hinzugefügt werden
+  error_prefix: "Fehler:"
+  confirm_remove: Diese Domain entfernen?
+  toast_removed: Domain entfernt
+  toast_remove_failed: Domain konnte nicht entfernt werden
+
+# Reverse proxy settings (proxy/settings.html).
+proxy_settings:
+  title: Proxy-Einstellungen
+  heading: Reverse Proxy
+  subtitle: Traefik-Reverse-Proxy — automatisch von Pier verwaltet
+  version_title: Traefik-Version
+  version_current: Aktuell
+  version_latest: Neueste verfügbare
+  update_available: Update verfügbar
+  up_to_date: Aktuell
+  checking: Wird geprüft…
+  check_updates: Nach Updates suchen
+  updating: Wird aktualisiert…
+  update_traefik: Traefik aktualisieren
+  status_title: Proxy-Status
+  running: Läuft
+  starting: startet...
+  server_ip: Server-IP
+  detecting: wird ermittelt...
+  domains: Domains
+  active_certs: Aktive SSL-Zertifikate
+  restart_proxy: Proxy neu starten
+  restarting: Wird neu gestartet...
+  config_title: Konfiguration
+  platform_domain_label: Plattform-Domain
+  active: Aktiv
+  not_loaded: Nicht geladen — speichern zum Anwenden
+  platform_domain_note: "Eigene Domain für Pier selbst — leitet mit SSL auf dieses Panel. Ohne <code>https://</code> eingeben (z. B. <code>pier.example.com</code>)."
+  acme_email_label: ACME-E-Mail
+  acme_email_placeholder: "admin@example.com"
+  acme_email_note: E-Mail für Zertifikatsbenachrichtigungen von Let's Encrypt
+  wildcard_domain_label: Wildcard-Domain
+  wildcard_domain_note: Optionale Wildcard-Domain für automatisch erzeugte Subdomains
+  dashboard_label: Traefik-Dashboard
+  dashboard_note: Traefik-Dashboard auf Port 8080 freigeben
+  save_settings: Einstellungen speichern
+  load_failed: Status konnte nicht geladen werden
+  version_check_failed: Traefik-Version konnte nicht geprüft werden
+  update_confirm: Neuestes Traefik-Image pullen und den Proxy neu starten?
+  update_success: Traefik auf %{version} aktualisiert
+  update_failed: Update fehlgeschlagen
+  error_prefix: "Fehler: %{message}"
+  restart_success: Proxy neu gestartet
+  restart_failed: Proxy-Neustart fehlgeschlagen
+  reconnect_waiting: Traefik startet neu — die Verbindung wurde getrennt, warte auf den Proxy…
+  restart_recovered: "Proxy läuft wieder: %{image}"
+  restart_timeout: Der Proxy ist nicht innerhalb von 2 Minuten zurückgekommen — prüfe den Server (der Watchdog versucht es weiter).
+  save_success: Einstellungen gespeichert
+  save_failed: Einstellungen konnten nicht gespeichert werden
+
+# Docker networks (networks/list.html).
+networks_list:
+  title: Netzwerke
+  heading: Netzwerke
+  subtitle: Docker-Netzwerke zur Isolierung von Services verwalten
+  create_network: Netzwerk erstellen
+  default_badge: STANDARD
+  driver_label: 'Treiber: '
+  delete: Löschen
+  empty_state: Keine Netzwerke gefunden
+  name_label: Name
+  name_help: Nur Buchstaben, Ziffern, Bindestriche und Unterstriche
+  description_label: Beschreibung
+  description_placeholder: Netzwerk für Frontend-Services
+  create: Erstellen
+  toast_created: Netzwerk erstellt
+  toast_deleted: Netzwerk gelöscht
+  confirm_delete: 'Netzwerk „%{name}“ löschen?'
+  services_n_one: "%{count} Service"
+  services_n_other: "%{count} Services"
+
+# Docker containers list (containers/list.html).
+containers_list:
+  title: Container
+  heading: Container
+  subtitle: Docker-Container verwalten
+  show_stopped: Gestoppte anzeigen
+  loading: Container werden geladen...
+  col_name: Name
+  col_image: Image
+  col_status: Status
+  col_ports: Ports
+  col_actions: Aktionen
+  action_start: Starten
+  action_stop: Stoppen
+  action_restart: Neu starten
+  empty: Keine Container gefunden
+  toast_started: Container gestartet
+  toast_stopped: Container gestoppt
+  toast_restarted: Container neu gestartet
+
+# Docker container detail (containers/detail.html).
+containers_detail:
+  title: Container-Details
+  start: Starten
+  stop: Stoppen
+  restart: Neu starten
+  container_info: Container-Info
+  image: Image
+  created: Erstellt
+  platform: Plattform
+  resource_usage: Ressourcennutzung
+  memory: Arbeitsspeicher
+  network_io: Netzwerk-I/O
+  logs: Logs
+  live: Live
+  paused: Pausiert
+  clear: Leeren
+  no_logs: Noch keine Ausgabe — dieser Container hat nichts geloggt
+
+# Docker images list (images/list.html).
+images_list:
+  title: Images
+  heading: Images
+  subtitle: Docker-Images auf diesem Host
+  loading: Images werden geladen...
+  col_repository: Repository
+  col_tag: Tag
+  col_size: Größe
+  col_created: Erstellt
+  col_actions: Aktionen
+  remove: Entfernen
+  empty: Keine Images gefunden
+  confirm_remove: Dieses Image entfernen?
+  removed: Image entfernt
+
+# Compose stacks list (compose/list.html).
+compose_list:
+  title: Stacks
+  heading: Compose-Stacks
+  subtitle: Docker-Compose-Deployments
+  new_stack: Neuer Stack
+  loading_stacks: Stacks werden geladen...
+  open_on: Auf %{name} öffnen
+  created: "Erstellt: %{value}"
+  synced: "Synchronisiert: %{value}"
+  deploy: Deployen
+  down: Stoppen
+  restart: Neu starten
+  logs: Logs
+  delete: Löschen
+  move_to: Verschieben nach…
+  move_to_tooltip: Diesen Stack auf einen gekoppelten Peer verschieben (nur zustandslose)
+  open: Öffnen
+  managed_on: Verwaltet auf
+  not_paired: nicht gekoppelt
+  not_paired_tooltip: Koppele die Föderation unter /servers/{peer-id}, um Remote-Aktionen zu aktivieren
+  empty: Noch keine Stacks
+  create_first: Ersten Stack erstellen
+  migrate_heading_prefix: Verschiebe
+  migrate_heading_suffix: auf einen anderen Server
+  migrate_explainer: Pier erstellt diesen Stack auf dem gewählten Peer neu und entfernt danach die lokale Kopie. Zustandsbehaftete Stacks (benannte Volumes) werden von der API abgelehnt.
+  target_server: Zielserver
+  select: auswählen
+  dns_warning: DNS-A-Records zeigen noch auf diesen Server. Aktualisiere sie nach dem Verschieben, damit Nutzer tatsächlich beim neuen Knoten landen.
+  move_it: Verschieben
+  moved_to: Verschoben nach
+  new_stack_id: "Neue Stack-ID:"
+  update_dns_for: "DNS-A-Records aktualisieren für:"
+  note: "Hinweis: %{value}"
+  close: Schließen
+  follow: Folgen
+  creating_on_target: Stack wird auf dem Ziel erstellt…
+  migration_complete: Migration abgeschlossen
+  never: nie
+  ago_seconds: "vor %{n} s"
+  ago_minutes: "vor %{n} Min."
+  ago_hours: "vor %{n} Std."
+  ago_days: "vor %{n} Tg."
+  deploying_stack: Stack wird deployt...
+  stack_deployed: Stack deployt
+  peer_action_running: "%{action} auf %{peer}..."
+  peer_action_ok: "%{action} OK"
+  peer_action_failed: "%{action} fehlgeschlagen: %{error}"
+  logs_title: "Logs · %{name} auf %{peer}"
+  loading_snapshot: Snapshot wird geladen…
+  empty_log: (leer)
+  snapshot_loaded: Snapshot geladen.
+  snapshot_failed: "Snapshot fehlgeschlagen: %{error}"
+  streaming_live_from: Live-Stream von %{peer}
+  stream_error: Stream-Fehler — Peer-Zertifikat nicht vertrauenswürdig? Öffne das Fenster erneut.
+  live_stream_unavailable: "Live-Stream nicht verfügbar: %{error}"
+  stack_stopped: Stack gestoppt
+  confirm_remove: Diesen Stack entfernen?
+  stack_removed: Stack entfernt
+
+# Compose stack editor (compose/editor.html).
+compose_editor:
+  title_new: Neuer Stack
+  title_edit: Stack bearbeiten
+  deploy_on: Deployen auf
+  deploy_on_help: 'Lokal bleibt auf diesem Server. Für Peer-Einträge muss der Föderations-Token unter <span class="font-mono">/servers/&lt;peer-id&gt;</span> gekoppelt sein.'
+  stack_name: Stack-Name
+  compose_yaml: Compose-YAML
+  saving: Wird gespeichert...
+  create_stack: Stack erstellen
+  save_changes: Änderungen speichern
+  deploying: Wird deployt...
+  save_deploy: Speichern & deployen
+  target_local: Dieser Server (lokal)
+  target_peer: "%{name} (Peer)"
+  error_load_stack: Stack konnte nicht geladen werden
+  toast_created: Stack erstellt
+  toast_created_peer: Stack auf Peer erstellt
+  toast_saved: Stack gespeichert
+  toast_deployed: Stack deployt
+
+# Settings — main (settings/index.html).
+settings_index:
+  page_title: Einstellungen
+  heading: Einstellungen
+  subheading: Anwendungskonfiguration
+  general_title: Allgemein
+  app_url: Anwendungs-URL
+  app_url_desc: Die URL, unter der Pier erreichbar ist
+  timezone: Zeitzone
+  timezone_desc: Wird für Benachrichtigungen und Zeitstempel verwendet.
+  timezone_now: 'Jetzt: '
+  cleanup_title: Systembereinigung
+  build_cache: Build-Cache
+  build_cache_desc: Ungenutzte Docker-Build-Layer
+  clean: Bereinigen
+  dangling_images: Verwaiste Images
+  dangling_images_desc: Ungetaggte <none>-Layer, die von Rebuilds übrig geblieben sind
+  stopped_containers: Gestoppte Container
+  stopped_containers_desc: Beschreibbare Layer von Containern, die nicht laufen
+  railpack_buildkit_cache: Railpack-BuildKit-Cache
+  railpack_buildkit_cache_desc: Layer-Cache von Auto-Build (Railpack) — liegt im buildkit-Container, getrennt von Docker
+  cleaning: Wird bereinigt...
+  clean_all: Alles bereinigen
+  auto_cleanup: Automatische Bereinigung
+  enable_scheduled_cleanup: Geplante Bereinigung aktivieren
+  enable_scheduled_cleanup_desc: Docker-Ressourcen automatisch bereinigen
+  interval: Intervall
+  every_12_hours: Alle 12 Stunden
+  every_24_hours: Alle 24 Stunden
+  every_48_hours: Alle 48 Stunden
+  every_7_days: Alle 7 Tage
+  unused_images: Ungenutzte Images
+  unused_images_desc: Getaggte Images, auf die kein Container und kein Service verweist
+  freed: 'Freigegeben: '
+  cleanup_failed: 'Bereinigung fehlgeschlagen für '
+  nothing_to_clean: Nichts zu bereinigen
+  autobuild_title: Auto-Build (Railpack)
+  autobuild_desc: Legt fest, wie viele Railpack-Builds parallel laufen dürfen. Jeder Build kann beim Kompilieren mehrere GB RAM belegen, daher ist das Standardlimit von 1 eine sichere Wahl für kleine VPS. Erhöhe es nur, wenn dein Host freie Kapazität hat.
+  currently_running: Laufen gerade
+  currently_running_desc: Aktive Permits im laufenden Semaphor
+  max_parallel_builds: Max. parallele Builds
+  saved_value_range: 'Gespeicherter Wert (wird beim nächsten Neustart von pier-core übernommen). Bereich:'
+  saving: Wird gespeichert…
+  save: Speichern
+  env_override_notice: '<strong>Per Umgebungsvariable verwaltet.</strong> <code class="text-[11px]">PIER_RAILPACK_MAX_PARALLEL_BUILDS</code> ist in der systemd-Unit gesetzt, daher wird der gespeicherte Wert ignoriert. Entferne die Variable und starte pier-core neu, um den Wert aus der Oberfläche zu nutzen.'
+  restart_required: Neustart erforderlich.
+  restart_required_saved: Der gespeicherte Wert
+  restart_required_differs: weicht vom aktuell laufenden Wert ab
+  restart_required_run: Führe
+  restart_required_take_effect: auf dem Host aus, damit die Änderung wirksam wird.
+  what_is_this: Was ist das?
+  federation_intro: 'Föderation funktioniert in zwei Richtungen. In diesem Tab geht es um die <strong>eingehende</strong> Richtung — du gibst einem anderen pier-core das Recht, diesen hier zu steuern.'
+  federation_outgoing: '<strong>Ausgehend</strong> (andere Server von hier aus steuern) wird auf der Seite <a href="/servers" class="text-blue-500 hover:underline">Server</a> über die Art „Peer-Core“ verwaltet.'
+  federation_incoming: '<strong>Eingehend</strong> ist hier: Du stellst einen Token aus und gibst ihn dem Betreiber eines anderen pier-core. Er fügt ihn in sein eigenes Formular „Server hinzufügen → Peer-Core“ ein, und sein Panel erhält per REST adminäquivalenten Zugriff auf deins.'
+  tokens_grant_admin: Tokens gewähren volle Admin-Rechte — du kannst sie jederzeit widerrufen; dieser Core arbeitet in jedem Fall eigenständig weiter.
+  protocol_note: 'Protokoll: Anfragen, die mit dem Header <code class="font-mono bg-gray-100 dark:bg-gray-800 px-1 rounded">X-Pier-Peer-Token</code> authentifiziert sind, werden mit einer Zeile in <code class="font-mono bg-gray-100 dark:bg-gray-800 px-1 rounded">peer_grants</code> abgeglichen und für diesen Aufruf als Admin-Sitzung behandelt.'
+  issued_tokens: Ausgestellte Tokens
+  issue_token: Token ausstellen
+  col_name: Name
+  col_status: Status
+  col_last_used: Zuletzt genutzt
+  col_from_ip: Von IP
+  col_actions: Aktionen
+  status_active: aktiv
+  status_revoked: widerrufen
+  revoke: Widerrufen
+  no_tokens: Noch keine Tokens ausgestellt.
+  issue_peer_token: Peer-Token ausstellen
+  issue_peer_token_desc: Erzeugt einen langlebigen Token, mit dem ein anderer pier-core dieses Panel über seine API verwalten darf.
+  name_placeholder: HQ-Panel
+  generate: Erzeugen
+  token_issued: Token ausgestellt
+  token_shown_once: Dieser Token wird nur einmal angezeigt. Kopiere ihn jetzt.
+  done: Fertig
+  profile: Profil
+  username: Benutzername
+  email: E-Mail
+  role: Rolle
+  member_since: Mitglied seit
+  last_login: Letzte Anmeldung
+  change_password: Passwort ändern
+  current_password: Aktuelles Passwort
+  new_password: Neues Passwort (mind. 8 Zeichen)
+  confirm_new_password: Neues Passwort bestätigen
+  all_sessions_logged_out: Alle anderen aktiven Sitzungen werden abgemeldet.
+  updating: Wird aktualisiert…
+  update_password: Passwort aktualisieren
+  active_sessions: Aktive Sitzungen
+  logout_everywhere_else: Überall sonst abmelden
+  col_device: Gerät
+  col_ip: IP
+  col_started: Gestartet
+  this_session: Diese Sitzung
+  no_active_sessions: Keine aktiven Sitzungen.
+  account_security: Kontosicherheit
+  two_factor_auth: Zwei-Faktor-Authentifizierung
+  audit_log: Audit-Log
+  delete_confirmation: Löschbestätigung
+  require_account_password: Kontopasswort verlangen
+  require_account_password_desc: Beim Löschen von Projekten, Services oder Datenbanken nach deinem Passwort fragen. Gilt für alle Admins dieser Instanz.
+  danger_zone: Gefahrenzone
+  reset_data: Daten zurücksetzen
+  reset_data_desc: Alle Projekte, Ressourcen und Einstellungen löschen
+  coming_soon: Demnächst
+  tab_general: Allgemein
+  tab_cleanup: Bereinigung
+  tab_railpack: Auto-Build (Railpack)
+  tab_external_access: Externer Zugriff
+  tab_account: Konto
+  tab_security: Sicherheit
+  tab_danger: Gefahrenzone
+  name_required: Name erforderlich
+  confirm_revoke_token: 'Token „%{name}“ widerrufen?'
+  token_revoked: Token widerrufen
+  failed_load_railpack: Railpack-Einstellungen konnten nicht geladen werden
+  must_be_between: Muss zwischen %{min} und %{max} liegen
+  saved_restart_required: Gespeichert — Neustart erforderlich
+  saved: Gespeichert
+  save_failed: Speichern fehlgeschlagen
+  done_refreshing: Fertig! Wird aktualisiert...
+  cleanup_complete: Bereinigung abgeschlossen
+  error_prefix: 'Fehler: '
+  unknown: Unbekannt
+  passwords_no_match: Passwörter stimmen nicht überein
+  password_too_short: Das Passwort muss mindestens 8 Zeichen lang sein
+  current_password_incorrect: Aktuelles Passwort ist falsch
+  failed: Fehlgeschlagen
+  password_updated: Passwort aktualisiert — andere Sitzungen abgemeldet
+  confirm_revoke_session: Diese Sitzung widerrufen?
+  session_revoked: Sitzung widerrufen
+  confirm_logout_others: Alle anderen Sitzungen abmelden?
+  sessions_revoked_count: "%{count} Sitzung(en) widerrufen"
+  images_will_be_removed_one: "%{count} Image wird entfernt"
+  images_will_be_removed_other: "%{count} Images werden entfernt"
+  parallel_builds_one: "%{count} paralleler Build"
+  parallel_builds_other: "%{count} parallele Builds"
+
+# Settings — system logs (settings/logs.html).
+settings_logs:
+  title: System-Logs
+  heading: System-Logs
+  lines_suffix: Zeilen
+  no_units: 'Auf diesem Host sind keine freigegebenen systemd-Units installiert (<code class="px-1 py-0.5 rounded bg-yellow-100 dark:bg-yellow-900/40 text-xs">pier</code>, <code class="px-1 py-0.5 rounded bg-yellow-100 dark:bg-yellow-900/40 text-xs">pier-agent</code>).'
+  unit_title: Unit
+  period_title: Zeitraum
+  period_5min: 5 Min.
+  period_15min: 15 Min.
+  period_1h: 1 Stunde
+  period_6h: 6 Stunden
+  period_24h: 24 Stunden
+  period_7d: 7 Tage
+  period_all: Alle
+  lines_title: Zeilen
+  lines_30: 30 Zeilen
+  lines_100: 100 Zeilen
+  lines_500: 500 Zeilen
+  lines_1000: 1000 Zeilen
+  lines_5000: 5000 Zeilen
+  priority_title: Priorität
+  priority_all: Alle Stufen
+  priority_err: Fehler
+  priority_warning: Warnung+
+  priority_info: Info+
+  priority_debug: Debug+
+  refresh_title: Snapshot aktualisieren
+  live: Live
+  paused: Pausiert
+  clear_title: Puffer leeren
+  clear: Leeren
+  copy_title: In die Zwischenablage kopieren
+  download_title: .log herunterladen
+  streaming: Live-Stream
+  snapshot: Snapshot
+  empty: Keine Logzeilen für den gewählten Filter.
+  ws_connect_failed: 'WebSocket-Verbindung fehlgeschlagen: %{message}'
+
+# Settings — notifications (settings/notifications.html).
+settings_notifications:
+  title: Benachrichtigungen
+  heading: Benachrichtigungen
+  subtitle: Lass dich über deine Infrastruktur benachrichtigen.
+  no_channel_warning: Noch kein Kanal aktiviert. Die Schalter unten lösen aus, aber die Zustellung wird stillschweigend übersprungen.
+  last_prefix: 'zuletzt: '
+  tab_alerts: Alerts
+  email_subtitle: Alerts per SMTP, Brevo API oder Resend API zustellen.
+  from_name_label: Absendername
+  from_address_label: Absenderadresse
+  send_alerts_to_label: Alerts senden an
+  delivery_driver_label: Versandmethode
+  host_label: Host
+  port_label: Port
+  encryption_label: Verschlüsselung
+  encryption_none: Keine
+  username_label: Benutzername
+  password_label: Passwort
+  saved_badge: gespeichert
+  password_keep_placeholder: Leer lassen, um das gespeicherte Passwort zu behalten
+  smtp_password_placeholder: SMTP-Passwort
+  timeout_label: Timeout (s)
+  brevo_api_key_label: Brevo-API-Schlüssel
+  key_keep_placeholder: Leer lassen, um den gespeicherten Schlüssel zu behalten
+  brevo_help: 'Erstelle einen Transaktions-API-Schlüssel unter <span class="font-mono">app.brevo.com/settings/keys/api</span>.'
+  resend_api_key_label: Resend-API-Schlüssel
+  resend_help: 'Erstelle einen API-Schlüssel unter <span class="font-mono">resend.com/api-keys</span>.'
+  saving: Wird gespeichert…
+  save: Speichern
+  sending: Wird gesendet…
+  send_test_email: Test-E-Mail senden
+  send_test: Test senden
+  telegram_subtitle: Alerts über einen Bot an einen Telegram-Chat senden.
+  bot_token_label: Bot-Token
+  bot_token_keep_placeholder: Leer lassen, um das gespeicherte Token zu behalten
+  telegram_help: Erstelle ihn über @BotFather in Telegram. Tokens werden verschlüsselt und nie wieder angezeigt.
+  chat_id_label: Chat-ID
+  chat_id_placeholder: '-1001234567890 oder @channelname'
+  discord_subtitle: Alerts über einen eingehenden Webhook an einen Discord-Kanal senden.
+  webhook_url_label: Webhook-URL
+  url_keep_placeholder: Leer lassen, um die gespeicherte URL zu behalten
+  discord_help: Servereinstellungen → Integrationen → Webhooks → Neuer Webhook → Webhook-URL kopieren.
+  ping_channel_label: 'Kanal anpingen (<span class="font-mono">@here</span>), wenn Alerts auslösen'
+  slack_subtitle: Alerts über einen eingehenden Webhook an einen Slack-Kanal senden.
+  slack_help: Erstelle ihn über Slack App → Incoming Webhooks → Activate → Add New Webhook to Workspace.
+  group_deployments: Deployments
+  group_backups: Backups
+  group_server: Server
+  metric_disk: Festplatte
+  metric_heartbeat: Heartbeat
+  metric_container_cpu: Container-CPU
+  metric_container_ram: Container-RAM
+  metric_days_left: verbleibende Tage
+  metric_deploy_failure: Deployment fehlgeschlagen
+  metric_deploy_success: Deployment erfolgreich
+  metric_backup_failure: Backup fehlgeschlagen
+  metric_backup_success: Backup erfolgreich
+  metric_container_status: Statuswechsel eines Containers
+  metric_docker_cleanup_success: Docker-Bereinigung abgeschlossen
+  metric_docker_cleanup_failure: Docker-Bereinigung fehlgeschlagen
+  metric_server_reachable: Server wieder online
+  fires_on_every: "Löst bei jedem Ereignis aus: %{label}"
+  sustained_suffix: ' für %{min} min'
+  load_alerts_failed: 'Alerts konnten nicht geladen werden: '
+  threshold_updated: Schwellenwert aktualisiert
+  update_failed: 'Aktualisierung fehlgeschlagen: '
+  load_telegram_failed: 'Telegram-Einstellungen konnten nicht geladen werden: '
+  status_saved: Gespeichert
+  enter_telegram_first: Gib zuerst bot_token und chat_id an
+  test_notification_sent: Testbenachrichtigung gesendet
+  test_failed: 'Test fehlgeschlagen: '
+  load_email_failed: 'E-Mail-Einstellungen konnten nicht geladen werden: '
+  test_email_sent: Test-E-Mail gesendet
+  load_discord_failed: 'Discord-Einstellungen konnten nicht geladen werden: '
+  enter_discord_first: Gib zuerst eine Discord-Webhook-URL an
+  test_discord_sent: Discord-Testnachricht gesendet
+  load_slack_failed: 'Slack-Einstellungen konnten nicht geladen werden: '
+  enter_slack_first: Gib zuerst eine Slack-Webhook-URL an
+  test_slack_sent: Slack-Testnachricht gesendet
+  days_one: "%{count} Tag"
+  days_other: "%{count} Tage"
+
+# Settings — updates (settings/updates.html).
+settings_updates:
+  updater_running: "Pier wird aktualisiert…"
+  updater_running_detail: "Der Installer aktualisiert Pier, den Helper und die Dienste. Das Panel startet dabei neu; das kann einige Minuten dauern."
+  updater_timeout: "Das Update wurde nicht innerhalb von 30 Minuten abgeschlossen. Prüfe den Server: journalctl -u pier-updater"
+  updater_banner_title: "Vollständige Updates per Klick aktivieren"
+  updater_banner_desc: "Dieser Server wurde mit einem älteren Installer eingerichtet, daher können Updates aus dem Panel nur die Pier-Binary ersetzen, nicht aber den Helper oder die Systemdienste. Führe den Installer einmal per SSH aus; danach aktualisiert jedes Update aus dem Panel automatisch alles."
+  self_update_disabled_title: "Updates aus dem Panel sind deaktiviert"
+  self_update_disabled_desc: "Der Administrator verwaltet diesen Server manuell. Die Suche nach neuen Versionen funktioniert weiterhin; installiere sie per SSH. Um Updates aus dem Panel wieder zu aktivieren, führe auf dem Server aus:"
+  page_title: Updates
+  heading: Updates
+  subheading: Pier-Version und Update-Einstellungen verwalten
+  current_version: Aktuelle Version
+  version_label: Version
+  version_desc: Installierte Pier-Version
+  build_date_label: Build-Datum der Binary
+  build_date_desc: Wann diese Binary kompiliert wurde
+  uptime_label: Laufzeit
+  uptime_desc: Zeit seit dem letzten Neustart
+  update_check: Update-Prüfung
+  latest_build: Neuester Build
+  badge_update_available: Update verfügbar
+  badge_up_to_date: Aktuell
+  checking: Wird geprüft…
+  check_for_updates: Nach Updates suchen
+  new_version_available: Neue Version verfügbar
+  build_prefix: 'Build:'
+  download_size_prefix: 'Downloadgröße:'
+  install_update_label: Update installieren
+  install_update_desc: Pier startet nach dem Update automatisch neu
+  update_and_restart: Update & Neustart
+  update_complete_title: Update abgeschlossen
+  update_complete_desc: Pier wurde erfolgreich aktualisiert.
+  update_failed: Update fehlgeschlagen
+  check_failed_title: Prüfung fehlgeschlagen
+  helper_unreachable_title: Privilegierter Helper nicht erreichbar — Updates werden fehlschlagen
+  update_settings: Update-Einstellungen
+  update_mode_label: Update-Modus
+  update_mode_desc: Lege fest, wie Pier mit verfügbaren Updates umgeht
+  mode_auto_label: Automatisch
+  mode_auto_desc: Updates automatisch herunterladen und installieren
+  mode_notify_label: Nur benachrichtigen
+  mode_notify_desc: Nach Updates suchen und benachrichtigen, aber nicht automatisch installieren
+  mode_manual_label: Manuell
+  mode_manual_desc: Updates nur bei manuellem Auslösen suchen und installieren
+  auto_check_label: Automatisch nach Updates suchen
+  auto_check_desc: Regelmäßig im Hintergrund nach neuen Versionen suchen
+  settings_saved: Einstellungen gespeichert
+  saving: Wird gespeichert…
+  save_settings: Einstellungen speichern
+  check_status_initial: 'Klicke auf „Nach Updates suchen“, um zu prüfen'
+  unknown: Unbekannt
+  unknown_lower: unbekannt
+  unavailable: Nicht verfügbar
+  load_settings_failed: Update-Einstellungen konnten nicht geladen werden
+  check_failed_status: Prüfung fehlgeschlagen
+  new_build_available: 'Neuer Build verfügbar: %{build}'
+  running_latest: Du verwendest die neueste Version
+  check_updates_failed: 'Suche nach Updates fehlgeschlagen: %{error}'
+  confirm_install: Pier lädt das Update herunter und startet neu. Fortfahren?
+  progress_downloading: Update wird heruntergeladen…
+  progress_downloading_detail: Das kann je nach Verbindung einen Moment dauern
+  progress_installing: Update wird installiert…
+  progress_installing_detail: Update wird angewendet und der Neustart vorbereitet
+  progress_restarting: Pier wird neu gestartet…
+  progress_restarting_detail: Der Server startet neu. Bitte warten…
+  progress_reconnecting: Verbindung wird wiederhergestellt…
+  update_failed_fallback: Update fehlgeschlagen
+  update_request_failed: 'Update-Anfrage fehlgeschlagen: %{error}'
+  progress_complete: Update abgeschlossen!
+  progress_complete_detail: Pier wurde erfolgreich aktualisiert
+  reconnect_timeout: Pier startet möglicherweise noch neu. Lade die Seite manuell neu.
+  save_settings_failed: Einstellungen konnten nicht gespeichert werden
+  save_failed: 'Speichern fehlgeschlagen: %{error}'
+
+# Account security / 2FA (account/security.html).
+account_security:
+  title: Sicherheit
+  heading: Sicherheit
+  subtitle: Zwei-Faktor-Authentifizierung (TOTP) für dein Konto.
+  tfa_title: Zwei-Faktor-Authentifizierung
+  not_enabled: Nicht aktiviert. Ergänzt jede Anmeldung um einen Einmalcode aus einer Authenticator-App.
+  enabled_since: Aktiviert seit
+  enable_2fa: 2FA aktivieren
+  disable_2fa: 2FA deaktivieren
+  step1_scan: 1. Mit einer Authenticator-App scannen
+  enter_secret_manually: 'Oder gib dieses Secret manuell ein:'
+  step2_save_codes: 2. Wiederherstellungscodes sichern
+  save_codes_hint: Bewahre sie an einem sicheren Ort auf. Jeder Code kann einmal zur Anmeldung verwendet werden, falls du keinen Zugriff mehr auf deinen Authenticator hast.
+  step3_verify: 3. Mit dem aktuellen Code bestätigen
+  confirm: Bestätigen
+  disable_hint: Gib zur Bestätigung einen aktuellen TOTP-Code oder einen deiner Wiederherstellungscodes ein.
+  disable_placeholder: 123456 oder XXXX-XXXX-XXXX
+  disable: Deaktivieren
+  setup_failed: Einrichtung fehlgeschlagen
+  verify_failed: Bestätigung fehlgeschlagen
+  disable_failed: Deaktivierung fehlgeschlagen
+  notice_enabled: 2FA aktiviert — bei der nächsten Anmeldung ist ein Code erforderlich.
+  notice_disabled: 2FA deaktiviert.
+  recovery_codes_remaining_one: "Noch %{count} Wiederherstellungscode übrig."
+  recovery_codes_remaining_other: "Noch %{count} Wiederherstellungscodes übrig."
+
+# Audit log (audit/index.html).
+audit_index:
+  title: Audit-Log
+  heading: Audit-Log
+  subtitle: Authentifizierungs- und Sitzungsereignisse dieses Servers.
+  refresh: Aktualisieren
+  filter_event_type: Ereignistyp
+  filter_all: Alle
+  filter_ip_prefix: IP-Präfix
+  filter_since: Von (UTC)
+  filter_until: Bis (UTC)
+  col_when: Zeitpunkt (UTC)
+  col_event: Ereignis
+  col_user: Benutzer
+  col_ip: IP
+  col_ua: UA
+  col_details: Details
+  empty: Keine Ereignisse für diese Filter.
+  prev: Zurück
+  next: Weiter
+  pagination_range: '<span x-text="offset + 1"></span>–<span x-text="Math.min(offset + events.length, total)"></span> von <span x-text="total"></span>'
+
+# Team management (team/index.html).
+team_index:
+  title: Team
+  heading: Team
+  subtitle: 'Lade Teammitglieder ein und verwalte ihre globalen Rollen. Den Zugriff auf einzelne Projekte legst du im Tab <span class="font-medium">Mitglieder</span> des jeweiligen Projekts fest.'
+  invite_user_button: + Benutzer einladen
+  col_user: Benutzer
+  col_role: Rolle
+  col_status: Status
+  col_2fa: 2FA
+  col_joined: Beigetreten
+  col_actions: Aktionen
+  status_active: Aktiv
+  status_disabled: Deaktiviert
+  twofa_on: 'An'
+  change_role: Rolle ändern
+  delete: Löschen
+  empty_users: Noch keine Benutzer.
+  invite_modal_title: Benutzer einladen
+  email_label: E-Mail
+  default_role_label: Globale Standardrolle
+  role_option_user: Benutzer (keine Systemrechte)
+  role_option_admin: Admin (nur Eigentümer)
+  link_expires_label: Link läuft ab nach (Stunden)
+  create_invite: Einladung erstellen
+  working: Wird ausgeführt…
+  invite_link_intro: Sende diesen Einmal-Link an
+  invite_link_warning: Er wird nicht erneut angezeigt.
+  done: Fertig
+  toast_load_failed: Laden fehlgeschlagen
+  toast_invite_failed: Einladung fehlgeschlagen
+  confirm_delete_user: '%{username} löschen? Das kann nicht rückgängig gemacht werden.'
+  toast_user_deleted: Benutzer gelöscht
+  toast_delete_failed: Löschen fehlgeschlagen
+  prompt_new_role: 'Neue globale Rolle für %{username} (owner/admin/user):'
+  toast_role_updated: Rolle aktualisiert
+  toast_role_change_failed: Rollenänderung fehlgeschlagen
+  expires_in_hours_one: "Läuft in %{count} Stunde ab."
+  expires_in_hours_other: "Läuft in %{count} Stunden ab."
+
+# Tasks list (tasks/list.html).
+tasks_list:
+  title: Tasks
+  heading: Tasks
+  subtitle: Gespeicherte Shell-Tasks und ein globaler Verlauf aller Ausführungen. Nutze eine Vorlage für wiederkehrende Jobs oder führe einen Ad-hoc-Befehl für einmalige Aufgaben aus.
+  new_template: + Neue Vorlage
+  run_ad_hoc: Ad-hoc-Befehl ausführen
+  templates: Vorlagen
+  col_name: Name
+  col_command: Befehl
+  col_timeout: Timeout
+  col_actions: Aktionen
+  run: Ausführen
+  delete: Löschen
+  no_templates: Noch keine Vorlagen.
+  recent_runs: Letzte Ausführungen
+  col_status: Status
+  col_server: Server
+  col_triggered_by: Ausgelöst von
+  col_started: Gestartet
+  no_runs: Noch keine Ausführungen.
+  new_template_title: Neue Task-Vorlage
+  field_name: Name
+  field_command: Befehl
+  field_default_timeout: Standard-Timeout (Sekunden)
+  save: Speichern
+  working: Wird ausgeführt…
+  run_template_title: Vorlage ausführen
+  run_ad_hoc_title: Ad-hoc-Befehl ausführen
+  field_server: Server
+  select_server_placeholder: "— auswählen —"
+  field_timeout: Timeout (Sekunden)
+  starting: Wird gestartet…
+  toast_load_failed: Laden fehlgeschlagen
+  toast_template_saved: Vorlage gespeichert
+  toast_save_failed: Speichern fehlgeschlagen
+  confirm_delete_template: 'Vorlage „%{name}“ löschen?'
+  toast_template_deleted: Vorlage gelöscht
+  toast_delete_failed: Löschen fehlgeschlagen
+  toast_start_failed: Start fehlgeschlagen
+
+# Task run detail (tasks/run_detail.html).
+tasks_run_detail:
+  title: Ausführung
+  back_to_tasks: Tasks
+  heading: Ausführung
+  label_server: Server
+  label_triggered_by: Ausgelöst von
+  label_exit_code: Exit-Code
+  label_started: Gestartet
+  label_finished: Beendet
+  label_timeout: Timeout
+  label_command: Befehl
+  label_error: Fehler
+  empty_output: (leer)
+  load_failed: Laden fehlgeschlagen
+  confirm_cancel: Diese Ausführung abbrechen?
+  cancel_requested: Abbruch angefordert
+  cancel_failed: Abbruch fehlgeschlagen
+
+# Schedules list (schedules/list.html).
+schedules_list:
+  title: Zeitpläne
+  heading: Zeitpläne
+  intro: "Cron-gesteuerte Jobs. Derzeit führt der zentrale Runner Task-Vorlagen aus; Backup- und Bereinigungszeitpläne werden hier zur Übersicht angezeigt, laufen aber noch über ihre bisherigen Schleifen."
+  new_schedule_button: + Neuer Zeitplan
+  col_name: Name
+  col_action: Aktion
+  col_cron: Cron
+  col_next_run: Nächste
+  col_last_status: Letzter Status
+  col_actions: Aktionen
+  badge_system: System
+  status_never: nie
+  action_run_now: Jetzt ausführen
+  action_disable: Zeitplan deaktivieren
+  action_enable: Zeitplan aktivieren
+  action_delete: Zeitplan löschen
+  action_system_locked: Systemzeitplan (kann nicht gelöscht werden)
+  empty: Noch keine Zeitpläne.
+  modal_title: Neuer Zeitplan
+  field_name: Name
+  field_action: Aktion
+  action_option_task: Task-Vorlage ausführen
+  action_help: "Backup- und Bereinigungszeitpläne werden ebenfalls vom zentralen Runner ausgeführt, aber an anderer Stelle angelegt (Ressourcenseite / Bereinigungseinstellungen)."
+  field_template: Task-Vorlage
+  field_server: Server
+  select_placeholder: "— auswählen —"
+  field_cron: Cron-Ausdruck
+  next_runs_label: "Nächste Ausführungen:"
+  field_timezone: Zeitzone
+  submit_create: Erstellen
+  submit_working: Wird ausgeführt…
+  toast_load_failed: Laden fehlgeschlagen
+  cron_invalid: ungültiger Ausdruck
+  toast_pick_template_server: Wähle eine Vorlage und einen Server
+  toast_created: Zeitplan erstellt
+  toast_create_failed: Erstellen fehlgeschlagen
+  toast_toggle_failed: Umschalten fehlgeschlagen
+  toast_run_failed: Ausführung fehlgeschlagen
+  confirm_delete: 'Zeitplan „%{name}“ löschen?'
+  toast_deleted: Zeitplan gelöscht
+  toast_delete_failed: Löschen fehlgeschlagen
+  toast_run_success: "Ausführung erfolgreich"
+
+# Architecture canvas (canvas.html).
+canvas:
+  title: Architektur
+  dashboard: Dashboard
+  architecture: Architektur
+  create: Erstellen
+  show_dependency_arrows: Abhängigkeitspfeile anzeigen
+  deps: Abh.
+  zoom_in: Vergrößern
+  zoom_out: Verkleinern
+  fit_to_view: An Ansicht anpassen
+  fit: Anpassen
+  create_resource: Ressource erstellen
+  what_to_deploy: Was möchtest du deployen?
+  databases: Datenbanken
+  services: Services
+  deploy: Deployen
+  auto_generated_if_empty: Wird automatisch erzeugt, wenn leer
+  generate: Erzeugen
+  project: Projekt
+  no_project: Kein Projekt
+  network: Netzwerk
+  default_suffix: Standard
+  deploying: Wird deployt…
+  deployed: Deployt!
+  deploy_failed: Deployment fehlgeschlagen
+  starting_deployment: Deployment wird gestartet…
+  open_details: Details öffnen
+  done: Fertig
+  back_to_config: Zurück zur Konfiguration
+  start: Starten
+  stop: Stoppen
+  restart: Neu starten
+  redeploy: Neu deployen
+  live: Live
+  cpu_usage: CPU-Auslastung
+  memory_usage: Speichernutzung
+  network_io: Netzwerk-I/O
+  disk_io: Festplatten-I/O
+  legend_running: Läuft
+  legend_failed: Fehlgeschlagen
+  legend_deploying: Wird deployt
+  legend_stopped: Gestoppt
+  failed_to_load_template: Vorlage konnte nicht geladen werden
+  name_is_required: Name ist erforderlich
+  log_deploying: '%{template} „%{name}“ wird deployt…'
+  log_creating_resource: Ressource wird erstellt…
+  log_container_created: Container erfolgreich erstellt
+  log_deployment_log_header: Deployment-Log
+  log_no_output: Keine Ausgabe
+  log_deployed_successfully: "%{name} erfolgreich deployt!"
+  toast_deployed: "%{name} deployt"
+  log_deploy_failed: "Deployment fehlgeschlagen: %{error}"
+  show_network_links: Verbindungen im selben Netzwerk anzeigen
+  reset_layout: Layout zurücksetzen
+  reset_layout_confirm: Alle manuell verschobenen Kartenpositionen zurücksetzen und zum automatischen Layout zurückkehren?
+  layout_reset_done: Layout zurückgesetzt
+  standalone: Eigenständig
+  collapse_hint: Doppelklick zum Ein-/Ausklappen
+  services_n_one: "%{count} Service"
+  services_n_other: "%{count} Services"
+  initiated_start: "Start eingeleitet"
+  initiated_stop: "Stopp eingeleitet"
+  initiated_restart: "Neustart eingeleitet"
+  initiated_redeploy: "Neues Deployment eingeleitet"
+
+# Support modal partial (partials/support_modal.html).
+backups_page:
+  title: "Backups"
+  heading: "Backups"
+  subheading: "Backup-Zeitpläne für Datenbanken, Backup-Verlauf und Umgebungsexporte an einem Ort."
+  manage_storages: "Speicher verwalten"
+  tab_databases: "Datenbanken"
+  tab_export: "Env-Export"
+  db_schedules_title: "Backup-Zeitpläne für Datenbanken"
+  db_schedules_desc: "Alle Zeitpläne aller Datenbanken. Eine Datenbank kann mehrere Zeitpläne haben, jeweils mit eigenem Cron, eigener Aufbewahrung und eigenem Speicher."
+  add_schedule: "Zeitplan hinzufügen"
+  edit_schedule: "Zeitplan bearbeiten"
+  th_service: "Service"
+  th_database: "Datenbank"
+  th_storage: "Speicher"
+  th_cron: "Cron"
+  th_keep: "Behalten"
+  th_last_run: "Letzte"
+  th_next_run: "Nächste"
+  th_started: "Gestartet"
+  th_status: "Status"
+  th_size: "Größe"
+  th_name: "Name"
+  th_projects: "Projekte"
+  th_contents: "Inhalt"
+  th_services: "Services"
+  cluster_all_dbs: "Alle Datenbanken (Cluster)"
+  never: "Nie"
+  manual: "manuell"
+  run_now: "Jetzt ausführen"
+  edit: "Bearbeiten"
+  delete: "Löschen"
+  download: "Herunterladen"
+  save: "Speichern"
+  no_db_schedules: "Noch keine Backup-Zeitpläne"
+  no_backup_capable: "Noch keine Datenbanken, die Backups unterstützen."
+  history_title: "Letzte Backups"
+  no_backups: "Noch keine Backups"
+  field_service: "Service"
+  select_service: "Service auswählen…"
+  field_database: "Datenbank"
+  select_database: "Datenbank auswählen…"
+  field_storage: "Speicher"
+  select_storage: "Speicher auswählen…"
+  no_storages: "Noch kein Speicher konfiguriert — füge einen hinzu"
+  field_schedule: "Zeitplan"
+  toast_select_service: "Wähle einen Service aus"
+  export_title: "Umgebung und Datenbanken exportieren"
+  export_desc: "Lade ein verschlüsseltes ZIP mit den Umgebungsvariablen aller Services der ausgewählten Projekte sowie Dumps der Datenbanken auf dem Panel-Host herunter. Auf dem Server wird nichts gespeichert."
+  export_projects: "Projekte"
+  export_select_all: "Alle auswählen"
+  export_select_none: "Leeren"
+  export_no_projects: "Noch keine Projekte"
+  export_unassigned: "Services ohne Projekt einbeziehen"
+  export_button: "Exportieren"
+  export_all_label: "Alle Projekte"
+  unassigned_short: "kein Projekt"
+  export_schedules_title: "Geplante Exporte"
+  export_schedules_desc: "Dasselbe verschlüsselte Archiv, nach Zeitplan erstellt und in einen Speicher hochgeladen. Das Archivpasswort wird mit dem Panel-Schlüssel verschlüsselt gespeichert."
+  add_export_schedule: "Geplanten Export hinzufügen"
+  edit_export_schedule: "Geplanten Export bearbeiten"
+  no_export_schedules: "Noch keine geplanten Exporte"
+  contents_env_only: "nur Env"
+  contents_env_dumps: "Env + DB-Dumps"
+  field_name: "Name"
+  name_placeholder: "Nächtlicher Env-Export"
+  field_include_dumps: "Dumps der Datenbanken auf dem Panel-Host einbeziehen"
+  field_active: "Aktiviert"
+  archive_password_keep: "Leer lassen, um das aktuelle Archivpasswort zu behalten."
+  export_history_title: "Exportverlauf"
+  no_export_runs: "Noch keine Exporte"
+  toast_name_required: "Gib einen Namen an"
+  toast_nothing_selected: "Wähle mindestens ein Projekt aus"
+  toast_password_short: "Das Archivpasswort muss mindestens 8 Zeichen lang sein"
+  toast_export_schedule_saved: "Geplanter Export gespeichert"
+  toast_export_started: "Export gestartet"
+  confirm_delete_export_schedule: "Diesen geplanten Export löschen? Bereits hochgeladene Archive bleiben im Speicher."
+  toast_export_schedule_deleted: "Geplanter Export gelöscht"
+  confirm_delete_export_run: "Dieses Archiv aus dem Speicher löschen?"
+  toast_export_run_deleted: "Archiv gelöscht"
+
+emergency_export:
+  button: Exportieren
+  include_dumps: Datenbank-Dumps einbeziehen
+  danger_desc: Lade ein verschlüsseltes ZIP mit den Umgebungsvariablen dieses Services und, bei Datenbanken auf dem Panel-Host, einem Dump herunter. Auf dem Server wird nichts gespeichert.
+  server_button: Notfall-Export
+  title: Notfall-Export
+  warning_secrets: Das Archiv enthält alle Umgebungsvariablen und Datenbankpasswörter. Bewahre es sicher auf.
+  note_contents: "Enthält die Umgebungsvariablen aller Services und Dumps von PostgreSQL/MySQL/MariaDB/MongoDB auf dem Panel-Host. Auf dem Server wird nichts gespeichert: Das Archiv wird erstellt, an dich gesendet und gelöscht."
+  account_password: Kontopasswort
+  archive_password: Archivpasswort (AES-256-ZIP)
+  archive_password_repeat: Archivpasswort wiederholen
+  archive_password_hint: Mindestens 8 Zeichen. Öffne das Archiv mit 7-Zip, WinRAR oder Keka; der integrierte Windows-Entpacker unterstützt kein AES.
+  passwords_mismatch: Passwörter stimmen nicht überein
+  building: Archiv wird erstellt…
+  download: Herunterladen
+  toast_downloaded: Archiv heruntergeladen
+
+support_modal:
+  close: Schließen
+  heading: Du magst Pier? Unterstütze unsere Arbeit.
+  body_profitable: 'Dank <span class="font-semibold text-gray-900 dark:text-white">DIR</span> sind wir bereits profitabel, aber&hellip;'
+  body_features: Wir möchten noch mehr coole Features entwickeln.
+  body_help: Dafür brauchen wir deine finanzielle Unterstützung.
+  maybe_next_time: Vielleicht später
+  support_project: Projekt unterstützen
+
+db_field:
+  new_pg: Neues PostgreSQL %{version} (eigener Service)
+  existing_group: PostgreSQL in Pier
+  not_running: läuft nicht
+  url: Externes PostgreSQL (URL)…
+  url_placeholder: postgresql://user:password@host:5432/database
+  url_required: Gib die PostgreSQL-URL an
+  hint_new: Pier erstellt einen eigenen PostgreSQL-Service, darin eine Datenbank und einen Benutzer und deployt anschließend diesen Service. Beim Löschen dieses Services bleibt PostgreSQL erhalten.
+  hint_existing: Pier erstellt im ausgewählten PostgreSQL eine Datenbank und einen Benutzer für diesen Service.
+  hint_url: Die Datenbank muss bereits existieren und von diesem Server aus erreichbar sein.
+
+status_words:
+  pending: "ausstehend"
+  authorized: "autorisiert"
+  expired: "abgelaufen"
+  running: "läuft"
+  success: "erfolgreich"
+  failed: "fehlgeschlagen"
+  cancelled: "abgebrochen"
+  timeout: "Zeitüberschreitung"
+  unreachable: "nicht erreichbar"
+
+# Short labels for raw state and category values shown as badges
+# (stateLabel() in base.html; keys listed in i18n::STATE_LABELS).
+state_labels:
+  running: "läuft"
+  stopped: "gestoppt"
+  exited: "beendet"
+  created: "erstellt"
+  restarting: "startet neu"
+  paused: "pausiert"
+  dead: "tot"
+  removing: "wird entfernt"
+  deploying: "wird deployt"
+  building: "Build läuft"
+  pending: "ausstehend"
+  queued: "in Warteschlange"
+  provisioning: "wird eingerichtet"
+  failed: "fehlgeschlagen"
+  error: "Fehler"
+  success: "erfolgreich"
+  completed: "abgeschlossen"
+  cancelled: "abgebrochen"
+  timeout: "Timeout"
+  partial: "teilweise"
+  skipped: "übersprungen"
+  online: "online"
+  offline: "offline"
+  unreachable: "nicht erreichbar"
+  unknown: "unbekannt"
+  active: "aktiv"
+  application: "Anwendung"
+  database: "Datenbank"
+  git: "git"
+  service: "Service"
+
+# API error messages (AppError). Framework-level errors are resolved in
+# error.rs; per-handler messages are wrapped with `i18n::te(..)` at the call
+# site. Interpolated values use `%{name}` placeholders filled by `te_args`.
+errors:
+  unauthorized: Nicht autorisiert
+  docker: Docker-Fehler
+  database: Datenbankfehler
+  internal: Interner Fehler
+  name_conflict: "Ressource „%{name}“ existiert bereits"
+  domains_require_confirmation: Wenn du den öffentlichen Zugriff deaktivierst, werden die vorhandenen Domains entfernt
+  # Container-scoped failures (api/containers.rs).
+  containers:
+    not_created_yet: "Der Container existiert noch nicht. Wird der Service gerade deployt, wird das Image höchstwahrscheinlich noch heruntergeladen — verfolge den Fortschritt im Tab „Deployments“."
+  # Authentication / login flow (auth/handlers.rs).
+  auth:
+    setup_not_found: Ersteinrichtung nicht gefunden
+    username_required: Benutzername erforderlich
+    setup_already_completed: Einrichtung bereits abgeschlossen
+    invalid_credentials: Ungültige Anmeldedaten
+  resources:
+    name_required: Name ist erforderlich
+    linked_db_invalid: Unbekannte Datenbankauswahl
+    linked_db_local_only: Eine PostgreSQL aus Pier kann nur auf diesem Server und im Standalone-Modus verknüpft werden — verwende stattdessen eine externe URL
+    linked_db_not_found: Der ausgewählte PostgreSQL-Service wurde nicht gefunden
+    linked_db_wrong_engine: Der ausgewählte Service ist keine PostgreSQL, die diese Vorlage verwenden kann
+    linked_db_not_running: Die ausgewählte PostgreSQL läuft nicht
+    linked_db_exists: "In dieser PostgreSQL existiert bereits eine Datenbank oder Rolle namens „%{name}“ — benenne den Service um oder verwende eine externe URL"
+    linked_db_name_taken: "Ein Service namens „%{name}“ existiert bereits — wähle ihn aus der Liste oder benenne diesen Service um"
+    create_without_project_requires_admin: Ressourcen ohne Projekt anlegen darf nur ein Admin
+    catalog_template_not_found: "Katalogvorlage „%{name}“ nicht gefunden"
+    no_cluster_mode_support: "„%{name}“ unterstützt keinen Cluster-Modus"
+    node_count_range: Die Anzahl der Knoten muss zwischen %{min} und %{max} liegen
+    compose_yaml_required: Docker-Compose-YAML ist erforderlich
+    dockerfile_content_required: Dockerfile-Inhalt ist erforderlich
+    repository_url_required: Repository-URL ist erforderlich
+    webhook_secret_too_short: Das Webhook-Secret muss mindestens %{min} Zeichen lang sein. Lass das Feld leer, um ein starkes Secret zu erzeugen.
+    ssh_deploy_key_required: SSH-Deploy-Key ist erforderlich
+    dockerfile_not_found_in_repo: "Dockerfile unter „%{path}“ im Repository nicht gefunden"
+    source_id_required_for_github_app: source_id ist für das Deployen per GitHub App erforderlich
+    github_app_source_not_found: GitHub-App-Quelle %{source_id} nicht gefunden
+    source_missing_app_id: In der Quelle fehlt app_id
+    source_missing_installation_id: In der Quelle fehlt installation_id
+    source_missing_private_key: In der Quelle fehlt private_key
+    github_app_requires_https: GitHub App erfordert eine HTTPS-URL
+    resource_not_found: Ressource %{id} nicht gefunden
+    service_has_databases: Der Service hat %{count} Datenbank(en). Lösche sie zuerst.
+    no_compose_content: Kein Compose-Inhalt gefunden
+    not_a_cluster: Die Ressource ist kein Cluster
+    catalog_no_cluster_support: Katalog nicht gefunden oder ohne Cluster-Unterstützung
+    cluster_use_scale: Für Services im Cluster-Modus stattdessen /scale verwenden
+    no_catalog_id_lb_unsupported: Die Ressource hat keine catalog_id; LB wird nicht unterstützt
+    named_volumes_no_multireplica: Der Katalogeintrag hat benannte Volumes; Skalierung auf mehrere Replikate ist in v1 deaktiviert
+    catalog_no_docker_section: Der Katalog hat keinen docker-Abschnitt
+    catalog_no_ports_lb: Der Katalog hat keine Ports; LB nicht anwendbar
+    unknown_lb_strategy: "Unbekannte lb_strategy „%{strategy}“ (erwartet: round-robin|weighted|sticky)"
+    replicas_min_one: "replicas muss >= 1 sein"
+    no_replicas_requested: Keine Replikate angefordert
+    max_replicas_per_service: Maximal %{max} Replikate pro Service
+    server_not_found: "Server „%{name}“ nicht gefunden"
+    service_not_found: Service %{id} nicht gefunden
+    port_not_found: Port %{id} nicht gefunden
+    port_id_wrong_service: port_id gehört nicht zu diesem Service
+    no_ports_for_resource: Keine Ports für Ressource %{id}
+    port_exposed_by_own_port: Port %{port} wird bereits von einem anderen Port dieses Service öffentlich freigegeben
+    port_exposed_by_other_service: Port %{port} wird bereits von einem anderen Service öffentlich freigegeben (%{service})
+    invalid_port_protocol: "Das Port-Protokoll muss tcp, udp oder both sein"
+    port_protocol_fixed: "Das Protokoll von Port %{port} ist durch die Katalogvorlage festgelegt und kann nicht geändert werden"
+    port_protocol_remote: "Das Port-Protokoll kann nur für Services auf diesem Server geändert werden, nicht auf einem entfernten"
+    network_not_found: Netzwerk %{name} nicht gefunden
+    name_invalid_chars: Der Name darf nur Kleinbuchstaben, Ziffern und Bindestriche enthalten
+    no_compose_content_for_service: Kein Compose-Inhalt für diesen Service gefunden
+  projects:
+    not_found: Projekt %{id} nicht gefunden
+    name_required: Projektname ist erforderlich
+    create_admin_only: Nur ein Admin kann Projekte erstellen
+    port_range_both_required: port_range_start und port_range_end müssen zusammen gesetzt werden
+    port_range_out_of_bounds: Der Portbereich muss innerhalb von 1024-65535 liegen (angegeben %{start}-%{end})
+    port_range_inverted: Der Anfang des Portbereichs muss <= Ende sein (angegeben %{start}-%{end})
+    port_range_overlap: "Portbereich %{start}-%{end} überschneidet sich mit Projekt „%{name}“ (%{other_start}-%{other_end})"
+    port_range_narrow_conflict: "Portbereich kann nicht auf %{start}-%{end} verkleinert werden: Services nutzen Ports außerhalb des neuen Bereichs [%{services}]"
+    has_services: Das Projekt hat %{count} Service(s). Lösche sie zuerst.
+  servers:
+    name_required: Name ist erforderlich
+    host_required_for_agent: host ist für einen Agent erforderlich
+    url_required_for_peer: url ist für einen Peer erforderlich
+    url_must_be_http: "url muss mit http:// oder https:// beginnen"
+    api_token_required_for_peer: api_token ist für einen Peer erforderlich
+    unknown_kind_expected: "Unbekannter kind „%{kind}“ — erwartet 'agent' oder 'peer'"
+    unknown_kind: "Unbekannter kind „%{kind}“"
+    rotate_agent_only: Rotieren ist nur für Server mit kind='agent' möglich
+    local_no_token_to_rotate: Der lokale Server hat kein entferntes agent_token zum Rotieren
+    no_active_token: Der Server hat noch kein aktives agent_token (Bootstrap ausstehend?)
+    agent_unreachable_at: "Agent unter %{url} nicht erreichbar: %{error}"
+    agent_refused_rotation: "Agent hat die Rotation abgelehnt (%{status}): %{body}"
+    bootstrap_token_required: bootstrap_token erforderlich
+    server_not_found_or_local: Server nicht gefunden oder lokal (kann nicht gelöscht werden)
+    cannot_connect_agent_at: "Keine Verbindung zum Agent unter %{url}: %{error}"
+    agent_responded_status: "Agent antwortete mit Status: %{status}"
+    agent_unreachable: "Agent nicht erreichbar: %{error}"
+    peer_not_found: Peer %{id} nicht gefunden
+    peer_not_found_federation: Peer %{id} nicht gefunden (Federation-Tokens gelten nur für kind='peer')
+    server_not_found: Server %{id} nicht gefunden
+    body_read_failed: "Body lesen: %{error}"
+    peer_unreachable: "Peer nicht erreichbar: %{error}"
+    stack_name_required: stack_name erforderlich
+    compose_yaml_required: compose_yaml erforderlich
+    token_param_required: Parameter token erforderlich
+    id_param_required: Parameter id erforderlich
+  databases:
+    resource_not_found: Ressource %{id} nicht gefunden
+    management_unsupported_engine: Datenbankverwaltung wird nur für PostgreSQL, MySQL und MongoDB unterstützt
+    credentials_required: Datenbankname, Benutzername und Passwort sind erforderlich
+    invalid_name_chars: Namen dürfen nur Buchstaben, Ziffern und Unterstriche enthalten
+    unsupported_type: Nicht unterstützter Datenbanktyp
+    cannot_delete_system: Systemdatenbanken können nicht gelöscht werden
+    password_required: Passwort ist erforderlich
+    owner_not_found: Eigentümer der Datenbank %{name} nicht gefunden
+    container_not_found: "Container „%{name}“ nicht gefunden. Stell sicher, dass der Service läuft."
+    command_failed: "Datenbankbefehl fehlgeschlagen: %{error}"
+    privileges_unsupported_engine: Benutzerberechtigungen lassen sich nur für PostgreSQL verwalten
+    privileges_superuser: "%{name} ist ein Superuser; seine Berechtigungen werden hier nicht verwaltet"
+    pgvector_unsupported: pgvector lässt sich nur für einen Standalone-PostgreSQL-Service umschalten
+    pgvector_remote: "pgvector lässt sich nur für einen PostgreSQL-Service auf diesem Server umschalten, nicht auf einem entfernten"
+    pgvector_alpine: "Diese PostgreSQL läuft auf einem alpine-Image; pgvector-Images basieren auf Debian, und beim Umschalten müsste jeder Textindex neu aufgebaut werden. Erstelle eine neue PostgreSQL mit der Version 18-pgvector und stelle ein Backup darin wieder her."
+    pgvector_in_use: "pgvector ist noch installiert in: %{dbs}. Führe dort zuerst DROP EXTENSION vector aus."
+    pgvector_not_enabled: Stell den Service zuerst auf pgvector um
+  domains:
+    domain_required: Domain ist erforderlich
+    domain_not_found: Domain %{name} nicht gefunden
+    service_not_found: Service %{name} nicht gefunden
+    already_registered: Domain %{name} ist bereits registriert
+    row_already_uses: Ein anderer Domain-Eintrag verwendet bereits %{name}
+    no_port_for_compose_service: "Service %{name} hat keinen Port für den Compose-Service „%{service}“ zugewiesen"
+  federation:
+    peer_not_paired: "Peer %{server_id} ist nicht für Federation gekoppelt — setze sein Token unter /servers/<id>"
+    name_and_yaml_required: name und yaml sind erforderlich
+    peer_rejected_create: "Peer hat das Erstellen abgelehnt: %{error}"
+    peer_rejected_deploy: "Peer hat das Deployen abgelehnt: %{error}"
+    peer_rejected_down: "Peer hat das Herunterfahren abgelehnt: %{error}"
+    peer_rejected_restart: "Peer hat den Neustart abgelehnt: %{error}"
+    peer_rejected_logs: "Peer hat die Logs abgelehnt: %{error}"
+    peer_rejected_release: "Peer hat die Freigabe abgelehnt: %{error}"
+  npm:
+    missing_name: Name fehlt
+    missing_password: Passwort fehlt
+    tarball_extension: Tarball muss auf .tgz enden
+    malformed_tarball: Ungültiger Tarball-Name
+    package_not_found: Paket %{name} nicht gefunden
+    version_not_found: "%{name}@%{version} nicht gefunden"
+    tarball_not_found: "%{name}/%{tarball} nicht gefunden"
+    tarball_version_not_found: "%{name}-%{version} nicht gefunden"
+    invalid_json: "Ungültiges JSON: %{error}"
+    missing_versions: versions fehlt
+    single_version_required: Publish muss genau eine Version enthalten
+    empty_versions: versions ist leer
+    missing_attachments: _attachments fehlt
+    no_attachments: keine _attachments
+    empty_attachments: _attachments ist leer
+    attachment_missing_data: Im Attachment fehlen Daten
+    base64_decode: "base64-Dekodierung: %{error}"
+    attachment_name_mismatch: "Attachment-Name „%{actual}“ entspricht weder „%{expected_short}“ noch „%{expected_full}“"
+    integrity_mismatch: Tarball-Integrität stimmt nicht mit dist.integrity überein
+    manifest_not_object: Manifest ist kein Objekt
+    already_published: "%{name}@%{version} bereits veröffentlicht"
+    dist_tag_not_found: dist-tag %{tag} nicht gefunden
+    nothing_to_deprecate: Nichts als veraltet zu markieren
+    body_not_utf8: Body ist kein UTF-8
+    missing_version_body: Version fehlt im Body
+    invalid_package_name: Ungültiger Paketname
+    scoped_missing_name: Scoped-Paket ohne /name
+    invalid_scoped_name: Ungültiger Scoped-Paketname
+    unscoped_has_slash: Paket ohne Scope darf kein / enthalten
+  cron:
+    field_count: "Erwartet 5 Felder: Minute Stunde Tag-des-Monats Monat Wochentag (z. B. 30 3 * * *), erhalten: %{count}"
+    bad_value: "%{field}: „%{value}“ ist ungültig — erlaubt sind %{range}, *, Listen (1,5), Bereiche (1-5) und Schritte (*/15)"
+    invalid: "Ungültiger Cron-Ausdruck „%{expr}“"
+    field_minute: "Minute"
+    field_hour: "Stunde"
+    field_day_of_month: "Tag des Monats"
+    field_month: "Monat"
+    field_day_of_week: "Wochentag"
+  backups:
+    duplicate_schedule: "Diese Datenbank hat bereits einen Zeitplan mit demselben Speicher und Cron"
+    schedule_not_found: "Backup-Zeitplan nicht gefunden"
+    s3_storage_required: S3-Speicher ist erforderlich
+    resource_not_found: Ressource %{id} nicht gefunden
+    backup_not_supported: Backup wird für %{catalog} nicht unterstützt
+    per_db_backup_not_supported: Backup einzelner Datenbanken wird für %{catalog} nicht unterstützt
+    no_schedule_configured: Kein Backup-Zeitplan eingerichtet. Richte zuerst einen ein.
+    backup_not_found: Backup %{id} nicht gefunden
+    backup_not_found_simple: Backup nicht gefunden
+    backup_not_completed: Backup nicht gefunden oder nicht abgeschlossen
+    target_database_name_required: target_database_name ist erforderlich
+    per_db_restore_not_supported: Wiederherstellung einzelner Datenbanken wird für %{catalog} nicht unterstützt
+    backup_db_mismatch: "Das Backup enthält die DB „%{backup_db}“, Wiederherstellung in „%{target_db}“ wird verweigert — wähle ein Backup derselben DB oder ein clusterweites Backup"
+    database_name_required: Datenbankname ist erforderlich
+    multipart_read_error: "Fehler beim Lesen von Multipart: %{error}"
+    file_read_error: "Fehler beim Lesen der Datei: %{error}"
+    multipart_missing_file: "Im Multipart fehlt das Feld 'file'"
+    uploaded_file_no_name: Die hochgeladene Datei hat keinen Namen — das Backup-Format kann nicht an der Endung erkannt werden
+    service_not_found: Service %{id} nicht gefunden
+    database_does_not_exist: "Die Datenbank „%{name}“ existiert in diesem Service nicht — lege sie zuerst im Tab „Datenbanken“ an"
+    unrecognized_file_extension: "Unbekannte Backup-Dateiendung in „%{filename}“. Erlaubt: .dump, .sql, .sql.gz, .tar, .tar.gz, .archive, .archive.gz"
+    file_not_compatible: "Backup-Datei „%{filename}“ ist nicht mit einer %{catalog}-Datenbank kompatibel"
+  alerts:
+    rule_not_found: Alert %{id} nicht gefunden
+    channel_config_invalid: "channel_config: %{error}"
+    delivery_failed: "Zustellung fehlgeschlagen: %{error}"
+    invalid_metric: "Ungültige Metrik: %{value}"
+    invalid_comparison: "Ungültiger Vergleich: %{value}"
+    invalid_severity: "Ungültiger Schweregrad: %{value}"
+    unsupported_channel: "Nicht unterstützter Kanal: %{value}"
+    unknown_driver: "Unbekannter Treiber: %{value}"
+    telegram_requires_credentials: Vor dem Aktivieren von Telegram sind bot_token und chat_id erforderlich
+    telegram_not_configured: Telegram ist nicht konfiguriert
+    email_requires_credentials: Gib vor dem Aktivieren die Zugangsdaten des Treibers und die Absender-/Empfängeradressen an
+    email_addresses_required: from_address und to_address sind erforderlich
+    discord_requires_webhook: Vor dem Aktivieren von Discord ist webhook_url erforderlich
+    discord_not_configured: Discord ist nicht konfiguriert
+    slack_requires_webhook: Vor dem Aktivieren von Slack ist webhook_url erforderlich
+    slack_not_configured: Slack ist nicht konfiguriert
+  sources:
+    name_and_url_required: Name und URL sind erforderlich
+    source_not_found: Quelle %{name} nicht gefunden
+    missing_app_id: app_id fehlt
+    missing_installation_id: installation_id fehlt
+    missing_private_key: private_key fehlt
+    fetch_repos_failed: "Repositorys konnten nicht abgerufen werden: %{error}"
+    list_branches_failed: "Branches konnten nicht aufgelistet werden: %{error}"
+    platform_domain_required: Richte für den GitHub-App-OAuth-Flow zuerst eine Plattform-Domain in den Proxy-Einstellungen ein
+    repo_required: repo ist erforderlich
+  dependencies:
+    target_required: depends_on_service_id ist erforderlich
+    self_dependency: Ein Service kann nicht von sich selbst abhängen
+    service_not_found: Service %{id} nicht gefunden
+    target_not_found: Ziel-Service nicht gefunden
+    cross_project: Die Abhängigkeit muss im selben Projekt liegen
+    cycle: Diese Verbindung würde einen Abhängigkeitszyklus erzeugen
+    already_exists: Abhängigkeit existiert bereits
+    dependency_not_found: Abhängigkeit %{id} nicht gefunden
+  users:
+    valid_email_required: Gültige E-Mail-Adresse erforderlich
+    owner_role_not_via_invitation: Die Rolle Eigentümer kann nicht per Einladung vergeben werden
+    unknown_role: "Unbekannte Rolle: %{name}"
+    only_owner_can_invite_admins: Nur der Eigentümer kann neue Admins einladen
+    active_invitation_exists: Für diese E-Mail-Adresse gibt es bereits eine aktive Einladung
+    use_account_endpoints: Verwende die /account-Endpunkte, um dich selbst zu bearbeiten
+    user_not_found: Benutzer nicht gefunden
+    only_owner_can_edit_owner: Nur der Eigentümer kann den Eigentümer bearbeiten
+    cannot_delete_yourself: Du kannst dich nicht selbst löschen
+    cannot_delete_last_owner: Der letzte aktive Eigentümer kann nicht gelöscht werden
+    only_owner_can_delete_owner: Nur der Eigentümer kann einen Eigentümer löschen
+    only_owner_can_delete_admins: Nur der Eigentümer kann andere Admins löschen
+    cannot_demote_last_owner: Der letzte aktive Eigentümer kann nicht herabgestuft werden
+  # Git push webhook receivers (api/webhooks.rs).
+  webhooks:
+    missing_repo_or_sha: Repository-URL oder Commit-SHA fehlt
+    invalid_json: "Ungültiges JSON: %{error}"
+  # NoSQL data browser (api/db_nosql.rs) — Redis/Valkey & MongoDB.
+  db_nosql:
+    resource_not_found: Ressource %{v} nicht gefunden
+    no_host_port: Diesem Service ist kein Host-Port zugewiesen.
+    not_redis_service: Das ist kein Redis-Service.
+    redis_error: "Redis-Fehler: %{v}"
+    redis_client: "Redis-Client: %{v}"
+    redis_connect_failed: "Verbindung zu Redis fehlgeschlagen: %{v}"
+    command_empty: Der Befehl ist leer
+    not_mongodb_service: Das ist kein MongoDB-Service.
+    unexpected_mongosh_output: "Unerwartete mongosh-Ausgabe: %{v}"
+    parse_mongo_output_failed: "MongoDB-Ausgabe konnte nicht verarbeitet werden: %{v}"
+    script_empty: Das Skript ist leer
+  # Account tab: profile, password change, sessions, 2FA (api/account.rs).
+  account:
+    new_password_must_differ: Das neue Passwort muss sich vom aktuellen unterscheiden
+    cannot_revoke_current_session: "Die aktuelle Sitzung kann nicht widerrufen werden — verwende stattdessen /logout"
+    session_not_found: Sitzung %{v} nicht gefunden
+    two_fa_already_enabled: "2FA ist bereits aktiviert — deaktiviere sie zuerst, um sie neu einzurichten"
+    two_fa_code_mismatch: "Der Code stimmt nicht — prüfe die Uhrzeit auf deinem Gerät und versuche es erneut"
+    two_fa_not_enabled: 2FA ist nicht aktiviert
+  # Embedded npm registry settings & upstream proxy (api/registry_settings.rs).
+  registry_settings:
+    s3_storage_not_found: "S3-Speicher „%{v}“ nicht gefunden"
+    proxy_upstream_url_empty: proxy_upstream_url darf nicht leer sein
+    proxy_upstream_url_scheme: "proxy_upstream_url muss mit http:// oder https:// beginnen"
+    no_latest_dist_tag: "Kein dist-tag „latest“ für das Paket"
+    no_upstream_url_cached: "%{v}: keine Upstream-URL im Cache"
+    upstream_proxy_disabled: Der Upstream-Proxy ist in den Einstellungen deaktiviert
+    upstream_404: "Upstream 404 für %{v}"
+  db_browser:
+    query_failed: "Abfrage fehlgeschlagen: %{v}"
+    resource_not_found: Ressource %{v} nicht gefunden
+    unsupported_engine: "Der Datenbrowser unterstützt PostgreSQL und MySQL/MariaDB. MongoDB und Redis folgen in einer späteren Phase."
+    no_host_port: "Diesem %{v}-Service ist kein Host-Port zugewiesen, daher kann das Panel ihn nicht erreichen."
+    connect_failed: "Verbindung zu %{engine} unter %{host}:%{port} fehlgeschlagen: %{err}"
+    table_not_found: Tabelle %{schema}.%{table} nicht gefunden
+    schema_required: schema ist erforderlich
+    table_required: table ist erforderlich
+    no_primary_key: "Diese Tabelle hat keinen Primärschlüssel, daher lassen sich Zeilen nicht sicher bearbeiten."
+    pk_mismatch: "Der Zeilenschlüssel muss den Primärschlüsselspalten der Tabelle entsprechen."
+    unknown_column: Unbekannte Spalte %{v}
+    no_values: Keine Werte angegeben.
+    empty_sql: Die SQL-Anweisung ist leer
+    unnamed_columns: "Das Ergebnis hat unbenannte oder doppelte Spalten. Vergib explizite Spaltenaliase, um es im Raster anzuzeigen."
+  migration:
+    not_found: Stack %{v} nicht gefunden
+    no_compose_content: Der Stack hat keinen Compose-Inhalt; nichts zu migrieren
+    stateful: "%{v}. Zustandsbehaftete Migration ist geplant — siehe FUTURE.md."
+    remote_managed: Der Stack wird von einem entfernten Primary verwaltet; migriere ihn stattdessen von dort
+    already_in_progress: Für diesen Stack läuft bereits eine andere Migration
+    target_not_paired: "Ziel %{v} ist nicht für Federation gekoppelt; setze sein Token unter /servers/<id>"
+    target_rejected_create: "Ziel hat das Erstellen abgelehnt: %{v}"
+    target_deploy_failed: "Deployment auf dem Ziel fehlgeschlagen (Zieleintrag zurückgerollt): %{v}"
+    reason_named_volumes: "Der Block `volumes:` auf oberster Ebene deklariert benannte Volumes"
+    reason_volume_entry: "Service verwendet einen Volume-Eintrag, der kein Bind-Mount ist: %{entry}"
+  project_members:
+    unknown_project_role: "Unbekannte project_role: %{v}"
+    user_not_found: Benutzer nicht gefunden
+    user_with_email_not_found: Kein Benutzer mit dieser E-Mail-Adresse gefunden
+    user_id_or_email_required: user_id oder email ist erforderlich
+    already_member: Der Benutzer ist bereits Mitglied dieses Projekts
+    membership_not_found: Mitgliedschaft nicht gefunden
+    cannot_demote_last_admin: Der letzte Projekt-Admin kann nicht herabgestuft werden
+    cannot_remove_last_admin: Der letzte Projekt-Admin kann nicht entfernt werden
+  service_dns:
+    name_refers_to_server: "Der Name „%{v}“ verweist bereits auf einen Server (%{v}.mesh); wähle ein anderes Label"
+    name_already_registered: "Der Name „%{v}“ ist bereits registriert"
+    server_id_not_found: "server_id „%{v}“ existiert nicht"
+    mapping_not_found: "Service-DNS-Zuordnung „%{v}“ nicht gefunden"
+    name_length: Der Name muss 1..=31 Zeichen lang sein
+    name_must_start: Der Name muss mit [a-z0-9] beginnen
+    name_must_end: Der Name muss mit [a-z0-9] enden
+    name_invalid_chars: "Der Name darf nur Kleinbuchstaben, Ziffern und '-' enthalten"
+    port_range: Der Port muss im Bereich 1..=65535 liegen
+  schedules:
+    unknown_action_type: "Unbekannter action_type „%{v}“"
+    name_required: Name ist erforderlich
+    not_found: Zeitplan nicht gefunden
+    system_no_delete: System-Zeitpläne können deaktiviert, aber nicht gelöscht werden
+  compose:
+    name_and_yaml_required: Name und YAML sind erforderlich
+    stack_no_yaml: Der Stack hat keinen YAML-Inhalt
+    stack_not_found: Stack %{id} nicht gefunden
+  deployments:
+    deployment_not_found: Deployment %{v} nicht gefunden
+    deployment_not_in_progress: Das Deployment läuft nicht
+    service_not_found: Service %{v} nicht gefunden
+    git_not_configured: Git ist für diesen Service nicht konfiguriert. Setze zuerst git_repo_url.
+    service_not_found_in_project: "Service „%{v}“ im Projekt nicht gefunden"
+  tasks:
+    name_required: Name ist erforderlich
+    command_required: Befehl ist erforderlich
+    template_name_exists: "Eine Vorlage namens „%{v}“ existiert bereits"
+    template_not_found: Vorlage nicht gefunden
+    template_or_command_required: Entweder template_id oder command ist erforderlich
+    run_not_found: Ausführung nicht gefunden
+  s3:
+    required_fields: Name, Endpoint und Bucket sind erforderlich
+    storage_not_found: S3-Speicher %{v} nicht gefunden
+    bunny_test_failed: "Bunny.net-Test fehlgeschlagen: %{v}"
+    test_failed: "S3-Test fehlgeschlagen: %{v}"
+  promote:
+    server_not_found: Server %{v} nicht gefunden
+    local_server_full_core: Der lokale Server kann nicht hochgestuft werden (er ist bereits ein vollständiger pier-core)
+    local_server: Der lokale Server kann nicht hochgestuft werden
+    agent_unreachable: "Agent nicht erreichbar: %{v}"
+    agent_rejected: "Agent: %{v}"
+  network:
+    listen_port_privileged: "listen_port muss ≥1024 sein (privilegierte Ports sind nicht erlaubt)"
+    mesh_config_locked: Das Mesh muss deaktiviert sein und darf keine Peers haben, bevor die Konfiguration geändert werden kann
+    mesh_already_enabled: Mesh ist bereits aktiviert
+    enable_before_configure: Aktiviere das Mesh, bevor du configure ausführst
+    no_peers_allocated: Keine Peers zugewiesen; klicke zuerst auf „Mesh aktivieren“
+    invalid_subnet: "Subnetz: %{error}"
+  federation_agent:
+    name_and_yaml_required: Name und YAML sind erforderlich
+    stack_no_yaml: Der Stack hat keinen YAML-Inhalt
+    stack_not_found: Stack %{v} nicht gefunden
+    stack_owned_by_other_primary: Der Stack wird von einem anderen Primary verwaltet
+    stack_locally_owned: Der Stack gehört lokal diesem Peer; bitte den Betreiber, ihn zuerst freizugeben
+  registries:
+    fields_required: Registry, Benutzername und Passwort sind erforderlich
+    already_exists: "Zugangsdaten für die Registry „%{v}“ existieren in diesem Bereich bereits"
+    not_found: Registry-Zugangsdaten %{v} nicht gefunden
+    probe_mismatch: "Test-Image „%{image}“ gehört nicht zur Registry „%{registry}“"
+  rbac:
+    owner_only_peer_token: Route nur für Eigentümer, per Peer-Token nicht zugänglich
+    requires_global_role: Erfordert die Rolle %{v}
+    resource_not_bound: Die Ressource ist keinem Projekt zugeordnet
+    not_project_member: Kein Mitglied des Projekts %{v}
+    requires_project_role: Erfordert die Projektrolle %{v}
+  networks:
+    name_required: Netzwerkname ist erforderlich
+    name_invalid_chars: Der Netzwerkname darf nur Buchstaben, Ziffern, Bindestriche und Unterstriche enthalten
+    not_found: Netzwerk %{v} nicht gefunden
+    cannot_delete_default: Das Standardnetzwerk kann nicht gelöscht werden
+    has_services: Das Netzwerk hat %{v} Service(s). Verschiebe sie zuerst.
+  registry_admin:
+    dist_tag_not_found: dist-tag %{v} nicht gefunden
+    version_not_found: "%{v} nicht gefunden"
+    package_not_found: Paket %{v} nicht gefunden
+  invitations:
+    not_found: Einladung nicht gefunden
+    username_required: Benutzername erforderlich
+  system_logs:
+    unit_not_allowed: "Unit nicht erlaubt: %{v}"
+    invalid_since: "Ungültige Zeitraum-Vorgabe: %{v}"
+    invalid_lines: "Ungültige Zeilenanzahl: %{v}"
+    invalid_priority: "Ungültige Priorität: %{v}"
+  npm_web_login:
+    session_not_found: Anmeldesitzung %{v} nicht gefunden
+    session_expired: Sitzung abgelaufen
+    session_already_status: Die Sitzung ist bereits %{v}
+  tokens:
+    name_required: Name ist erforderlich
+    name_too_long: Name zu lang (max. 100)
+    not_found: Token %{v} nicht gefunden
+  proxy:
+    fetch_latest_version_failed: "Neueste Traefik-Version konnte nicht abgerufen werden: %{v}"
+    update_failed_rolled_back: "Update auf Traefik %{latest} fehlgeschlagen: %{err}. Auf %{previous} zurückgerollt."
+  grants:
+    name_required: Name ist erforderlich
+    grant_not_found: Freigabe %{v} nicht gefunden
+  env:
+    resource_not_found: Ressource %{v} nicht gefunden
+  export:
+    archive_password_short: Das Archivpasswort muss mindestens %{n} Zeichen lang sein
+    target_not_found: Service, Projekt oder Server nicht gefunden
+    nothing_selected: Wähle mindestens ein Projekt aus
+  export_schedules:
+    name_required: "Name ist erforderlich"
+    retention_min: "Die Aufbewahrung muss mindestens 1 betragen"
+    not_found: "Geplanter Export nicht gefunden"
+    run_not_found: "Export nicht gefunden oder nicht abgeschlossen"
+    storage_gone: "Der Speicher dieses Exports existiert nicht mehr"
+    run_in_progress: "Dieser Export läuft noch"
+  federation_tokens:
+    label_required: Bezeichnung ist erforderlich
+    token_not_found: Token %{v} nicht gefunden
+  catalog:
+    template_not_found: "Katalogvorlage „%{v}“ nicht gefunden"
+  settings_railpack:
+    max_parallel_builds_range: max_parallel_builds muss zwischen %{min} und %{max} liegen
+  system:
+    invalid_timezone: "Ungültige IANA-Zeitzone: %{v}"
+    self_update_disabled: "Updates über das Panel sind auf diesem Server deaktiviert. Neue Versionen installiert der Administrator von Hand."
+  pages:
+    package_not_found: Paket %{v} nicht gefunden
+    login_session_not_found: Anmeldesitzung %{v} nicht gefunden
+  executor:
+    task_run_not_found: Ausführung nicht gefunden
+    task_already_status: Der Task ist bereits %{v}
