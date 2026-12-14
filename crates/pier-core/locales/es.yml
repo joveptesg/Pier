@@ -305,6 +305,7 @@ servers_list:
   preflight_desc: 'Cada nodo necesita <span class="font-mono">pier-net-helper</span> en ejecución antes de que el mesh pueda levantarse. Ejecuta el comando de abajo en cada nodo que falte, luego haz clic en <em>Volver a comprobar</em>.'
   helper_online: helper en línea
   helper_missing: helper ausente
+  helper_permission_denied: helper inaccesible — permisos del socket
   preflight_run_command: "Ejecuta este comando como root en cada nodo rojo de arriba:"
   recheck: Volver a comprobar
   checking: Comprobando…
@@ -738,6 +739,8 @@ resources_detail:
   auto_deploy_desc: Desplegar automáticamente cuando se recibe un push de git
   force_https: Forzar HTTPS
   force_https_desc: Redirigir HTTP a HTTPS para todos los dominios
+  inject_init: Proceso init (PID 1)
+  inject_init_desc: Ejecuta un init como PID 1 para que la app recoja los procesos huérfanos y se detenga limpiamente con SIGTERM. Desactívalo para imágenes que deben ser PID 1 por sí mismas.
   docker_compose: Docker Compose
   raw: bruto
   load_from_git: Cargar desde Git
@@ -823,6 +826,12 @@ resources_detail:
   create_database_btn: + Crear base de datos
   th_database: Base de datos
   th_owner: Propietario
+  th_privileges: Privilegios
+  privilege_createrole: Puede crear roles
+  privilege_createdb: Puede crear bases de datos
+  privileges_label: Privilegios del usuario
+  privileges_hint: "Los privilegios pertenecen al usuario: se aplican a todas las bases de datos que posee. Son necesarios cuando las migraciones de la app crean sus propios roles."
+  privilege_toggle_title: Haz clic para activar o desactivar
   th_password: Contraseña
   th_size: Tamaño
   th_connection_url: URL de conexión
@@ -903,6 +912,10 @@ resources_detail:
   monorepo_optional: Monorepo (opcional)
   never_deployed: Este servicio aún no se ha desplegado
   never_deployed_hint: Se creó pero nunca se construyó. Inicia el primer despliegue para clonar el repositorio y levantarlo.
+  no_deployments_yet: Aún no hay despliegues
+  no_deployments_hint: Aquí aparecerán las acciones de desplegar, detener y reiniciar.
+  view_log: Ver log
+  hide_log: Ocultar log
   compose_location: Ubicación del Compose
   compose_location_hint: Ruta al archivo compose, resuelta respecto al directorio raíz. Vacío = docker-compose.yml.
   root_directory: Directorio raíz
@@ -928,6 +941,7 @@ resources_detail:
   deploy_now: Desplegar ahora
   back_to_deployments: Volver a los despliegues
   cicd_deployments: Despliegues CI/CD
+  action_history: Historial de acciones
   rollback: Revertir
   manual_deployment: Despliegue manual
   cancelling: Cancelando…
@@ -1064,6 +1078,7 @@ resources_detail:
   err_query_failed: La consulta falló
   toast_all_fields_required: Todos los campos son obligatorios
   toast_database_created: Base de datos %{name} creada
+  toast_privileges_updated: Privilegios de %{name} actualizados
   toast_database_deleted: Base de datos eliminada
   toast_password_required: La contraseña es obligatoria
   toast_password_changed: Contraseña cambiada
@@ -1956,6 +1971,7 @@ settings_updates:
   update_complete_desc: Pier se ha actualizado correctamente.
   update_failed: Error en la actualización
   check_failed_title: Error en la comprobación
+  helper_unreachable_title: Helper privilegiado inaccesible — las actualizaciones fallarán
   update_settings: Ajustes de actualización
   update_mode_label: Modo de actualización
   update_mode_desc: Elige cómo gestiona Pier las actualizaciones disponibles
@@ -2386,6 +2402,7 @@ errors:
     compose_yaml_required: El YAML de Docker Compose es obligatorio
     dockerfile_content_required: El contenido del Dockerfile es obligatorio
     repository_url_required: La URL del repositorio es obligatoria
+    webhook_secret_too_short: El secreto del webhook debe tener al menos %{min} caracteres. Déjalo vacío para generar uno seguro.
     ssh_deploy_key_required: La clave de despliegue SSH es obligatoria
     dockerfile_not_found_in_repo: "No se encontró el Dockerfile en '%{path}' del repositorio"
     source_id_required_for_github_app: source_id es obligatorio para el despliegue con GitHub App
@@ -2468,6 +2485,9 @@ errors:
     password_required: La contraseña es obligatoria
     owner_not_found: No se pudo encontrar el propietario de la base de datos %{name}
     container_not_found: "El contenedor '%{name}' no se encontró. Asegúrate de que el servicio esté en ejecución."
+    command_failed: "Falló el comando de base de datos: %{error}"
+    privileges_unsupported_engine: Los privilegios de usuario solo se pueden gestionar en PostgreSQL
+    privileges_superuser: "%{name} es superusuario; sus privilegios no se gestionan aquí"
     pgvector_unsupported: pgvector solo se puede activar en un servicio PostgreSQL independiente
     pgvector_remote: "pgvector solo se puede activar en un servicio PostgreSQL de este servidor, no en uno remoto"
     pgvector_alpine: "Este PostgreSQL usa una imagen alpine; las imágenes de pgvector son Debian y el cambio obligaría a reconstruir todos los índices de texto. Cree un PostgreSQL nuevo con la versión 18-pgvector y restaure una copia de seguridad."

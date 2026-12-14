@@ -16,6 +16,11 @@ Update a running panel from **Settings → Updates**.
   `/etc/pier/self-update.disabled`; checking for new versions keeps working.
   Suggested in #19.
 
+### Fixed
+- The Spanish and Chinese panels no longer show some recent screens in
+  English: database user privileges, deployment history, the init-process
+  option and the update-helper warnings are now translated.
+
 ## [1.7.4] - 2026-12-14
 
 ### Security

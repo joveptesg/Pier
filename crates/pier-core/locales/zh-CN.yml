@@ -305,6 +305,7 @@ servers_list:
   preflight_desc: '每个节点都需要运行 <span class="font-mono">pier-net-helper</span> 才能启用 mesh。请在每个缺失的节点上运行下方命令，然后点击<em>重新检查</em>。'
   helper_online: helper 在线
   helper_missing: helper 缺失
+  helper_permission_denied: helper 不可达 — socket 权限不足
   preflight_run_command: "在上方每个红色节点上以 root 身份运行此命令："
   recheck: 重新检查
   checking: 检查中…
@@ -738,6 +739,8 @@ resources_detail:
   auto_deploy_desc: 收到 git push 时自动部署
   force_https: 强制 HTTPS
   force_https_desc: 将所有域名的 HTTP 重定向到 HTTPS
+  inject_init: Init 进程 (PID 1)
+  inject_init_desc: 以 PID 1 运行 init,让应用回收孤儿进程并在收到 SIGTERM 时干净退出。如果镜像本身必须作为 PID 1 运行,请关闭此项。
   docker_compose: Docker Compose
   raw: 原始
   load_from_git: 从 Git 加载
@@ -823,6 +826,12 @@ resources_detail:
   create_database_btn: + 创建数据库
   th_database: 数据库
   th_owner: 所有者
+  th_privileges: 权限
+  privilege_createrole: 可创建角色
+  privilege_createdb: 可创建数据库
+  privileges_label: 用户权限
+  privileges_hint: 权限属于用户本身,作用于其拥有的所有数据库。当应用的迁移需要自行创建角色时需要开启。
+  privilege_toggle_title: 点击开启或关闭
   th_password: 密码
   th_size: 大小
   th_connection_url: 连接 URL
@@ -903,6 +912,10 @@ resources_detail:
   monorepo_optional: Monorepo（可选）
   never_deployed: 此服务尚未部署
   never_deployed_hint: 服务已创建但从未构建。启动首次部署以拉取仓库并运行它。
+  no_deployments_yet: 暂无部署
+  no_deployments_hint: 部署、停止和重启操作会显示在这里。
+  view_log: 查看日志
+  hide_log: 隐藏日志
   compose_location: Compose 位置
   compose_location_hint: Compose 文件路径，相对根目录解析。留空 = docker-compose.yml。
   root_directory: 根目录
@@ -928,6 +941,7 @@ resources_detail:
   deploy_now: 立即部署
   back_to_deployments: 返回部署记录
   cicd_deployments: CI/CD 部署
+  action_history: 操作历史
   rollback: 回滚
   manual_deployment: 手动部署
   cancelling: 正在取消…
@@ -1064,6 +1078,7 @@ resources_detail:
   err_query_failed: 查询失败
   toast_all_fields_required: 所有字段均为必填
   toast_database_created: 数据库 %{name} 已创建
+  toast_privileges_updated: "%{name} 的权限已更新"
   toast_database_deleted: 数据库已删除
   toast_password_required: 密码为必填项
   toast_password_changed: 密码已修改
@@ -1957,6 +1972,7 @@ settings_updates:
   update_complete_desc: Pier 已成功更新。
   update_failed: 更新失败
   check_failed_title: 检查失败
+  helper_unreachable_title: 特权 helper 不可达 — 更新将失败
   update_settings: 更新设置
   update_mode_label: 更新模式
   update_mode_desc: 选择 Pier 处理可用更新的方式
@@ -2387,6 +2403,7 @@ errors:
     compose_yaml_required: Docker Compose YAML 为必填项
     dockerfile_content_required: Dockerfile 内容为必填项
     repository_url_required: 仓库 URL 为必填项
+    webhook_secret_too_short: Webhook 密钥至少需要 %{min} 个字符。留空即可自动生成强密钥。
     ssh_deploy_key_required: SSH 部署密钥为必填项
     dockerfile_not_found_in_repo: "在仓库的 '%{path}' 处未找到 Dockerfile"
     source_id_required_for_github_app: GitHub App 部署需要 source_id
@@ -2469,6 +2486,9 @@ errors:
     password_required: 密码为必填项
     owner_not_found: 找不到数据库 %{name} 的所有者
     container_not_found: "未找到容器 '%{name}'。请确保服务正在运行。"
+    command_failed: "数据库命令执行失败:%{error}"
+    privileges_unsupported_engine: 仅 PostgreSQL 支持管理用户权限
+    privileges_superuser: "%{name} 是超级用户,其权限不在此处管理"
     pgvector_unsupported: 只能为独立的 PostgreSQL 服务切换 pgvector
     pgvector_remote: "只能为本服务器上的 PostgreSQL 服务切换 pgvector，远程服务器上的不行"
     pgvector_alpine: "此 PostgreSQL 使用 alpine 镜像；pgvector 镜像基于 Debian，切换需要重建所有文本索引。请新建版本为 18-pgvector 的 PostgreSQL 并从备份恢复。"
