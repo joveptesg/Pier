@@ -9,6 +9,16 @@ Update a running panel from **Settings → Updates**.
 
 ## [Unreleased]
 
+## [1.7.4] - 2026-12-14
+
+### Security
+- The MySQL driver of the database browser (`sqlx` 0.9) now uses `rsa` 0.10,
+  closing the last open dependency advisory.
+
+### Fixed
+- A cleanup command that was killed (for example while the panel restarts)
+  showed "Cleanup failed" with no reason; it now says how the command ended.
+
 ## [1.7.3] - 2026-12-14
 
 ### Security
@@ -171,7 +181,8 @@ Update a running panel from **Settings → Updates**.
 
 First versioned release.
 
-[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.7.3...HEAD
+[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.7.4...HEAD
+[1.7.4]: https://github.com/joveptesg/Pier/compare/v1.7.3...v1.7.4
 [1.7.3]: https://github.com/joveptesg/Pier/compare/v1.7.2...v1.7.3
 [1.7.2]: https://github.com/joveptesg/Pier/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/joveptesg/Pier/compare/v1.7.0...v1.7.1

@@ -133,22 +133,3 @@ jobs:
             pier-net-helper-linux-amd64.sha256
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      # The site renders CHANGELOG.md at build time, so a new version needs a
-      # rebuild of pier-web. Uses Pier's CI deploy API on the panel that hosts
-      # the site. Skipped unless both secrets are set:
-      #   PIER_WEB_DEPLOY_URL  https://<panel>/api/v1/services/<site-service-id>/deploy
-      #   PIER_WEB_DEPLOY_TOKEN  an API token from Account → Tokens
-      - name: Rebuild pier-web changelog
-        if: steps.version.outputs.publish == 'true'
-        env:
-          DEPLOY_URL: ${{ secrets.PIER_WEB_DEPLOY_URL }}
-          DEPLOY_TOKEN: ${{ secrets.PIER_WEB_DEPLOY_TOKEN }}
-        run: |
-          if [ -z "$DEPLOY_URL" ] || [ -z "$DEPLOY_TOKEN" ]; then
-            echo "PIER_WEB_DEPLOY_URL / PIER_WEB_DEPLOY_TOKEN not set; skipping site rebuild"
-            exit 0
-          fi
-          # A failed site rebuild must not fail the release.
-          curl -fsS -X POST -H "Authorization: Bearer $DEPLOY_TOKEN" "$DEPLOY_URL" \
-            || echo "::warning::pier-web rebuild request failed"

@@ -8,7 +8,7 @@ members = [
 ]
 
 [workspace.package]
-version = "1.7.3"
+version = "1.7.4"
 edition = "2021"
 license = "AGPL-3.0"
 repository = "https://github.com/joveptesg/pier"
@@ -37,7 +37,7 @@ rusqlite = { version = "0.44", features = ["bundled", "backup"] }
 # No TLS backend — the panel only ever dials the co-located DB container on
 # 127.0.0.1, so we connect with sslmode=disable and keep the binary lean.
 # Pulled in by pier-core only, behind its `db-browser` feature.
-sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "mysql"] }
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres", "mysql-rsa"] }
 
 # Native Redis client for the data browser's Redis/Valkey support. Tiny next to
 # sqlx; no TLS (loopback only). MongoDB deliberately uses the existing

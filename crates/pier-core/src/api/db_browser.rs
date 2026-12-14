@@ -35,7 +35,7 @@ use axum::Json;
 use serde::Deserialize;
 use sqlx::mysql::{MySqlConnectOptions, MySqlConnection, MySqlRow, MySqlSslMode};
 use sqlx::postgres::{PgConnectOptions, PgConnection, PgRow, PgSslMode};
-use sqlx::{Column, Connection, Executor, Row, Statement};
+use sqlx::{AssertSqlSafe, Column, Connection, Executor, Row, SqlSafeStr, Statement};
 
 use crate::auth::middleware::AuthUser;
 use crate::auth::rbac::{enforce_resource_role, ProjectRole};
@@ -119,22 +119,36 @@ enum Db {
     My(MySqlConnection),
 }
 
+// sqlx 0.9 only takes `&'static str` as SQL unless it is wrapped in
+// `AssertSqlSafe`. Here the SQL is built at runtime on purpose: it is the
+// operator's own statement from the SQL runner, or introspection SQL with
+// identifiers quoted by `Engine`, so the assertion is the intended use.
 impl Db {
     /// Fetch every selected column of every row as text (or null). Callers must
     /// ensure the selected columns are text-typed (introspection columns are;
     /// data columns are cast via [`Engine::text_cast`]).
     async fn fetch_text(&mut self, sql: &str) -> Result<Vec<Vec<Option<String>>>, sqlx::Error> {
         match self {
-            Db::Pg(c) => Ok(grid_pg(&sqlx::query(sql).fetch_all(c).await?)),
-            Db::My(c) => Ok(grid_my(&sqlx::query(sql).fetch_all(c).await?)),
+            Db::Pg(c) => Ok(grid_pg(
+                &sqlx::query(AssertSqlSafe(sql)).fetch_all(c).await?,
+            )),
+            Db::My(c) => Ok(grid_my(
+                &sqlx::query(AssertSqlSafe(sql)).fetch_all(c).await?,
+            )),
         }
     }
 
     /// Execute a statement that returns no rowset; report affected rows.
     async fn exec(&mut self, sql: &str) -> Result<u64, sqlx::Error> {
         match self {
-            Db::Pg(c) => Ok(sqlx::query(sql).execute(c).await?.rows_affected()),
-            Db::My(c) => Ok(sqlx::query(sql).execute(c).await?.rows_affected()),
+            Db::Pg(c) => Ok(sqlx::query(AssertSqlSafe(sql))
+                .execute(c)
+                .await?
+                .rows_affected()),
+            Db::My(c) => Ok(sqlx::query(AssertSqlSafe(sql))
+                .execute(c)
+                .await?
+                .rows_affected()),
         }
     }
 
@@ -142,11 +156,11 @@ impl Db {
     async fn column_names(&mut self, sql: &str) -> Result<Vec<String>, sqlx::Error> {
         match self {
             Db::Pg(c) => {
-                let st = c.prepare(sql).await?;
+                let st = c.prepare(AssertSqlSafe(sql).into_sql_str()).await?;
                 Ok(st.columns().iter().map(|c| c.name().to_string()).collect())
             }
             Db::My(c) => {
-                let st = c.prepare(sql).await?;
+                let st = c.prepare(AssertSqlSafe(sql).into_sql_str()).await?;
                 Ok(st.columns().iter().map(|c| c.name().to_string()).collect())
             }
         }

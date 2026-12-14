@@ -422,7 +422,15 @@ pub async fn cleanup(
             Ok(out) => {
                 let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
                 tracing::warn!("Cleanup {target} exited {}: {stderr}", out.status);
-                serde_json::json!({ "ok": false, "error": stderr })
+                // A command killed by a signal (e.g. SIGTERM while the panel
+                // restarts) writes nothing to stderr; say how it ended instead
+                // of showing an empty reason.
+                let error = if stderr.is_empty() {
+                    format!("docker {}: {}", args.join(" "), out.status)
+                } else {
+                    stderr
+                };
+                serde_json::json!({ "ok": false, "error": error })
             }
             Err(e) => {
                 tracing::warn!("Cleanup {target} failed: {e}");
