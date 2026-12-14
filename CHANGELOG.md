@@ -20,6 +20,11 @@ Update a running panel from **Settings → Updates**.
 - The Spanish and Chinese panels no longer show some recent screens in
   English: database user privileges, deployment history, the init-process
   option and the update-helper warnings are now translated.
+- A service removed from a stack's compose file kept running after the next
+  deploy, holding its image on disk. Deploys now remove such leftover
+  containers (volumes are kept). Stacks whose compose file sets its own
+  top-level `name:` are left as before, since that name can be shared with
+  another stack.
 
 ## [1.7.4] - 2026-12-14
 

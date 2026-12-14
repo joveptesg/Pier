@@ -212,6 +212,20 @@ struct DeployRequest {
     compose_yaml: String,
 }
 
+/// `--remove-orphans` unless the compose file sets its own top-level `name:`.
+///
+/// Mirrors `pier_core::docker::compose::orphan_args`: without the flag a
+/// service dropped from the file kept running. An explicit `name:` can put two
+/// stacks in one Compose project, where removing orphans would take down the
+/// other stack, so the flag is left out then.
+fn orphan_args(yaml: &str) -> &'static [&'static str] {
+    if yaml.lines().any(|line| line.starts_with("name:")) {
+        &[]
+    } else {
+        &["--remove-orphans"]
+    }
+}
+
 async fn deploy(
     State(state): State<SharedState>,
     headers: HeaderMap,
@@ -239,6 +253,7 @@ async fn deploy(
 
     let output = tokio::process::Command::new("docker")
         .args(["compose", "-f", &compose_path, "up", "-d"])
+        .args(orphan_args(&body.compose_yaml))
         .current_dir(&stack_dir)
         .output()
         .await;

@@ -131,6 +131,27 @@ pub(crate) fn parse_networks_block(yaml: &str) -> Vec<NetworkDecl> {
     out
 }
 
+/// Extra `docker compose up` arguments that remove containers of services
+/// no longer in the file.
+///
+/// Without `--remove-orphans` Compose only warns about them, so a service
+/// dropped from a stack's compose file kept running, and kept its image on
+/// disk, until someone removed it by hand. Volumes are not touched.
+///
+/// Skipped when the file sets its own top-level `name:`. Pier gives each stack
+/// its own directory, and the project is named after it, so the orphans can
+/// only be this stack's. An explicit `name:` can put two stacks in one
+/// project, and then each deploy would remove the other stack's containers.
+pub(crate) fn orphan_args(yaml: &str) -> &'static [&'static str] {
+    // Top-level keys sit at column 0; nested `name:` keys (networks,
+    // volumes, services) are indented.
+    if yaml.lines().any(|line| line.starts_with("name:")) {
+        &[]
+    } else {
+        &["--remove-orphans"]
+    }
+}
+
 /// Refuse the deploy when a network the compose file calls `external` is not on
 /// the host.
 ///
@@ -218,6 +239,7 @@ pub async fn deploy_stack(
     cmd.args(["compose", "-f"])
         .arg(&compose_file)
         .args(["up", "-d"])
+        .args(orphan_args(yaml_content))
         .current_dir(&stack_dir);
     apply_auth_env(&mut cmd, &auth_dir);
 
@@ -282,6 +304,7 @@ pub async fn deploy_stack_with_progress(
     cmd.args(["compose", "--progress", "plain", "-f"])
         .arg(&compose_file)
         .args(["up", "-d"])
+        .args(orphan_args(yaml_content))
         .current_dir(&stack_dir)
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
@@ -404,6 +427,7 @@ pub async fn deploy_stack_no_cache(
     cmd.args(["compose", "-f"])
         .arg(&compose_file)
         .args(["up", "-d", "--force-recreate", "--pull", "always"])
+        .args(orphan_args(yaml_content))
         .current_dir(&stack_dir);
     apply_auth_env(&mut cmd, &auth_dir);
 
@@ -651,7 +675,34 @@ pub async fn stream_stack_logs_ws(
 
 #[cfg(test)]
 mod tests {
-    use super::external_networks;
+    use super::{external_networks, orphan_args};
+
+    /// Nested `name:` keys (a network or volume override) leave the project
+    /// named after the stack, so orphans are still removed.
+    #[test]
+    fn orphan_args_removes_orphans_when_project_is_the_stack() {
+        let yaml = "services:
+  app:
+    image: nginx
+networks:
+  shared:
+    external: true
+    name: shared-net
+";
+        assert_eq!(orphan_args(yaml), ["--remove-orphans"]);
+    }
+
+    /// A top-level `name:` can put two stacks in one project; removing
+    /// "orphans" there would take down the other stack.
+    #[test]
+    fn orphan_args_skips_explicitly_named_projects() {
+        let yaml = "name: astro
+services:
+  app:
+    image: nginx
+";
+        assert!(orphan_args(yaml).is_empty());
+    }
 
     /// Both spellings of an external network, plus the `name:` override that
     /// decides which docker network actually has to exist.
