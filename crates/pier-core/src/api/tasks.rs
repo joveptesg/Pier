@@ -88,7 +88,7 @@ pub async fn templates_create(
     )
     .map_err(|e| match e {
         rusqlite::Error::SqliteFailure(err, _)
-            if err.extended_code == rusqlite::ffi::SQLITE_CONSTRAINT_UNIQUE =>
+            if err.extended_code.get() == rusqlite::ffi::SQLITE_CONSTRAINT_UNIQUE =>
         {
             AppError::Conflict(crate::i18n::te_args(
                 "errors.tasks.template_name_exists",

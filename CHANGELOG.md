@@ -1,0 +1,190 @@
+# Changelog
+
+All notable changes to Pier are listed here, newest first.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
+versions follow [Semantic Versioning](https://semver.org/).
+
+Binaries for every version are on the [Releases](https://github.com/joveptesg/Pier/releases) page.
+Update a running panel from **Settings → Updates**.
+
+## [Unreleased]
+
+## [1.7.3] - 2026-12-14
+
+### Security
+- Updated third-party dependencies to close all open advisories against Pier's
+  lockfile, including fixes in `zip`, `lettre`, `rustls`, `rustls-webpki`,
+  `aws-lc-sys`, `quinn-proto`, `ammonia`, `tar`, `cookie`, `bcrypt` and `zstd`.
+  Update recommended.
+- The bundled SQLite is updated (`rusqlite` 0.44) to pick up an upstream SQLite
+  security fix.
+- `jsonwebtoken` moved to 10.x. Pier only signs tokens with it (GitHub App), so
+  the advisory against 9.x did not apply, but the old line is no longer patched.
+
+### Changed
+- GitHub release notes are now taken from this changelog.
+
+## [1.7.2] - 2026-12-14
+
+### Added
+- Catalog: Centrifugo, a real-time messaging server (WebSocket, SSE, HTTP API),
+  with generated API and token keys and an admin UI.
+- Catalog: Bugsink can use a linked PostgreSQL database picked in the deploy form.
+
+### Fixed
+- The projects list threw a JavaScript error for languages whose text contains an
+  apostrophe, which also broke the redirect after deleting a service.
+
+## [1.7.1] - 2026-12-05
+
+### Fixed
+- AmneziaWG healthcheck.
+- Protocol and pgvector switches no longer appear for services on remote servers.
+
+## [1.7.0] - 2026-12-05
+
+### Added
+- Catalog refresh, wg-easy with AmneziaWG, a protocol choice (TCP/UDP) for ports,
+  and pgvector for PostgreSQL.
+- S3: virtual-hosted-style addressing, multipart uploads for exports, and a
+  warning before large backups.
+
+### Changed
+- Redeploys run detached from the browser request.
+- SHA-256 commit ids are accepted as real git SHAs.
+
+### Fixed
+- Streamed uploads failed on Ceph-based S3 stores.
+- Build-cache prune now actually reclaims disk space.
+- The installer resumes and retries interrupted downloads.
+
+## [1.6.0] - 2026-11-17
+
+### Added
+- System → Backups page, several backup schedules per database, and scheduled
+  env exports.
+- Catalog: Berth audiobook server.
+
+### Fixed
+- Enrolling a node no longer fails with 401 in the install script.
+- An unreachable GitHub API no longer aborts the install at the Railpack step.
+- Berth always deploys the latest image.
+
+## [1.5.3] - 2026-10-16
+
+### Added
+- Settings → Export tab, per-project export, and a Danger Zone block.
+
+## [1.5.2] - 2026-10-16
+
+### Added
+- Emergency export of env variables and databases as an encrypted zip.
+
+### Changed
+- Fresh installs use Traefik v3.7.14.
+
+### Fixed
+- Running git apps were reported as missing.
+
+## [1.5.1] - 2026-10-08
+
+### Fixed
+- Databases get real passwords and role privileges, and report honest statuses.
+- The same public port could be bound twice on one container.
+
+## [1.5.0] - 2026-10-05
+
+### Changed
+- Catalog service versions refreshed; fresh installs use Traefik v3.7.13.
+
+### Fixed
+- Bitnami-based clusters, and MongoDB on newer kernels.
+
+## [1.4.3] - 2026-10-03
+
+### Added
+- Root self-updater: updating from the panel also refreshes the helper and
+  systemd units. Older nodes need a one-time migration, see the install docs.
+
+### Fixed
+- A panel action could leave Traefik stopped.
+
+## [1.4.2] - 2026-09-28
+
+### Added
+- Containers can run with an init process as PID 1, with a per-service toggle.
+
+### Changed
+- Panel pages no longer issue every API call twice.
+
+### Fixed
+- The installer installs Docker via get.docker.com, so Debian works, and ships
+  `lib-swap.sh` with `curl | bash` installs.
+- Logs load on arrival and the stream no longer dies silently.
+- Published ports could be silently unpublished on multi-service stacks.
+- An inline empty network map in compose produced a duplicate key.
+
+## [1.4.1] - 2026-09-14
+
+### Security
+- Hardened secret comparison and agent and webhook authentication. Update
+  recommended.
+
+### Added
+- Collapsible sidebar groups.
+
+### Fixed
+- Deploys stream their log, survive the browser leaving, and stuck deploys settle.
+- Generated stacks join `pier-net` and are no longer published to the world.
+- Port allocation checks the host first and never gives a compose stack a port
+  it did not ask for.
+- Image cleanup protects every image a compose stack declares.
+- The Clean buttons show what they will delete.
+- Errors say why an action failed instead of "Internal error".
+- Snapshot backups, the ACME contact email, real IPv4 detection and honest
+  healthchecks.
+
+## [1.4.0] - 2026-08-27
+
+### Added
+- Catalog: Kasm browser and desktop workspaces.
+
+## [1.3.7] - 2026-08-22
+
+### Fixed
+- A port published to the world is never reported as private.
+
+## [1.3.6] - 2026-08-21
+
+### Added
+- Canvas: scalable architecture layout with collapsible groups.
+- A versioned GitHub release is published whenever the version changes.
+
+### Fixed
+- Postgres data was lost when its container was recreated.
+- Env and compose updates now sync the on-disk state with the database.
+- Compose stacks get Pier labels, real CPU usage and their ports in metrics.
+- Update errors show their actual text, and the panel explains why the helper is
+  unavailable.
+
+## [1.3.0] - 2026-06-26
+
+First versioned release.
+
+[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.7.3...HEAD
+[1.7.3]: https://github.com/joveptesg/Pier/compare/v1.7.2...v1.7.3
+[1.7.2]: https://github.com/joveptesg/Pier/compare/v1.7.1...v1.7.2
+[1.7.1]: https://github.com/joveptesg/Pier/compare/v1.7.0...v1.7.1
+[1.7.0]: https://github.com/joveptesg/Pier/compare/v1.6.0...v1.7.0
+[1.6.0]: https://github.com/joveptesg/Pier/compare/v1.5.3...v1.6.0
+[1.5.3]: https://github.com/joveptesg/Pier/compare/v1.5.2...v1.5.3
+[1.5.2]: https://github.com/joveptesg/Pier/compare/v1.5.1...v1.5.2
+[1.5.1]: https://github.com/joveptesg/Pier/compare/v1.5.0...v1.5.1
+[1.5.0]: https://github.com/joveptesg/Pier/compare/v1.4.3...v1.5.0
+[1.4.3]: https://github.com/joveptesg/Pier/compare/v1.4.2...v1.4.3
+[1.4.2]: https://github.com/joveptesg/Pier/compare/v1.4.1...v1.4.2
+[1.4.1]: https://github.com/joveptesg/Pier/compare/v1.4.0...v1.4.1
+[1.4.0]: https://github.com/joveptesg/Pier/compare/v1.3.7...v1.4.0
+[1.3.7]: https://github.com/joveptesg/Pier/compare/v1.3.6...v1.3.7
+[1.3.6]: https://github.com/joveptesg/Pier/compare/v1.3.0...v1.3.6
+[1.3.0]: https://github.com/joveptesg/Pier/releases/tag/v1.3.0

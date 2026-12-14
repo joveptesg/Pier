@@ -441,7 +441,7 @@ fn json_to_sql(v: &Value) -> anyhow::Result<Box<dyn rusqlite::ToSql>> {
 /// Supports parameterised queries with string parameters (sufficient for our joins on server_id).
 fn dump_rows(db: &Connection, sql: &str, params: &[&str]) -> AppResult<Value> {
     let mut stmt = db.prepare(sql)?;
-    let column_names: Vec<String> = stmt.column_names().into_iter().map(String::from).collect();
+    let column_names: Vec<String> = stmt.column_names().map(String::from).collect();
     let params_dyn: Vec<&dyn rusqlite::ToSql> =
         params.iter().map(|p| p as &dyn rusqlite::ToSql).collect();
     let mut rows = stmt.query(params_dyn.as_slice())?;

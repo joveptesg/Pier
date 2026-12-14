@@ -8,7 +8,7 @@ members = [
 ]
 
 [workspace.package]
-version = "1.7.2"
+version = "1.7.3"
 edition = "2021"
 license = "AGPL-3.0"
 repository = "https://github.com/joveptesg/pier"
@@ -29,7 +29,7 @@ tower_governor = "0.8"
 bollard = "0.20.1"
 
 # Database
-rusqlite = { version = "0.38", features = ["bundled", "backup"] }
+rusqlite = { version = "0.44", features = ["bundled", "backup"] }
 
 # Native SQL drivers for the in-panel database browser + SQL runner (Postgres
 # and MySQL/MariaDB). The `any` driver is intentionally NOT used: it pulls
@@ -103,7 +103,7 @@ aws-credential-types = "1.2"
 cron = "0.15"
 
 # JWT
-jsonwebtoken = "9"
+jsonwebtoken = { version = "10", features = ["aws_lc_rs"] }
 
 # URL handling
 url = "2.5"
