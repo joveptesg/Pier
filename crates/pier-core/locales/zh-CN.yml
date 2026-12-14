@@ -1929,6 +1929,8 @@ settings_updates:
   updater_timeout: "更新在 30 分钟内未完成。请检查服务器：journalctl -u pier-updater"
   updater_banner_title: "启用完整的一键更新"
   updater_banner_desc: "此服务器由旧版安装程序安装，因此面板更新只能替换 Pier 二进制文件，无法更新辅助程序和系统服务。请通过 SSH 运行一次安装程序，之后面板中的每次更新都会自动更新全部组件。"
+  self_update_disabled_title: "已关闭面板更新"
+  self_update_disabled_desc: "此服务器由管理员手动管理。仍可检查新版本，但需通过 SSH 安装。要重新启用面板更新，请在服务器上运行："
   page_title: 更新
   heading: 更新
   subheading: 管理 Pier 版本和更新偏好
@@ -2788,6 +2790,7 @@ errors:
     max_parallel_builds_range: max_parallel_builds 必须介于 %{min} 和 %{max} 之间
   system:
     invalid_timezone: "无效的 IANA 时区：%{v}"
+    self_update_disabled: "此服务器已关闭面板更新。新版本由管理员手动安装。"
   pages:
     package_not_found: 包 %{v}
     login_session_not_found: 登录会话 %{v}

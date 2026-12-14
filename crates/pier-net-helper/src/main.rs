@@ -318,6 +318,20 @@ mod imp {
         const STAGED: &str = "/opt/pier/data/pier.new";
         const TARGET: &str = "/opt/pier/bin/pier";
         const BACKUP: &str = "/opt/pier/bin/pier.old";
+        // Root-owned marker the administrator creates to manage this node by
+        // hand. pier already refuses, but this process does the actual swap,
+        // so it checks on its own. Must match pier-core's api/system.rs.
+        const SELF_UPDATE_DISABLED_MARKER: &str = "/etc/pier/self-update.disabled";
+
+        if tokio::fs::try_exists(SELF_UPDATE_DISABLED_MARKER)
+            .await
+            .unwrap_or(true)
+        {
+            return Err(anyhow!(
+                "updates from the panel are turned off on this node \
+                 ({SELF_UPDATE_DISABLED_MARKER} exists) — refusing"
+            ));
+        }
 
         let meta = tokio::fs::metadata(STAGED)
             .await

@@ -9,6 +9,13 @@ Update a running panel from **Settings → Updates**.
 
 ## [Unreleased]
 
+### Added
+- Updates from the panel can be turned off on a server you manage by hand,
+  such as a source build or a fork, so the official release is never
+  installed over it. Install with `PIER_DISABLE_SELF_UPDATE=1`, or create
+  `/etc/pier/self-update.disabled`; checking for new versions keeps working.
+  Suggested in #19.
+
 ## [1.7.4] - 2026-12-14
 
 ### Security

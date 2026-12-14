@@ -7,6 +7,8 @@ set -euo pipefail
 # Usage:
 #   sudo bash install.sh --binary /path/to/pier
 #   sudo bash install.sh --binary ./target/release/pier
+#   sudo env PIER_DISABLE_SELF_UPDATE=1 bash install.sh --binary ...
+#     (turn in-panel updates off; =0 turns them back on)
 # ============================================================================
 
 PIER_USER="pier"
@@ -410,8 +412,32 @@ fi
 # same bootstrap.sh → install.sh path as a manual `curl | bash`. That is what
 # lets "Update" in the panel refresh the helper and the units too, which the
 # sandboxed pier service can't. Re-installed on every run, so it updates itself.
+#
+# PIER_DISABLE_SELF_UPDATE=1 turns in-panel updates off for a node managed by
+# hand (source build, fork): the root-owned marker below makes pier,
+# pier-net-helper and pier-update refuse them. =0 turns them back on; unset
+# leaves the current choice alone, so a later upgrade keeps it. The marker
+# lives outside /opt/pier, which the pier user owns and could otherwise edit.
+SELF_UPDATE_MARKER=/etc/pier/self-update.disabled
+_self_update_off="${PIER_DISABLE_SELF_UPDATE-unset}"
+case "${_self_update_off,,}" in
+    unset) ;;
+    1 | true | yes | on)
+        install -d -m755 -o root -g root /etc/pier
+        echo "Pier: updates from the panel are turned off. Delete this file to turn them back on." \
+            >"$SELF_UPDATE_MARKER"
+        chmod 644 "$SELF_UPDATE_MARKER"
+        info "Updates from the panel turned off (${SELF_UPDATE_MARKER}); upgrade by re-running the installer"
+        ;;
+    0 | false | no | off | "")
+        rm -f "$SELF_UPDATE_MARKER"
+        info "Updates from the panel turned on"
+        ;;
+    *) error "PIER_DISABLE_SELF_UPDATE must be 1 or 0, got: ${PIER_DISABLE_SELF_UPDATE}" ;;
+esac
+
 UPDATER_BIN=/usr/local/sbin/pier-update
-if [[ -f "${SCRIPT_DIR}/pier-update.sh" && -f "${SCRIPT_DIR}/pier-updater.service" \
+if [[ -f "${SCRIPT_DIR}/pier-update.sh"&& -f "${SCRIPT_DIR}/pier-updater.service" \
         && -f "${SCRIPT_DIR}/pier-updater.path" ]]; then
     # Temp file + rename, never an in-place overwrite: this very script may be
     # running under pier-update right now, and bash reads its script lazily.

@@ -248,7 +248,19 @@ git pull
 sudo bash scripts/build-from-source.sh
 ```
 
-> A panel update installs the pre-built release binary over a source build. If you run a modified build, update from source only.
+> A panel update installs the pre-built release binary over a source build. If you run a modified build, update from source only and turn panel updates off (below).
+
+**Turning panel updates off** — for a source build or a fork you manage by hand. *Check for Updates* keeps working; installing from the panel is refused, and the panel says so.
+
+```bash
+# while installing or upgrading
+sudo env PIER_DISABLE_SELF_UPDATE=1 bash scripts/build-from-source.sh
+
+# or on a running server, without reinstalling
+sudo mkdir -p /etc/pier && sudo touch /etc/pier/self-update.disabled
+```
+
+To turn them back on, delete the file (`sudo rm /etc/pier/self-update.disabled`) or run the installer with `PIER_DISABLE_SELF_UPDATE=0`. Without the variable the installer keeps the current choice. The file is owned by root and lives outside `/opt/pier`, so Pier itself cannot change it.
 
 **Rollback** — install a specific release instead of `latest` (database migrations are not undone, so back up `/opt/pier/data` first if you may need this):
 

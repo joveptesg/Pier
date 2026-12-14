@@ -209,3 +209,10 @@ INSTALL_ARGS=(--binary "$BINARY_PATH")
 [[ -n "$PIER_PORT" ]] && INSTALL_ARGS+=(--port "$PIER_PORT")
 
 bash "${SCRIPT_DIR}/install.sh" "${INSTALL_ARGS[@]}"
+
+# A panel update installs the official release over this build. Only a hint:
+# turning it off stays the operator's choice (see INSTALL.md).
+if [[ ! -e /etc/pier/self-update.disabled ]]; then
+    warn "This server runs a source build, but Settings → Updates would install the official release over it."
+    warn "To manage it by hand only: sudo env PIER_DISABLE_SELF_UPDATE=1 bash ${SCRIPT_DIR}/build-from-source.sh"
+fi

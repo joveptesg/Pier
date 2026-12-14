@@ -631,6 +631,17 @@ const UPDATER_BIN: &str = "/usr/local/sbin/pier-update";
 const UPDATER_STATUS: &str = "/var/lib/pier-updater/status.json";
 const UPDATER_LOG: &str = "/var/lib/pier-updater/last.log";
 
+/// Present when the administrator turned in-panel updates off (source builds,
+/// forks). Root-owned, outside `/opt/pier`, so the pier user can neither create
+/// nor remove it. Also checked by pier-net-helper and pier-update.sh; must
+/// match both and scripts/install.sh.
+const SELF_UPDATE_DISABLED_MARKER: &str = "/etc/pier/self-update.disabled";
+
+/// True when in-panel updates are turned off on this node.
+pub fn self_update_disabled() -> bool {
+    std::path::Path::new(SELF_UPDATE_DISABLED_MARKER).exists()
+}
+
 /// True when the root self-updater is installed and armed.
 async fn updater_active() -> bool {
     if !std::path::Path::new(UPDATER_BIN).exists() {
@@ -800,7 +811,14 @@ pub async fn update_check() -> AppResult<impl IntoResponse> {
 /// With the root self-updater installed this only drops the request file and
 /// returns `mode: "updater"`; the panel then follows `update-status`. Without
 /// it, falls back to swapping the core binary through pier-net-helper.
+/// Refused with 403 while in-panel updates are turned off.
 pub async fn update_now() -> AppResult<impl IntoResponse> {
+    if self_update_disabled() {
+        tracing::warn!("update refused: {SELF_UPDATE_DISABLED_MARKER} exists");
+        return Err(AppError::Forbidden(crate::i18n::te(
+            "errors.system.self_update_disabled",
+        )));
+    }
     if updater_active().await {
         tokio::fs::write(UPDATE_REQUEST, chrono::Utc::now().to_rfc3339())
             .await

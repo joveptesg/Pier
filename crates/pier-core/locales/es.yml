@@ -1928,6 +1928,8 @@ settings_updates:
   updater_timeout: "La actualización no terminó en 30 minutos. Revisa el servidor: journalctl -u pier-updater"
   updater_banner_title: "Activa las actualizaciones completas con un clic"
   updater_banner_desc: "Este servidor se instaló con un instalador antiguo, así que las actualizaciones desde el panel solo pueden reemplazar el binario de Pier, no el helper ni los servicios del sistema. Ejecuta el instalador una vez por SSH; después, cada actualización desde el panel lo actualizará todo automáticamente."
+  self_update_disabled_title: "Las actualizaciones desde el panel están desactivadas"
+  self_update_disabled_desc: "El administrador gestiona este servidor manualmente. La búsqueda de nuevas versiones sigue funcionando; instálalas por SSH. Para volver a activar las actualizaciones desde el panel, ejecuta en el servidor:"
   page_title: Actualizaciones
   heading: Actualizaciones
   subheading: Gestiona la versión de Pier y las preferencias de actualización
@@ -2787,6 +2789,7 @@ errors:
     max_parallel_builds_range: max_parallel_builds debe estar entre %{min} y %{max}
   system:
     invalid_timezone: "Zona horaria IANA no válida: %{v}"
+    self_update_disabled: "Las actualizaciones desde el panel están desactivadas en este servidor. El administrador instala las nuevas versiones manualmente."
   pages:
     package_not_found: paquete %{v}
     login_session_not_found: sesión de inicio de sesión %{v}

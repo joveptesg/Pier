@@ -52,6 +52,15 @@ write_status() {
 chown root:pier "$LOG" 2>/dev/null || true
 chmod 640 "$LOG"
 
+# The administrator manages this node by hand (source build, fork). pier
+# refuses to queue a request then, but one may predate the marker — drop it.
+# Must match pier-core's api/system.rs and install.sh.
+if [[ -e /etc/pier/self-update.disabled ]]; then
+    echo "[pier-update] ${STARTED} — updates from the panel are turned off (/etc/pier/self-update.disabled); request ignored" >>"$LOG"
+    write_status failed "Updates from the panel are turned off on this server"
+    exit 0
+fi
+
 write_status running "Downloading the installer"
 echo "[pier-update] ${STARTED} — updating from ${REPO}@${REF}" >>"$LOG"
 

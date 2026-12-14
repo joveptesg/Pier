@@ -219,6 +219,34 @@ mod tests {
         assert!(modal.contains("No extended description available for this template yet."));
     }
 
+    /// With in-panel updates turned off the updates page drops the install
+    /// button and says how to turn them back on; otherwise it is unchanged.
+    #[test]
+    fn updates_page_follows_self_update_marker() {
+        let env = init_templates();
+        let tmpl = env
+            .get_template("settings/updates.html")
+            .expect("settings/updates.html loads");
+        let render = |disabled: bool| {
+            tmpl.render(minijinja::context! {
+                user => "admin",
+                page => "updates",
+                version => "0.0.0",
+                self_update_disabled => disabled,
+            })
+            .expect("settings/updates.html renders")
+        };
+
+        let off = render(true);
+        assert!(off.contains("sudo rm /etc/pier/self-update.disabled"));
+        // The button's handler, not the method definition in the script.
+        assert!(!off.contains(r#"@click="installUpdate()""#));
+
+        let on = render(false);
+        assert!(!on.contains("sudo rm /etc/pier/self-update.disabled"));
+        assert!(on.contains(r#"@click="installUpdate()""#));
+    }
+
     /// Every embedded template must compile (parse) — context-free coverage that
     /// catches a malformed `{{ t(...) }}` in any template, including ones the
     /// render test above doesn't exercise with a tailored context.

@@ -88,6 +88,7 @@
                         </div>
                     </div>
 
+                    {% if not self_update_disabled %}
                     <!-- Update Now button -->
                     <div class="flex items-center justify-between" x-show="!updating && !updateComplete">
                         <div>
@@ -99,6 +100,7 @@
                             {{ t('settings_updates.update_and_restart') }}
                         </button>
                     </div>
+                    {% endif %}
 
                     <!-- Update Progress -->
                     <div x-show="updating" x-cloak class="space-y-3">
@@ -139,6 +141,21 @@
                 </div>
             </template>
 
+            {% if self_update_disabled %}
+            <!-- /etc/pier/self-update.disabled exists: the administrator manages
+                 this node by hand (source build, fork). Checking keeps working;
+                 installing is refused by pier, pier-net-helper and pier-update. -->
+            <div class="border-t border-gray-100 dark:border-gray-800 pt-4">
+                <div class="flex items-start gap-3 bg-blue-50 dark:bg-blue-500/5 border border-blue-200 dark:border-blue-500/20 rounded-lg p-4">
+                    <svg class="w-5 h-5 text-blue-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <div class="min-w-0">
+                        <p class="text-sm font-medium text-blue-900 dark:text-blue-300">{{ t('settings_updates.self_update_disabled_title') }}</p>
+                        <p class="text-xs text-blue-800 dark:text-blue-400 mt-1">{{ t('settings_updates.self_update_disabled_desc') }}</p>
+                        <code class="block mt-2 text-xs bg-white dark:bg-gray-900 border border-blue-200 dark:border-blue-500/20 rounded px-2 py-1.5 text-gray-800 dark:text-gray-200 break-all select-all">sudo rm /etc/pier/self-update.disabled</code>
+                    </div>
+                </div>
+            </div>
+            {% else %}
             <!-- No root self-updater on this node (installed by an older installer):
                  updates from the panel can only swap the core binary, never the
                  helper or the systemd units. One installer run fixes that for good. -->
@@ -165,6 +182,7 @@
                     </div>
                 </div>
             </div>
+            {% endif %}
 
             <!-- Check error -->
             <div x-show="checkError" x-cloak class="border-t border-gray-100 dark:border-gray-800 pt-4">
