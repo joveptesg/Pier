@@ -65,7 +65,6 @@ zxcvbn = { workspace = true }
 
 # TLS (admin panel)
 rustls = { workspace = true }
-rustls-pemfile = { workspace = true }
 rcgen = { workspace = true }
 
 # Streaming
@@ -73,15 +72,11 @@ futures-util = { workspace = true }
 tokio-stream = { workspace = true }
 tokio-util = { workspace = true }
 
-# Axum extras
-axum-extra = { workspace = true }
-
 # HTTP Client
 reqwest = { workspace = true }
 
 # S3
 aws-sdk-s3 = { workspace = true }
-aws-config = { workspace = true }
 aws-credential-types = { workspace = true }
 
 # Cron

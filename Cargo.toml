@@ -12,7 +12,6 @@ version = "1.7.6"
 edition = "2021"
 license = "AGPL-3.0"
 repository = "https://github.com/joveptesg/pier"
-rust-version = "1.93"
 
 [workspace.dependencies]
 # Async runtime
@@ -88,15 +87,11 @@ futures-util = "0.3"
 tokio-stream = "0.1"
 tokio-util = { version = "0.7", features = ["io"] }
 
-# Axum extras
-axum-extra = { version = "0.12", features = ["cookie"] }
-
 # HTTP Client
 reqwest = { version = "0.12", features = ["json", "rustls-tls", "cookies", "stream"], default-features = false }
 
 # S3
 aws-sdk-s3 = "1.82"
-aws-config = "1.6"
 aws-credential-types = "1.2"
 
 # Cron

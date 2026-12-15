@@ -10,7 +10,7 @@
   <a href="https://github.com/joveptesg/pier/blob/main/LICENSE"><img src="https://img.shields.io/github/license/joveptesg/pier?color=blue" alt="Лицензия"></a>
   <a href="https://github.com/joveptesg/pier/stargazers"><img src="https://img.shields.io/github/stars/joveptesg/pier?style=flat" alt="Звёзды"></a>
   <a href="https://github.com/joveptesg/pier/releases"><img src="https://img.shields.io/github/v/release/joveptesg/pier?include_prereleases" alt="Релиз"></a>
-  <img src="https://img.shields.io/badge/rust-1.93%2B-orange" alt="Rust">
+  <img src="https://img.shields.io/badge/rust-stable-orange" alt="Rust">
 </p>
 
 <p align="center">

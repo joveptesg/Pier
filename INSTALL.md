@@ -126,12 +126,12 @@ docker compose version
 
 ## 4. Rust
 
-Minimum version — **Rust 1.93+** (see `rust-version` in [Cargo.toml](Cargo.toml)). `rustup` installs the latest stable, which is enough. If you use `rustup` from apt — run `rustup update stable` first.
+Use the **latest stable Rust**: dependencies are kept up to date, and the Rust version they need rises with them. `rustup` installs the latest stable. If you use `rustup` from apt — run `rustup update stable` first.
 
 ```bash
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 source ~/.cargo/env
-rustc --version   # should be >= 1.93
+rustc --version   # latest stable
 ```
 
 ## 5. Build and install Pier
