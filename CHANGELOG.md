@@ -16,6 +16,9 @@ Update a running panel from **Settings → Updates**.
   control characters or start with a dot. Existing services keep their
   names. Repository addresses and commit ids from webhooks are now always
   passed to git as values, never as options. Updating is recommended.
+- A webhook push whose signature matches no service is now turned away
+  before Pier contacts the repository, so forged pushes no longer cause
+  git fetches.
 
 ### Fixed
 - Monorepo services with a root directory: "docker-compose.yml in git" and

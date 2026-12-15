@@ -264,19 +264,13 @@ async fn dispatch_push(
         return Ok(serde_json::json!({"ok": true, "skipped": "no matching service"}));
     }
 
-    // Compute the change set ONCE for the whole push (shared across services).
-    let changed =
-        compute_changed_paths(state, changed_from_payload, before, after, &services).await;
-
-    let mut started: Vec<String> = Vec::new();
-    let mut skipped: Vec<serde_json::Value> = Vec::new();
-    // Signature outcomes are counted, never itemized into `skipped` — see the
+    // 1. Per-service signature — load-bearing for multi-tenant repos. Checked
+    // before anything else, so a push no service accepts costs nothing: no
+    // git fetch for the change set, no deploy.
+    // Signature outcomes only go to the log, never into `skipped` — see the
     // note above the return value.
-    let mut verified = 0usize;
-    let mut unverified = 0usize;
-
+    let mut accepted: Vec<ServiceMatch> = Vec::new();
     for svc in services {
-        // 1. Per-service signature — load-bearing for multi-tenant repos.
         let sig_ok = match svc.webhook_secret.as_deref() {
             Some(secret) if !secret.is_empty() => sig.verify(secret),
             _ => {
@@ -292,18 +286,33 @@ async fn dispatch_push(
                 true
             }
         };
-        if !sig_ok {
+        if sig_ok {
+            accepted.push(svc);
+        } else {
             tracing::warn!(
                 service = %svc.id,
                 repo = %repo_url,
                 branch = %branch,
                 "Webhook rejected: secret mismatch"
             );
-            unverified += 1;
-            continue;
         }
-        verified += 1;
+    }
+    if accepted.is_empty() {
+        // Nothing accepted the push. Answer exactly as we do for a repo we have
+        // never seen, so a wrong secret is indistinguishable from a wrong repo
+        // URL and this route can't be used to enumerate configured repos.
+        return Ok(serde_json::json!({"ok": true, "skipped": "no matching service"}));
+    }
 
+    // Compute the change set ONCE for the whole push (shared across the
+    // services that accepted it).
+    let changed =
+        compute_changed_paths(state, changed_from_payload, before, after, &accepted).await;
+
+    let mut started: Vec<String> = Vec::new();
+    let mut skipped: Vec<serde_json::Value> = Vec::new();
+
+    for svc in accepted {
         // 2. auto_deploy toggle.
         if !svc.auto_deploy {
             skipped.push(serde_json::json!({"id": svc.id, "reason": "auto_deploy disabled"}));
@@ -363,13 +372,6 @@ async fn dispatch_push(
     // the log above. The reasons that remain in `skipped` (`auto_deploy
     // disabled`, `no watched path changed`) are secret-independent and are what
     // make monorepo path rules debuggable from the provider's delivery UI.
-    if verified == 0 && unverified > 0 {
-        // Nothing accepted the push. Answer exactly as we do for a repo we have
-        // never seen, so a wrong secret is indistinguishable from a wrong repo
-        // URL and this route can't be used to enumerate configured repos.
-        return Ok(serde_json::json!({"ok": true, "skipped": "no matching service"}));
-    }
-
     Ok(serde_json::json!({
         "ok": true,
         "started": started,
