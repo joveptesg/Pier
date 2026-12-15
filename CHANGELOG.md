@@ -30,6 +30,16 @@ Update a running panel from **Settings → Updates**.
   built and run on the main server whatever was picked. The form now says so
   instead of offering the choice. Apps of these types already created are not
   affected.
+- The daily copy of Pier's own database and `.env` (kept in
+  `backups/system/` under the data directory) was skipped on a day Pier was
+  restarted, so a server updated more than once a day never got one. Pier now
+  checks every hour and takes a copy when the newest one is a day old.
+
+### Security
+- Daily copies of Pier's database, and the one-time copy taken before
+  encryption was turned on, could be read by any user on the server. They are
+  now readable by the Pier service only, including copies made before this
+  update. Updating is recommended.
 
 ## [1.7.6] - 2026-12-15
 
