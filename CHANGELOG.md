@@ -9,6 +9,8 @@ Update a running panel from **Settings → Updates**.
 
 ## [Unreleased]
 
+## [1.7.7] - 2026-12-15
+
 ### Added
 - **Backups → Pier** tab for the instance owner: the daily archives of Pier
   itself, a **Create now** button and a download that always asks for the
@@ -289,7 +291,8 @@ Update a running panel from **Settings → Updates**.
 
 First versioned release.
 
-[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.7.6...HEAD
+[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.7.7...HEAD
+[1.7.7]: https://github.com/joveptesg/Pier/compare/v1.7.6...v1.7.7
 [1.7.6]: https://github.com/joveptesg/Pier/compare/v1.7.5...v1.7.6
 [1.7.5]: https://github.com/joveptesg/Pier/compare/v1.7.4...v1.7.5
 [1.7.4]: https://github.com/joveptesg/Pier/compare/v1.7.3...v1.7.4
