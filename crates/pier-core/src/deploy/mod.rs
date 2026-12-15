@@ -868,7 +868,11 @@ pub async fn fetch_compose_from_git(state: &AppState, service_id: &str) -> Resul
         .map(|p| p.trim_start_matches('/'))
         .filter(|p| !p.is_empty())
         .unwrap_or("docker-compose.yml");
-    let yaml = match crate::safe_path::join_inside(&tmp, &tmp, compose_rel) {
+    // Resolve exactly like the deploy does: compose_path is relative to the
+    // service's root directory, so a monorepo service reads its own file.
+    let compose_file = service_context_dir(&tmp, svc.root_path.as_deref())
+        .and_then(|context_dir| crate::safe_path::join_inside(&tmp, &context_dir, compose_rel));
+    let yaml = match compose_file {
         Ok(compose_file) => tokio::fs::read_to_string(&compose_file)
             .await
             .map_err(|e| anyhow::anyhow!("{compose_rel} not found in repo (branch {branch}): {e}")),

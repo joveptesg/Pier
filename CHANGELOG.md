@@ -17,6 +17,12 @@ Update a running panel from **Settings → Updates**.
   names. Repository addresses and commit ids from webhooks are now always
   passed to git as values, never as options. Updating is recommended.
 
+### Fixed
+- Monorepo services with a root directory: "docker-compose.yml in git" and
+  "Re-read ports from git" now read the compose file from the service's own
+  directory, as the deploy does. They used to fail with an internal error, or
+  read the file of the same name at the repository root.
+
 ## [1.7.8] - 2026-12-15
 
 ### Fixed
