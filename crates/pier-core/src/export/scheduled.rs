@@ -84,8 +84,8 @@ pub fn load_storage(db: &Connection, id: &str) -> Result<Storage> {
                 endpoint: r.get(1)?,
                 region: r.get(2)?,
                 bucket: r.get(3)?,
-                access_key: r.get(4)?,
-                secret_key: r.get(5)?,
+                access_key: crate::s3::credential(r, 4)?,
+                secret_key: crate::s3::credential(r, 5)?,
                 key_prefix: r.get(6)?,
                 path_style: r.get(7)?,
             })

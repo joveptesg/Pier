@@ -3181,8 +3181,8 @@ pub(crate) async fn purge_backup_blobs(state: &SharedState, blobs: &[(String, St
                         row.get::<_, String>(1)?,
                         row.get::<_, String>(2)?,
                         row.get::<_, String>(3)?,
-                        row.get::<_, String>(4)?,
-                        row.get::<_, String>(5)?,
+                        crate::s3::credential(row, 4)?,
+                        crate::s3::credential(row, 5)?,
                         row.get::<_, bool>(6)?,
                     ))
                 },

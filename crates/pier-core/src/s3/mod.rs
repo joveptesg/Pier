@@ -6,6 +6,23 @@ use anyhow::{anyhow, Result};
 use aws_credential_types::Credentials;
 use aws_sdk_s3::Client;
 
+/// Read an S3 credential (`access_key` or `secret_key` of `s3_storages`) from
+/// column `idx`.
+///
+/// Credentials are stored as typed today. A value stored encrypted (`ENC:…`)
+/// is decrypted, so this version keeps working with credentials saved by a
+/// later Pier that encrypts them, for example after a rollback.
+pub fn credential(row: &rusqlite::Row, idx: usize) -> rusqlite::Result<String> {
+    let value: String = row.get(idx)?;
+    crate::crypto::decrypt(&value, &crate::crypto::get_secret_key()).map_err(|e| {
+        rusqlite::Error::FromSqlConversionFailure(
+            idx,
+            rusqlite::types::Type::Text,
+            format!("decrypt S3 credential: {e}").into(),
+        )
+    })
+}
+
 /// Build an S3 client with a custom endpoint.
 ///
 /// `path_style` picks the addressing: `https://host/bucket` (true, what most
@@ -296,6 +313,17 @@ pub async fn list_objects(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn credentials_are_read_whether_stored_plain_or_encrypted() {
+        let key = crate::crypto::get_secret_key();
+        let enc = crate::crypto::encrypt("secret-from-later-pier", &key).unwrap();
+        let db = rusqlite::Connection::open_in_memory().unwrap();
+        let read = |v: &str| db.query_row("SELECT ?1", [v], |row| credential(row, 0));
+        assert_eq!(read("plain-secret").unwrap(), "plain-secret");
+        assert_eq!(read(&enc).unwrap(), "secret-from-later-pier");
+        assert!(read("ENC:broken").is_err());
+    }
 
     #[test]
     fn small_archives_use_the_minimum_part() {
