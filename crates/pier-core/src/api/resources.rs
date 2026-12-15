@@ -5884,25 +5884,28 @@ pub async fn get_compose_services(
     Path(id): Path<String>,
 ) -> AppResult<impl IntoResponse> {
     enforce_resource_role(&state, &user, &id, ProjectRole::Viewer)?;
-    // Try git first; if no git is configured, use the stored compose_content.
-    let yaml = match crate::deploy::fetch_compose_from_git(&state, &id).await {
-        Ok(y) => y,
-        Err(_) => {
-            let stored: Option<String> = {
-                let db = state
-                    .db
-                    .lock()
-                    .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
-                db.query_row(
-                    "SELECT compose_content FROM services WHERE id = ?1",
-                    [&id],
-                    |row| row.get(0),
-                )
-                .ok()
-                .flatten()
-            };
-            stored.unwrap_or_default()
-        }
+    // The compose that is deployed comes first: it names the containers that
+    // actually run, and reading it is instant, where the git copy costs a full
+    // clone on every open of the Logs or Domains tab. Git is only asked when
+    // nothing was deployed yet.
+    let stored: Option<String> = {
+        let db = state
+            .db
+            .lock()
+            .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+        db.query_row(
+            "SELECT compose_content FROM services WHERE id = ?1",
+            [&id],
+            |row| row.get(0),
+        )
+        .ok()
+        .flatten()
+    };
+    let yaml = match stored.filter(|y| !y.trim().is_empty()) {
+        Some(y) => y,
+        None => crate::deploy::fetch_compose_from_git(&state, &id)
+            .await
+            .unwrap_or_default(),
     };
 
     // Resource name → compose project slug. Used to synthesize the real

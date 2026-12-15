@@ -1111,6 +1111,7 @@ resources_detail:
   toast_force_deploying: Forzando despliegue...
   toast_resource_deleted: Recurso eliminado
   log_not_deployed: El servicio aún no se ha desplegado
+  log_loading: Cargando registros…
   log_container_not_found: "Contenedor no encontrado: %{name}"
   log_load_failed: No se pudieron cargar los registros
   no_log_output: No hay salida de registro

@@ -1103,6 +1103,7 @@ resources_detail:
   toast_force_deploying: 強制デプロイ中…
   toast_resource_deleted: リソースを削除しました
   log_not_deployed: サービスはまだデプロイされていません
+  log_loading: ログを読み込み中…
   log_container_not_found: "コンテナが見つかりません：%{name}"
   log_load_failed: ログの読み込みに失敗しました
   no_log_output: ログ出力はありません

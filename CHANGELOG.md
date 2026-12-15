@@ -25,6 +25,10 @@ Update a running panel from **Settings → Updates**.
   "Re-read ports from git" now read the compose file from the service's own
   directory, as the deploy does. They used to fail with an internal error, or
   read the file of the same name at the repository root.
+- The Logs tab of a service shows the log right away instead of "No output
+  yet" until the stream was started; while the log is loading it says so.
+  Opening the Logs or Domains tab of a git service no longer clones its
+  repository: the list of services comes from the deployed compose file.
 
 ## [1.7.8] - 2026-12-15
 

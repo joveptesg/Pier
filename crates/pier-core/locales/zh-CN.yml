@@ -1098,6 +1098,7 @@ resources_detail:
   toast_force_deploying: 正在强制部署...
   toast_resource_deleted: 资源已删除
   log_not_deployed: 服务尚未部署
+  log_loading: 正在加载日志…
   log_container_not_found: "未找到容器：%{name}"
   log_load_failed: 加载日志失败
   no_log_output: 无日志输出

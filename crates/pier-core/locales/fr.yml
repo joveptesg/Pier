@@ -1116,6 +1116,7 @@ resources_detail:
   toast_force_deploying: Déploiement forcé...
   toast_resource_deleted: Ressource supprimée
   log_not_deployed: Service pas encore déployé
+  log_loading: Chargement des journaux…
   log_container_not_found: "Conteneur introuvable : %{name}"
   log_load_failed: Impossible de charger les logs
   no_log_output: Aucune sortie de log

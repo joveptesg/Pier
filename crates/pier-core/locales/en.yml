@@ -1121,6 +1121,7 @@ resources_detail:
   toast_force_deploying: Force deploying...
   toast_resource_deleted: Resource deleted
   log_not_deployed: Service not deployed yet
+  log_loading: Loading logs…
   log_container_not_found: "Container not found: %{name}"
   log_load_failed: Failed to load logs
   no_log_output: No log output

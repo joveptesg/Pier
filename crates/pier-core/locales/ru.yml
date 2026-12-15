@@ -1141,6 +1141,7 @@ resources_detail:
   toast_force_deploying: Принудительное развёртывание…
   toast_resource_deleted: Ресурс удалён
   log_not_deployed: Сервис ещё не развёрнут
+  log_loading: Загрузка логов…
   log_container_not_found: "Контейнер не найден: %{name}"
   log_load_failed: Не удалось загрузить логи
   no_log_output: Логи пусты

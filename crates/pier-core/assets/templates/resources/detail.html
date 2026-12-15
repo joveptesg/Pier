@@ -1954,7 +1954,8 @@ NODE_ENV=production"></textarea>
             </div>
             <!-- Log content -->
             <div x-ref="logContainer" :class="logFullscreen ? 'flex-1 overflow-auto' : 'max-h-[600px] overflow-auto'" class="bg-gray-950 rounded-lg p-3">
-                <div x-show="!containerLogs && !logStreaming" class="text-xs text-gray-500 text-center py-8">{{ t('resources_detail.no_logs') }}</div>
+                <div x-show="!containerLogs && !logStreaming && logsLoading" class="text-xs text-gray-500 text-center py-8">{{ t('resources_detail.log_loading') }}</div>
+                <div x-show="!containerLogs && !logStreaming && !logsLoading" class="text-xs text-gray-500 text-center py-8">{{ t('resources_detail.no_logs') }}</div>
                 <div x-show="containerLogs || logStreaming" class="font-mono leading-relaxed"
                      :style="'font-size:' + logFontSize + 'px'"
                      x-html="logSearch ? highlightLogSearch(containerLogs || '') : formatContainerLog(containerLogs || '')"></div>
@@ -2444,7 +2445,7 @@ function resourceDetail(id) {
         showEditDomain: false, editingDomain: null, editPathPrefix: '', editStripPrefix: true,
         composeServices: [],
         selectedComposeService: '',
-        containerLogs: '', deploymentLogs: [], logLines: 100, logFontSize: parseInt(localStorage.getItem('pierLogFontSize') || '12'),
+        containerLogs: '', logsLoading: false, logsRequest: 0, composeServicesLoad: null, deploymentLogs: [], logLines: 100, logFontSize: parseInt(localStorage.getItem('pierLogFontSize') || '12'),
         logSearch: '', logStreaming: false, logFollow: true, logFullscreen: false, logSocket: null, logSearchCount: 0, buildLogFollow: true,
         logReconnecting: false, logRetries: 0, logStreamStopped: false, _logReconnectTimer: null,
         showDeleteModal: false, deleteConfirmName: '', deleteVolumes: false, deleteBackups: false, deletePassword: '', deleting: false, requirePwOnDelete: true,
@@ -3230,6 +3231,10 @@ function resourceDetail(id) {
         },
         async init() {
             await this.refresh(); this.loadEnv(); if(this.supportsBackup){this.loadSchedules();this.loadBackups();this.loadDatabases();} this.loadCluster(); this.loadScaleInfo(); this.loadDomains(); this.loadComposeServices(); this.loadGitConfig(); this.loadSecuritySettings(); this.loadPgdataStatus();
+            // Logs tab opened by link, bookmark or page reload: only the tab
+            // BUTTON loads them, so fill the panel here — first, before the
+            // slower lookups below, so the log is not kept waiting on them.
+            if (this.tab === 'logs') { this.loadContainerLogs(); }
             this.$watch('tab', (val) => { if (val !== 'logs') { this.stopLogStream(); this.logFullscreen = false; } if (val !== 'monitor') { this.stopMonitor(); } if (val !== 'data') { this.dbb.maxed = false; } });
             this.s3Storages = await fetch('/api/v1/s3').then(r=>r.ok?r.json():[]).catch(()=>[]);
             this.availableNetworks = await fetch('/api/v1/networks').then(r=>r.ok?r.json():[]).catch(()=>[]);
@@ -3249,11 +3254,6 @@ function resourceDetail(id) {
             // button's loaders never ran, so fill the panel here instead of
             // showing an empty one until the first poll comes back.
             if (this.tab === 'deployments') { this.loadDeployments(); this.loadDeploymentLogs(); }
-            // Same for the Logs tab. Only the tab BUTTON used to load them, so
-            // arriving by link, bookmark or page reload left the panel showing
-            // "no logs" over a container that had plenty — and the only way out
-            // was the Refresh button.
-            if (this.tab === 'logs') { this.loadContainerLogs(); }
             // Background polling: check for status changes + new deployments every 5s
             // A resource created through the wizard lands here already
             // deploying. Nothing used to watch it closely: only the 5s
@@ -3623,21 +3623,37 @@ function resourceDetail(id) {
             this.loadContainerLogs();
             if (wasStreaming) this.startLogStream();
         },
-        async loadContainerLogs() {
-            if (this.resource.status === 'created') { this.containerLogs = '{{ t('resources_detail.log_not_deployed') }}'; return; }
-            if (this.composeServices.length === 0) { await this.loadComposeServices(); }
-            const containerName = this.resolveLogContainerName();
+        async fetchContainerLogs(containerName) {
             try {
                 const resp = await fetch('/api/v1/containers/'+encodeURIComponent(containerName)+'/logs?tail='+this.logLines+'&timestamps=true');
                 if (!resp.ok) {
                     const err = await resp.json().catch(() => ({}));
-                    this.containerLogs = err.error || '{{ t('resources_detail.log_container_not_found') }}'.replace('%{name}', containerName);
-                    return;
+                    return err.error || '{{ t('resources_detail.log_container_not_found') }}'.replace('%{name}', containerName);
                 }
                 const lines = await resp.json();
-                this.containerLogs = lines && lines.length > 0 ? lines.join('\n') : '';
-                if (this.logFollow) this.$nextTick(() => this.scrollLogsToBottom());
-            } catch { this.containerLogs = '{{ t('resources_detail.log_load_failed') }}'; }
+                return lines && lines.length > 0 ? lines.join('\n') : '';
+            } catch { return '{{ t('resources_detail.log_load_failed') }}'; }
+        },
+        async loadContainerLogs() {
+            if (this.resource.status === 'created') { this.containerLogs = '{{ t('resources_detail.log_not_deployed') }}'; return; }
+            // The logs are asked for at once, alongside the stack's service list
+            // rather than after it. Only a multi-service stack can change which
+            // container is meant; then the logs are fetched again for it.
+            const request = ++this.logsRequest;
+            this.logsLoading = true;
+            const services = this.composeServices.length === 0 ? this.loadComposeServices() : null;
+            const guessed = this.resolveLogContainerName();
+            let text = await this.fetchContainerLogs(guessed);
+            if (services) {
+                await services;
+                const resolved = this.resolveLogContainerName();
+                if (resolved !== guessed) text = await this.fetchContainerLogs(resolved);
+            }
+            // A newer request (refresh, another service picked) owns the panel.
+            if (request !== this.logsRequest) return;
+            this.containerLogs = text;
+            this.logsLoading = false;
+            if (this.logFollow) this.$nextTick(() => this.scrollLogsToBottom());
         },
         toggleLogStream() {
             if (this.logStreaming) { this.stopLogStream(); } else { this.startLogStream(); }
@@ -3864,11 +3880,18 @@ function resourceDetail(id) {
                 await this.loadDomains();
             } catch(e){ toast(e.message, 'error'); }
         },
-        async loadComposeServices() {
-            try { this.composeServices = await fetch('/api/v1/resources/'+this.id+'/compose-services').then(r=>r.ok?r.json():[]); } catch { this.composeServices = []; }
-            if (this.composeServices.length > 1 && !this.selectedComposeService) {
-                this.selectedComposeService = this.composeServices[0].name;
+        loadComposeServices() {
+            // One request at a time: the page load and the Logs tab both ask,
+            // and the second caller just waits for the first answer.
+            if (!this.composeServicesLoad) {
+                this.composeServicesLoad = (async () => {
+                    try { this.composeServices = await fetch('/api/v1/resources/'+this.id+'/compose-services').then(r=>r.ok?r.json():[]); } catch { this.composeServices = []; }
+                    if (this.composeServices.length > 1 && !this.selectedComposeService) {
+                        this.selectedComposeService = this.composeServices[0].name;
+                    }
+                })().finally(() => { this.composeServicesLoad = null; });
             }
+            return this.composeServicesLoad;
         },
         domainsForService(name) { return (this.domains || []).filter(d => d.compose_service === name); },
         get orphanedDomains() {
