@@ -1790,7 +1790,7 @@ NODE_ENV=production"></textarea>
                         </div>
                     </div>
                     <div class="bg-gray-950 rounded-lg max-h-[600px] overflow-auto" x-ref="buildLogBox">
-                        <div class="p-3 font-mono text-xs leading-relaxed" x-html="formatBuildLog(selectedDeploy?._build_log || '')"></div>
+                        <div class="p-3 font-mono text-xs leading-relaxed" x-html="formatDeployLog(selectedDeploy?._build_log || '')"></div>
                     </div>
                 </div>
             </div>
@@ -1838,7 +1838,9 @@ NODE_ENV=production"></textarea>
                             <span x-text="log.started_at"></span>
                             <span x-show="log.finished_at" x-text="'→ ' + log.finished_at"></span>
                         </div>
-                        <pre x-show="open" x-cloak class="text-xs font-mono bg-gray-50 dark:bg-gray-800 p-3 rounded-lg overflow-auto max-h-96 whitespace-pre mt-2" x-text="log.output"></pre>
+                        <div x-show="open" x-cloak class="bg-gray-950 rounded-lg overflow-auto max-h-96 mt-2">
+                            <div class="p-3 font-mono text-xs leading-relaxed" x-html="formatDeployLog(log.output)"></div>
+                        </div>
                     </div>
                 </template>
             </div>
@@ -3804,30 +3806,34 @@ function resourceDetail(id) {
                 return `<div class="flex items-start hover:bg-gray-900/50 py-px">${num}${tsHtml}${lvlBadge}<span class="${lvlColor} flex-1 break-all whitespace-pre-wrap">${msgHtml}</span>${extraHtml}</div>`;
             }).join('');
         },
-        formatBuildLog(text) {
+        // Deploy and action logs, coloured token by token the way a terminal
+        // tool would: sizes, times and numbers orange, progress, paths, quoted
+        // names and success words green, links underlined, stage headers blue.
+        // A line with an error is red as a whole, a warning yellow. HTML in the
+        // log is escaped before any colouring, and lines that carry their own
+        // ANSI colours keep them. Copying still takes the plain text.
+        formatDeployLog(text) {
             if (!text) return '<span class="text-gray-600">{{ t('resources_detail.no_log_output') }}</span>';
-            const lines = text.split('\n');
-            return lines.map((raw, i) => {
-                const line = window.ansiToHtml(raw);
+            const C = { num: '#fdba74', ok: '#86efac', link: '#67e8f9', dim: '#6b7280' };
+            const span = (color, s, extra) => `<span style="color:${color}${extra || ''}">${s}</span>`;
+            const TOKEN = /(https?:\/\/[^\s<>"']+)|(‘[^’\n]*’|"[^"\n]*"|(?<!\w)'[^'\s][^'\n]*?'(?!\w))|(\d{1,3}%\[(?:=|&gt;| )*\])|(--%\[ *\])|((?<![\w\/.\-;])\/(?:[\w.@:+\-]+\/)*[\w.@:+\-]+\/?)|(\d{4}[-\/]\d{2}[-\/]\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z?)?|\b\d{2}:\d{2}:\d{2}\b)|((?<![\w.\-])\d+(?:\.\d+)?\s?(?:[kKMGT]i?B|B)(?:\/s)?(?!\w)|(?<![\w.\-])\d+(?:\.\d+)?(?:ms|s|m|h)(?!\w)|\b\d{3} OK\b)|(\b(?:Pulled|Started|Created|Recreated|Running|Healthy|Built|done|DONE|successfully|saved|up to date|pulled|Pull complete)\b)|((?<![\w.\-:])\d+(?:\.\d+)?(?![\w.\-]))/g;
+            const colour = escaped => escaped.replace(TOKEN, (m, url, quoted, pct, dash, path, when, size, ok, num) => {
+                if (url) return span(C.link, m, ';text-decoration:underline');
+                if (dash) return span(C.dim, m);
+                if (quoted || pct || path || ok) return span(C.ok, m);
+                return span(C.num, m);
+            });
+            return text.split('\n').map((raw, i) => {
                 const num = `<span class="inline-block w-8 text-right mr-3 text-gray-700 select-none">${i + 1}</span>`;
-                // Stage headers
-                if (/^(Cloning|Building|Deploying|Deploy:|Clone:|Build)/i.test(raw)) {
-                    return `<div class="flex border-t border-gray-800 mt-1 pt-1">${num}<span class="text-blue-400 font-semibold">${line}</span></div>`;
+                const row = (cls, html, header) => `<div class="flex${header ? ' border-t border-gray-800 mt-1 pt-1' : ''}">${num}<span class="flex-1 whitespace-pre-wrap break-all ${cls}">${html}</span></div>`;
+                if (/\x1b\[[\d;]*m/.test(raw)) return row('text-gray-300', window.ansiToHtml(raw));
+                const escaped = this.escapeHtml(raw);
+                if (/\b(error|failed|fatal|denied|panic)\b/i.test(raw)) return row('text-red-400', escaped);
+                if (/\b(warn|warning|deprecated)\b/i.test(raw)) return row('text-yellow-400', escaped);
+                if (/^(Cloning repository|Building|Deploying|Deploy:|Clone:|Build|Pulling \S+$)/.test(raw) || /^#\d+ \[/.test(raw)) {
+                    return row('text-blue-400 font-semibold', escaped, true);
                 }
-                // Success
-                if (/success|done|complete|running|started/i.test(raw)) {
-                    return `<div class="flex">${num}<span class="text-green-400">${line}</span></div>`;
-                }
-                // Errors
-                if (/error|fail|panic|fatal|denied/i.test(raw)) {
-                    return `<div class="flex">${num}<span class="text-red-400">${line}</span></div>`;
-                }
-                // Warnings
-                if (/warn|warning|deprecated/i.test(raw)) {
-                    return `<div class="flex">${num}<span class="text-yellow-400">${line}</span></div>`;
-                }
-                // Default
-                return `<div class="flex">${num}<span class="text-gray-400">${line}</span></div>`;
+                return row('text-gray-300', colour(escaped));
             }).join('');
         },
         async loadDeploymentLogs() {

@@ -26,6 +26,12 @@ Update a running panel from **Settings → Updates**.
   pull took, instead of a line for every layer every moment. Pier downloads
   a stack's images itself before starting it; an image it cannot download is
   left to Docker Compose, as before, so a deploy never fails because of this.
+- Deploy logs and the action history are shown in a dark terminal-style
+  block with line numbers and colours: sizes, times and numbers in orange,
+  progress, paths, quoted names and success words in green, links
+  underlined, stage headers in blue, errors in red and warnings in yellow.
+  Colours a tool printed itself are kept, and "Copy log" still copies plain
+  text.
 
 ### Fixed
 - Monorepo services with a root directory: "docker-compose.yml in git" and
