@@ -17,6 +17,7 @@ mod i18n;
 mod network;
 mod proxy;
 mod registry;
+mod request_log;
 mod s3;
 mod scheduler;
 mod state;
@@ -744,6 +745,9 @@ async fn main() -> Result<()> {
         // npm clients expect `<registry-url>/{package}` to be the canonical
         // packument path — they don't accept extra prefixes.
         .nest("/registry/npm", api::npm::router(state.clone()))
+        // Method, matched route, status and latency of every request (see
+        // `request_log` for why the raw path is never logged).
+        .layer(axum::middleware::from_fn(request_log::log_requests))
         // Resolve the request locale (Accept-Language → compiled-in locales) and
         // bind it to a task-local for every downstream handler. Outermost layer
         // so the binding is live before auth middleware and page rendering run.

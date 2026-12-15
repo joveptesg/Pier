@@ -9,6 +9,12 @@ Update a running panel from **Settings → Updates**.
 
 ## [Unreleased]
 
+### Changed
+- The service log (`journalctl -u pier`) now records every request that ends
+  in a server error, with its route, status and time taken. To log every
+  request, set `PIER_LOG_LEVEL=info,pier::request_log=debug`. Secrets in
+  URLs, such as invitation links, are never written to the log.
+
 ## [1.7.6] - 2026-12-15
 
 ### Added
