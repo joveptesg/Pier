@@ -19,6 +19,7 @@ mod proxy;
 mod registry;
 mod request_log;
 mod s3;
+mod safe_path;
 mod scheduler;
 mod state;
 mod supervise;

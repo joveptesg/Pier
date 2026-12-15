@@ -60,6 +60,11 @@ pub async fn create(
             "errors.compose.name_and_yaml_required",
         )));
     }
+    if !crate::safe_path::is_safe_service_name(body.name.trim()) {
+        return Err(AppError::BadRequest(crate::i18n::te(
+            "errors.resources.name_unsafe_chars",
+        )));
+    }
 
     let id = uuid::Uuid::new_v4().to_string();
     let db = state

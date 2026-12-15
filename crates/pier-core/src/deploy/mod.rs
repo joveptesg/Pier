@@ -296,7 +296,16 @@ pub async fn run_pipeline_with_id(
             // compose_path resolves relative to the per-service context dir, so a
             // monorepo service with root_path="services/web" finds its compose at
             // services/web/docker-compose.yml.
-            let compose_file = context_dir.join(compose_rel);
+            let compose_file =
+                match crate::safe_path::join_inside(&repo_dir, &context_dir, compose_rel) {
+                    Ok(path) => path,
+                    Err(e) => {
+                        log.push_str(&format!("Invalid compose path: {e}\n"));
+                        finish_deployment(&state, &deploy_id, &service_id, "failed", &log, start);
+                        let _ = tokio::fs::remove_dir_all(&repo_dir).await;
+                        return;
+                    }
+                };
             if !compose_file.exists() {
                 // Name the base the path resolved against and list what the repo
                 // actually holds, so the operator fixes the path from the log
@@ -689,7 +698,9 @@ fn service_context_dir(repo_dir: &Path, root_path: Option<&str>) -> Result<PathB
     if escapes {
         anyhow::bail!("root_path must be a repo-relative subdirectory without '..' (got '{rel}')");
     }
-    Ok(repo_dir.join(rel_path))
+    let dir = repo_dir.join(rel_path);
+    crate::safe_path::ensure_resolves_inside(repo_dir, &dir)?;
+    Ok(dir)
 }
 
 /// Compose files present under `dir`, as paths relative to it.
@@ -718,7 +729,15 @@ fn find_compose_candidates(dir: &Path) -> Vec<String> {
         for entry in entries.flatten() {
             let name = entry.file_name().to_string_lossy().to_string();
             let path = entry.path();
-            if path.is_dir() {
+            // `file_type` does not follow symlinks: a link in the repo is
+            // neither walked into nor reported, so the walk stays in the clone.
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
+            if kind.is_symlink() {
+                continue;
+            }
+            if kind.is_dir() {
                 if !SKIP.contains(&name.as_str()) {
                     dirs.push(path);
                 }
@@ -849,10 +868,12 @@ pub async fn fetch_compose_from_git(state: &AppState, service_id: &str) -> Resul
         .map(|p| p.trim_start_matches('/'))
         .filter(|p| !p.is_empty())
         .unwrap_or("docker-compose.yml");
-    let compose_file = tmp.join(compose_rel);
-    let yaml = tokio::fs::read_to_string(&compose_file)
-        .await
-        .map_err(|e| anyhow::anyhow!("{compose_rel} not found in repo (branch {branch}): {e}"));
+    let yaml = match crate::safe_path::join_inside(&tmp, &tmp, compose_rel) {
+        Ok(compose_file) => tokio::fs::read_to_string(&compose_file)
+            .await
+            .map_err(|e| anyhow::anyhow!("{compose_rel} not found in repo (branch {branch}): {e}")),
+        Err(e) => Err(e),
+    };
     let _ = tokio::fs::remove_dir_all(&tmp).await;
     yaml
 }

@@ -941,4 +941,52 @@ pub fn api_router(state: SharedState) -> Router<SharedState> {
         .route("/install-helper.sh", get(install::install_helper_script))
         .nest("/api/v1", public.merge(protected))
         .nest("/api/v1/agent", federation_agent)
+        .layer(axum::middleware::from_fn(reject_nul_bytes))
+}
+
+/// Refuse a request whose path or query carries an encoded NUL byte (`%00`).
+///
+/// No legitimate route takes one, while a decoded NUL inside a name or path
+/// is never what the caller meant. Bodies are not inspected.
+async fn reject_nul_bytes(
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    use axum::response::IntoResponse;
+    let uri = req.uri();
+    let has_nul = |s: &str| s.contains("%00");
+    if has_nul(uri.path()) || uri.query().is_some_and(has_nul) {
+        return (axum::http::StatusCode::BAD_REQUEST, "invalid request").into_response();
+    }
+    next.run(req).await
+}
+
+#[cfg(test)]
+mod nul_tests {
+    use axum::{body::Body, http::Request, routing::get, Router};
+    use tower::ServiceExt;
+
+    async fn status(uri: &str) -> u16 {
+        let app: Router = Router::new()
+            .route("/x/{name}", get(|| async { "ok" }))
+            .layer(axum::middleware::from_fn(super::reject_nul_bytes));
+        let req = Request::builder().uri(uri).body(Body::empty()).unwrap();
+        app.oneshot(req).await.unwrap().status().as_u16()
+    }
+
+    #[tokio::test]
+    async fn encoded_nul_in_path_or_query_is_refused() {
+        assert_eq!(status("/x/a%00b").await, 400);
+        assert_eq!(status("/x/a?q=1%00").await, 400);
+    }
+
+    #[tokio::test]
+    async fn ordinary_requests_pass() {
+        assert_eq!(status("/x/my-app").await, 200);
+        assert_eq!(
+            status("/x/%D1%81%D0%B5%D1%80%D0%B2%D0%B8%D1%81?tail=100&q=a%20b").await,
+            200
+        );
+        assert_eq!(status("/x/a%2500").await, 200);
+    }
 }

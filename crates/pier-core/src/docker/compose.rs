@@ -523,6 +523,11 @@ pub async fn read_stack_yaml(name: &str, config: &PierConfig) -> Result<String> 
 
 /// Remove stack directory.
 pub async fn remove_stack(name: &str, config: &PierConfig) -> Result<()> {
+    // The only recursive delete keyed by a stack name: never let a name with
+    // a path separator reach it, whatever row it came from.
+    if !crate::safe_path::is_safe_service_name(name) {
+        anyhow::bail!("refusing to remove stack '{name}': unsafe name");
+    }
     let stack_dir = stacks_dir(config).join(name);
     if stack_dir.exists() {
         tokio::fs::remove_dir_all(stack_dir).await?;

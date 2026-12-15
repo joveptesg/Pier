@@ -2397,6 +2397,7 @@ errors:
     invalid_credentials: 凭据无效
   resources:
     name_required: 名称为必填项
+    name_unsafe_chars: "名称不能包含 / 或 \\、控制字符，也不能以点开头"
     linked_db_invalid: 未知的数据库选项
     linked_db_local_only: 只能在本服务器上以单机模式关联 Pier 中的 PostgreSQL，请改用外部 URL
     linked_db_not_found: 未找到所选的 PostgreSQL 服务

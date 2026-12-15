@@ -496,6 +496,11 @@ async fn compute_changed_paths(
     let Some(base) = base else {
         return ChangedPaths::Everything;
     };
+    // `after` comes from an unverified payload and ends up as a git argument:
+    // anything but a commit hash falls back to the safe default.
+    if !is_usable_base(after) {
+        return ChangedPaths::Everything;
+    }
     let Some(any) = services.first() else {
         return ChangedPaths::Everything;
     };
@@ -876,6 +881,13 @@ mod tests {
         assert!(!is_usable_base(""));
         assert!(!is_usable_base("0000000000000000000000000000000000000000"));
         assert!(is_usable_base("a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2"));
+    }
+
+    #[test]
+    fn is_usable_base_rejects_option_like_values() {
+        assert!(!is_usable_base("--upload-pack=touch /tmp/x"));
+        assert!(!is_usable_base("-oabcdef1"));
+        assert!(!is_usable_base("main"));
     }
 
     #[test]

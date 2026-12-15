@@ -2459,6 +2459,7 @@ errors:
     invalid_credentials: Identifiants invalides
   resources:
     name_required: Le nom est requis
+    name_unsafe_chars: "Le nom ne peut pas contenir / ou \\, de caractères de contrôle, ni commencer par un point"
     linked_db_invalid: Choix de base de données inconnu
     linked_db_local_only: Un PostgreSQL de Pier ne peut être lié que sur ce serveur et en mode autonome — utilisez plutôt une URL externe
     linked_db_not_found: Le service PostgreSQL sélectionné est introuvable

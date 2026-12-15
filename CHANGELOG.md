@@ -9,6 +9,14 @@ Update a running panel from **Settings → Updates**.
 
 ## [Unreleased]
 
+### Security
+- Hardened how file paths and names from service settings are handled: the
+  compose file, Dockerfile and root directory of a git service must stay
+  inside the cloned repository, and a new service name may not contain `/`, `\`,
+  control characters or start with a dot. Existing services keep their
+  names. Repository addresses and commit ids from webhooks are now always
+  passed to git as values, never as options. Updating is recommended.
+
 ## [1.7.8] - 2026-12-15
 
 ### Fixed

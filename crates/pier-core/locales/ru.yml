@@ -2532,6 +2532,7 @@ errors:
     invalid_credentials: Неверные учётные данные
   resources:
     name_required: Укажите имя
+    name_unsafe_chars: "Имя не может содержать / или \\, управляющие символы и начинаться с точки"
     linked_db_invalid: Неизвестный вариант базы данных
     linked_db_local_only: PostgreSQL из Pier можно подключить только на этом сервере и в автономном режиме — укажите внешний URL
     linked_db_not_found: Выбранный сервис PostgreSQL не найден

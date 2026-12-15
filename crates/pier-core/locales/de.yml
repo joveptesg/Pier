@@ -2503,6 +2503,7 @@ errors:
     invalid_credentials: Ungültige Anmeldedaten
   resources:
     name_required: Name ist erforderlich
+    name_unsafe_chars: "Der Name darf weder / oder \\ noch Steuerzeichen enthalten und nicht mit einem Punkt beginnen"
     linked_db_invalid: Unbekannte Datenbankauswahl
     linked_db_local_only: Eine PostgreSQL aus Pier kann nur auf diesem Server und im Standalone-Modus verknüpft werden — verwende stattdessen eine externe URL
     linked_db_not_found: Der ausgewählte PostgreSQL-Service wurde nicht gefunden

@@ -2422,6 +2422,7 @@ errors:
     invalid_credentials: 認証情報が正しくありません
   resources:
     name_required: 名前を入力してください
+    name_unsafe_chars: "名前に / や \\、制御文字は使えません。また、ドットで始めることはできません"
     linked_db_invalid: 不明なデータベースが選択されています
     linked_db_local_only: Pier上のPostgreSQLをリンクできるのは、このサーバー上かつスタンドアロンモードの場合のみです。代わりに外部URLを使用してください
     linked_db_not_found: 選択したPostgreSQLサービスが見つかりません

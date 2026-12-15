@@ -2451,6 +2451,7 @@ errors:
     invalid_credentials: Invalid credentials
   resources:
     name_required: Name is required
+    name_unsafe_chars: "The name cannot contain / or \\, control characters, or start with a dot"
     linked_db_invalid: Unknown database choice
     linked_db_local_only: A PostgreSQL from Pier can only be linked on this server and in standalone mode — use an external URL instead
     linked_db_not_found: The selected PostgreSQL service was not found

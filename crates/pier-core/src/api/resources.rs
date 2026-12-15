@@ -739,6 +739,11 @@ async fn create_resource_inner(
             "errors.resources.name_required",
         )));
     }
+    if !crate::safe_path::is_safe_service_name(&name) {
+        return Err(AppError::BadRequest(crate::i18n::te(
+            "errors.resources.name_unsafe_chars",
+        )));
+    }
     // Project membership gate: if a project is supplied, the caller needs at
     // least Editor on it. Standalone resources (no project_id) remain admin-only.
     match body.project_id.as_deref() {
@@ -2064,7 +2069,7 @@ async fn create_git_deploy(
         let ssh_command = format!("ssh -i {} -o StrictHostKeyChecking=no", key_path_str);
 
         let clone_output = tokio::process::Command::new("git")
-            .args(["clone", "--depth", "1", "--branch", &branch, &git_url])
+            .args(["clone", "--depth", "1", "--branch", &branch, "--", &git_url])
             .arg(repo_dir.to_string_lossy().as_ref())
             .env("GIT_SSH_COMMAND", &ssh_command)
             .current_dir(&stack_dir)
@@ -2090,7 +2095,7 @@ async fn create_git_deploy(
     } else {
         // Public repo — simple git clone
         let clone_output = tokio::process::Command::new("git")
-            .args(["clone", "--depth", "1", "--branch", &branch, &git_url])
+            .args(["clone", "--depth", "1", "--branch", &branch, "--", &git_url])
             .arg(repo_dir.to_string_lossy().as_ref())
             .current_dir(&stack_dir)
             .output()
@@ -2121,9 +2126,11 @@ async fn create_git_deploy(
         dockerfile_rel.to_string()
     };
 
-    // Verify Dockerfile exists
-    let full_dockerfile_path = repo_dir.join(&dockerfile_in_repo);
-    if !full_dockerfile_path.exists() {
+    // Verify Dockerfile exists — and that the path stays inside the clone, as
+    // its parent directory becomes the build context sent to Docker.
+    let full_dockerfile_path =
+        crate::safe_path::join_inside(&repo_dir, &repo_dir, &dockerfile_in_repo);
+    if !full_dockerfile_path.as_ref().is_ok_and(|p| p.exists()) {
         let sid = service_id.clone();
         with_db(state, |db| {
             let _ = db.execute(

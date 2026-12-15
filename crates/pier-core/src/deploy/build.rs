@@ -25,7 +25,8 @@ pub async fn clone_repo(
     tokio::fs::create_dir_all(dest).await?;
 
     let mut cmd = tokio::process::Command::new("git");
-    cmd.args(["clone", "--depth", "1", "--branch", branch, url])
+    // `--` ends the options: a URL can never be read as one.
+    cmd.args(["clone", "--depth", "1", "--branch", branch, "--", url])
         .arg(dest.to_string_lossy().as_ref())
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env(
