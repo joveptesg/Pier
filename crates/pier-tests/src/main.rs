@@ -164,13 +164,7 @@ async fn run_matrix_external(base_url: &str, token: &str) -> Result<Report> {
         .send()
         .await
         .ok()
-        .and_then(|r| {
-            if r.status().is_success() {
-                Some(r)
-            } else {
-                None
-            }
-        })
+        .filter(|r| r.status().is_success())
         .map(|r| async move { r.json::<serde_json::Value>().await.ok() });
     let version = match version {
         Some(fut) => fut

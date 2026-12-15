@@ -8,6 +8,40 @@ permissions:
   contents: write
 
 jobs:
+  # fmt + clippy + tests on every push to main. For now it runs alongside
+  # `build` and does not hold the release back; once it has passed on GitHub's
+  # runners, `build` gets `needs: check` so a red main never reaches `latest`
+  # (which the panel's Update button installs).
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      # Own key: a debug/test target must not overwrite the release cache.
+      - name: Cache cargo registry & build
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-check-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-check-
+
+      - name: Formatting
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Tests
+        run: cargo test --workspace --locked --no-fail-fast
+
   build:
     runs-on: ubuntu-latest
     steps:
