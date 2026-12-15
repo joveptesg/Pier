@@ -7,11 +7,16 @@ on:
 permissions:
   contents: write
 
+# One release run at a time. A run in progress always finishes; of the pushes
+# that arrive meanwhile only the newest waits, so `latest` can never be
+# overwritten by an older commit that finished later.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  # fmt + clippy + tests on every push to main. For now it runs alongside
-  # `build` and does not hold the release back; once it has passed on GitHub's
-  # runners, `build` gets `needs: check` so a red main never reaches `latest`
-  # (which the panel's Update button installs).
+  # fmt + clippy + tests on every push to main. `build` waits for it, so a red
+  # main never reaches `latest` (which the panel's Update button installs).
   check:
     runs-on: ubuntu-latest
     steps:
@@ -43,6 +48,7 @@ jobs:
         run: cargo test --workspace --locked --no-fail-fast
 
   build:
+    needs: check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
