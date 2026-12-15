@@ -116,6 +116,9 @@ setup:
   proxy_error_title: Reverse-Proxy (Traefik) konnte nicht gestartet werden
   proxy_error_hint: "Ursache ist oft ein Rate-Limit von Docker Hub auf VPS mit geteilter IP. Zur manuellen Behebung führe auf dem Server aus:"
   proxy_error_after: "Nach dem Neustart bringt Pier Traefik automatisch wieder hoch. Dieser Hinweis verschwindet auf /setup."
+  transfer_title: "Daten aus dem alten Panel"
+  transfer_desc: "Dieser Server wurde aus dem Panel des Servers %{from} übertragen (Export vom %{at}). Geben Sie das dort festgelegte Übertragungspasswort ein: Dienste und Einstellungen werden beim Anlegen des Administrators importiert."
+  transfer_password: "Übertragungspasswort"
   create_admin: Admin-Konto erstellen
   subtitle: Ersteinrichtung. Lege das Administratorkonto an.
   username: Benutzername
@@ -435,7 +438,11 @@ servers_detail:
   promote_heads_up: Achtung
   promote_warn_core: Auf dem Zielserver muss pier-core laufen (gleiche Hauptversion). Läuft dort nur pier-agent, installiere zuerst pier-core.
   promote_warn_empty_db: Die Zieldatenbank muss leer sein (keine vorhandenen Services). Der Import überschreibt nichts.
-  promote_warn_secrets: "Benutzer / Sitzungen / Secrets aus diesem Panel werden <em>nicht</em> exportiert — lege nach dem Start im neuen Panel einen Admin an."
+  promote_warn_secrets: "Benutzer und Sitzungen werden nicht übertragen: Legen Sie im neuen Panel einen Administrator an. Geheimnisse der Dienste (Umgebungsvariablen, Passwörter für Registries und Benachrichtigungen) werden mit dem Übertragungspasswort verschlüsselt übertragen; es wird auf der Seite <em>/setup</em> des neuen Panels eingegeben."
+  transfer_password_label: "Übertragungspasswort"
+  transfer_password_confirm: "Übertragungspasswort wiederholen"
+  transfer_password_hint: "Mindestens 12 Zeichen. Damit wird das Paket verschlüsselt; das neue Panel fragt auf /setup danach. Pier speichert es nicht – bewahren Sie es bis zum Ende der Übertragung auf."
+  transfer_passwords_no_match: "Die Passwörter stimmen nicht überein"
   promote_automatic_title: Automatisch (empfohlen)
   promote_automatic_desc: Der Core überträgt das Bundle an den Agent; dieser lädt pier-core herunter, importiert das Bundle, installiert eine systemd-Unit, stoppt sich selbst und startet den neuen pier-core. Das Log verfolgst du auf dem Zielserver.
   promote_detach_label: Diesen Server aus meinem Panel entfernen, nachdem der Agent die Hochstufung angenommen hat
@@ -2841,6 +2848,11 @@ errors:
     local_server: Der lokale Server kann nicht hochgestuft werden
     agent_unreachable: "Agent nicht erreichbar: %{v}"
     agent_rejected: "Agent: %{v}"
+  transfer:
+    password_required: "Geben Sie das Übertragungspasswort ein"
+    wrong_password: "Falsches Übertragungspasswort"
+    damaged: "Die Übertragungsdatei ist beschädigt oder stammt nicht von Pier. Kopieren Sie das Paket erneut und führen Sie pier --import-bundle noch einmal aus."
+    import_failed: "Die übertragenen Daten konnten nicht importiert werden: %{v}"
   network:
     listen_port_privileged: "listen_port muss ≥1024 sein (privilegierte Ports sind nicht erlaubt)"
     mesh_config_locked: Das Mesh muss deaktiviert sein und darf keine Peers haben, bevor die Konfiguration geändert werden kann

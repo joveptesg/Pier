@@ -600,7 +600,7 @@ fn ensure_dir(dir: &Path) -> anyhow::Result<()> {
 
 /// Give `p` the owner and group of `like`.
 #[cfg(unix)]
-fn match_owner(p: &Path, like: &Path) {
+pub(crate) fn match_owner(p: &Path, like: &Path) {
     use std::os::unix::fs::MetadataExt;
     if let Ok(m) = std::fs::metadata(like) {
         if let Err(e) = std::os::unix::fs::chown(p, Some(m.uid()), Some(m.gid())) {
@@ -610,7 +610,7 @@ fn match_owner(p: &Path, like: &Path) {
 }
 
 #[cfg(not(unix))]
-fn match_owner(_p: &Path, _like: &Path) {}
+pub(crate) fn match_owner(_p: &Path, _like: &Path) {}
 
 /// Whether version `a` is newer than `b` (`X.Y.Z`; anything unparsable is not newer).
 fn is_newer(a: &str, b: &str) -> bool {

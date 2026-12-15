@@ -117,6 +117,9 @@ setup:
   proxy_error_title: Le reverse proxy (Traefik) n’a pas pu démarrer
   proxy_error_hint: "Cela est souvent dû à une limite de débit de Docker Hub sur les VPS à IP partagée. Pour corriger manuellement, exécutez sur le serveur :"
   proxy_error_after: "Après le redémarrage, Pier relance Traefik automatiquement. Cette bannière disparaît sur /setup."
+  transfer_title: "Données de l’ancien panneau"
+  transfer_desc: "Ce serveur a été transféré depuis le panneau du serveur %{from} (export du %{at}). Saisissez le mot de passe de transfert défini là-bas : les services et les réglages sont importés à la création de l’administrateur."
+  transfer_password: "Mot de passe de transfert"
   create_admin: Créer le compte administrateur
   subtitle: Première configuration. Créez le compte administrateur.
   username: Nom d’utilisateur
@@ -436,7 +439,11 @@ servers_detail:
   promote_heads_up: Attention
   promote_warn_core: Le serveur cible doit exécuter pier-core (même version majeure). S’il n’a que pier-agent, installez d’abord pier-core.
   promote_warn_empty_db: La base de données cible doit être vide (aucun service existant). L’import refuse d’écraser les données.
-  promote_warn_secrets: "Les utilisateurs, sessions et secrets de ce panneau ne sont <em>pas</em> exportés — créez un administrateur sur le nouveau panneau à son démarrage."
+  promote_warn_secrets: "Les utilisateurs et les sessions ne sont pas transférés : créez un administrateur sur le nouveau panneau. Les secrets des services (variables d’environnement, mots de passe des registres et des notifications) sont transférés chiffrés avec le mot de passe de transfert, à saisir sur la page <em>/setup</em> du nouveau panneau."
+  transfer_password_label: "Mot de passe de transfert"
+  transfer_password_confirm: "Répétez le mot de passe de transfert"
+  transfer_password_hint: "Au moins 12 caractères. Il chiffre le paquet ; le nouveau panneau le demande sur /setup. Pier ne le conserve pas : gardez-le jusqu’à la fin du transfert."
+  transfer_passwords_no_match: "Les mots de passe ne correspondent pas"
   promote_automatic_title: Automatique (recommandé)
   promote_automatic_desc: Le core envoie le bundle à l’agent, qui télécharge pier-core, importe le bundle, installe une unité systemd, s’arrête et démarre le nouveau pier-core. Vous suivez le log sur la cible.
   promote_detach_label: Retirer ce serveur de mon panneau une fois la promotion acceptée par l’agent
@@ -2797,6 +2804,11 @@ errors:
     local_server: Impossible de promouvoir le serveur local
     agent_unreachable: "agent injoignable : %{v}"
     agent_rejected: "agent : %{v}"
+  transfer:
+    password_required: "Saisissez le mot de passe de transfert"
+    wrong_password: "Mot de passe de transfert incorrect"
+    damaged: "Le fichier de transfert est endommagé ou ne provient pas de Pier. Copiez à nouveau le paquet et relancez pier --import-bundle."
+    import_failed: "Impossible d’importer les données transférées : %{v}"
   network:
     listen_port_privileged: "listen_port doit être ≥1024 (ports privilégiés non autorisés)"
     mesh_config_locked: le mesh doit être désactivé et sans pairs avant de pouvoir modifier la configuration

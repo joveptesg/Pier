@@ -115,6 +115,9 @@ setup:
   proxy_error_title: リバースプロキシ（Traefik）の起動に失敗しました
   proxy_error_hint: "共有IPのVPSでは、Docker Hubのレート制限が原因であることがよくあります。手動で修正するには、サーバーで次のコマンドを実行してください："
   proxy_error_after: "再起動後、PierはTraefikを自動的に起動し直します。このバナーは /setup で表示されなくなります。"
+  transfer_title: "以前のパネルのデータ"
+  transfer_desc: "このサーバーはサーバー %{from} のパネルから移行されました（エクスポート日時 %{at}）。そこで設定した移行パスワードを入力してください。管理者の作成時にサービスと設定がインポートされます。"
+  transfer_password: "移行パスワード"
   create_admin: 管理者アカウントを作成
   subtitle: 初回セットアップです。管理者アカウントを作成してください。
   username: ユーザー名
@@ -427,7 +430,11 @@ servers_detail:
   promote_heads_up: 注意
   promote_warn_core: 対象サーバーでpier-core（同じメジャーバージョン）が動作している必要があります。pier-agentしかない場合は、先にpier-coreをインストールしてください。
   promote_warn_empty_db: 対象のデータベースは空（既存のサービスなし）である必要があります。インポートは上書きを行いません。
-  promote_warn_secrets: "このパネルのユーザー・セッション・シークレットはエクスポート<em>されません</em> — 新しいパネルの起動後に管理者を作成してください。"
+  promote_warn_secrets: "ユーザーとセッションは移行されません。新しいパネルで管理者を作成してください。サービスのシークレット（環境変数、レジストリと通知のパスワード）は移行パスワードで暗号化して移行され、新しいパネルの <em>/setup</em> ページでそのパスワードを入力します。"
+  transfer_password_label: "移行パスワード"
+  transfer_password_confirm: "移行パスワード（確認）"
+  transfer_password_hint: "12 文字以上。バンドルはこのパスワードで暗号化され、新しいパネルの /setup で入力を求められます。Pier はこのパスワードを保存しないため、移行が終わるまで控えておいてください。"
+  transfer_passwords_no_match: "パスワードが一致しません"
   promote_automatic_title: 自動（推奨）
   promote_automatic_desc: コアがバンドルをエージェントに送信し、エージェントがpier-coreをダウンロードしてバンドルをインポートし、systemdユニットをインストールしたうえで自身を停止して新しいpier-coreを起動します。ログは対象サーバー上で確認できます。
   promote_detach_label: エージェントが昇格を受け入れたら、このサーバーをパネルから削除する
@@ -2760,6 +2767,11 @@ errors:
     local_server: ローカルサーバーは昇格できません
     agent_unreachable: "エージェントに接続できません：%{v}"
     agent_rejected: "エージェント：%{v}"
+  transfer:
+    password_required: "移行パスワードを入力してください"
+    wrong_password: "移行パスワードが正しくありません"
+    damaged: "移行ファイルが壊れているか、Pier で作成されたものではありません。バンドルをもう一度コピーし、pier --import-bundle を再実行してください。"
+    import_failed: "移行データをインポートできませんでした: %{v}"
   network:
     listen_port_privileged: "listen_portは1024以上にしてください（特権ポートは使用できません）"
     mesh_config_locked: 設定を変更するには、メッシュを無効にし、ピアがない状態にする必要があります

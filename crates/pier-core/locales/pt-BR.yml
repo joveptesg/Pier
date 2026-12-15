@@ -117,6 +117,9 @@ setup:
   proxy_error_title: O proxy reverso (Traefik) não iniciou
   proxy_error_hint: "Isso costuma ser causado pelo limite de requisições do Docker Hub em VPSs com IP compartilhado. Para corrigir manualmente, execute no servidor:"
   proxy_error_after: "Após o reinício, o Pier sobe o Traefik de novo automaticamente. Este aviso some em /setup."
+  transfer_title: "Dados do painel anterior"
+  transfer_desc: "Este servidor foi transferido do painel do servidor %{from} (exportado em %{at}). Digite a senha de transferência definida lá: os serviços e as configurações são importados ao criar o administrador."
+  transfer_password: "Senha de transferência"
   create_admin: Criar conta de administrador
   subtitle: Configuração inicial. Crie a conta de administrador.
   username: Usuário
@@ -436,7 +439,11 @@ servers_detail:
   promote_heads_up: Atenção
   promote_warn_core: O servidor de destino precisa rodar o pier-core (mesma versão major). Se ele tiver apenas o pier-agent, instale o pier-core primeiro.
   promote_warn_empty_db: O banco de dados de destino precisa estar vazio (sem serviços). A importação se recusa a sobrescrever.
-  promote_warn_secrets: "Usuários / sessões / secrets deste painel <em>não</em> são exportados — crie um administrador no novo painel quando ele iniciar."
+  promote_warn_secrets: "Usuários e sessões não são transferidos: crie um administrador no novo painel. Os segredos dos serviços (variáveis de ambiente, senhas de registros e notificações) são transferidos criptografados com a senha de transferência, digitada na página <em>/setup</em> do novo painel."
+  transfer_password_label: "Senha de transferência"
+  transfer_password_confirm: "Repita a senha de transferência"
+  transfer_password_hint: "No mínimo 12 caracteres. Ela criptografa o pacote; o novo painel pede a senha em /setup. O Pier não a guarda: mantenha-a até o fim da transferência."
+  transfer_passwords_no_match: "As senhas não coincidem"
   promote_automatic_title: Automático (recomendado)
   promote_automatic_desc: O core envia o bundle ao agente, que baixa o pier-core, importa o bundle, instala uma unit do systemd, se encerra e inicia o novo pier-core. Você acompanha o log no destino.
   promote_detach_label: Remover este servidor do meu painel depois que o agente aceitar a promoção
@@ -2797,6 +2804,11 @@ errors:
     local_server: Não é possível promover o servidor local
     agent_unreachable: "Agente inacessível: %{v}"
     agent_rejected: "Agente: %{v}"
+  transfer:
+    password_required: "Digite a senha de transferência"
+    wrong_password: "Senha de transferência incorreta"
+    damaged: "O arquivo de transferência está danificado ou não é do Pier. Copie o pacote de novo e rode pier --import-bundle outra vez."
+    import_failed: "Não foi possível importar os dados transferidos: %{v}"
   network:
     listen_port_privileged: "listen_port deve ser ≥1024 (portas privilegiadas não são permitidas)"
     mesh_config_locked: A mesh deve estar desativada e sem peers antes de alterar a configuração

@@ -24,6 +24,10 @@ pub struct SetupRequest {
     /// launched with a token file present; ignored when it wasn't.
     #[serde(default)]
     pub token: Option<String>,
+    /// Password of the transfer bundle waiting on a promoted server; see
+    /// [`crate::transfer`].
+    #[serde(default)]
+    pub transfer_password: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -70,6 +74,10 @@ pub async fn setup(
     password::validate_password_strength(&body.password, &[username, email])
         .map_err(AppError::BadRequest)?;
 
+    // On a promoted server the data from the old panel waits for the transfer
+    // password; whoever creates the admin must know it.
+    let transfer = open_pending_transfer(&state, &body, ip, ua).await?;
+
     let id = uuid::Uuid::new_v4().to_string();
     let hash = password::hash_password(&body.password)?;
 
@@ -78,6 +86,8 @@ pub async fn setup(
             .db
             .lock()
             .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+        // The admin and the imported data land together or not at all.
+        let db = db.unchecked_transaction()?;
 
         // Atomic guard against the "race for first admin" on a fresh VPS: between
         // a SELECT COUNT and an INSERT, two concurrent setup calls could both
@@ -97,7 +107,24 @@ pub async fn setup(
                 "INSERT OR IGNORE INTO settings (key, value) VALUES ('proxy.acme_email', ?1)",
                 [email],
             )?;
+            if let Some(bundle) = &transfer {
+                let summary =
+                    crate::api::promote::import_bundle(&db, bundle, &crypto::get_secret_key())
+                        .map_err(|e| {
+                            AppError::BadRequest(crate::i18n::te_args(
+                                "errors.transfer.import_failed",
+                                &[("v", &e.to_string())],
+                            ))
+                        })?;
+                tracing::info!(
+                    "Imported {} rows from server '{}' (skipped: {:?})",
+                    summary.total_rows,
+                    bundle.source_server_name,
+                    summary.skipped
+                );
+            }
         }
+        db.commit()?;
         n
     };
 
@@ -112,11 +139,64 @@ pub async fn setup(
     // unless they re-ran install.sh.
     state.setup_token.consume();
 
-    audit::log(&state, AuthEvent::Setup, Some(&id), ip, ua, None);
+    let details = transfer.as_ref().map(|b| {
+        crate::transfer::remove_pending(&state.config.data_dir);
+        serde_json::json!({ "transfer_from": b.source_server_name })
+    });
+    audit::log(&state, AuthEvent::Setup, Some(&id), ip, ua, details);
     tracing::info!("Admin user '{}' created", username);
     Ok(Json(
         serde_json::json!({"ok": true, "message": "Admin user created"}),
     ))
+}
+
+/// The transfer bundle waiting on this server, opened with the password from
+/// the setup form. `None` when nothing is waiting.
+async fn open_pending_transfer(
+    state: &SharedState,
+    body: &SetupRequest,
+    ip: Option<std::net::IpAddr>,
+    ua: Option<&str>,
+) -> AppResult<Option<crate::api::promote::PromoteBundle>> {
+    use crate::transfer::{self, OpenError};
+    // One attempt at a time: each costs 64 MiB and a moment of CPU.
+    static OPENING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+    let damaged = |e: &dyn std::fmt::Display| {
+        tracing::warn!("Transfer bundle cannot be used: {e}");
+        AppError::BadRequest(te("errors.transfer.damaged"))
+    };
+    let Some(sealed) = transfer::read_pending(&state.config.data_dir).map_err(|e| damaged(&e))?
+    else {
+        return Ok(None);
+    };
+    let password = body.transfer_password.clone().unwrap_or_default();
+    if password.is_empty() {
+        return Err(AppError::BadRequest(te(
+            "errors.transfer.password_required",
+        )));
+    }
+    let _turn = OPENING.lock().await;
+    let opened = tokio::task::spawn_blocking(move || transfer::open(&sealed, &password))
+        .await
+        .map_err(anyhow::Error::from)?;
+    match opened {
+        Ok(plain) => serde_json::from_slice(&plain)
+            .map(Some)
+            .map_err(|e| damaged(&e)),
+        Err(OpenError::WrongPassword) => {
+            audit::log(
+                state,
+                AuthEvent::LoginFailure,
+                None,
+                ip,
+                ua,
+                Some(serde_json::json!({"reason": "wrong_transfer_password"})),
+            );
+            Err(AppError::BadRequest(te("errors.transfer.wrong_password")))
+        }
+        Err(e @ OpenError::Invalid(_)) => Err(damaged(&e)),
+    }
 }
 
 /// POST /api/v1/auth/login — Authenticate. When 2FA is enabled for the user

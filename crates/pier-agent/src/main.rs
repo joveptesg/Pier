@@ -802,7 +802,9 @@ async fn promote(
                 .into_response();
         }
     };
-    if let Err(e) = tokio::fs::write(&bundle_path, &bundle_text).await {
+    // Owner-only: the bundle carries the services' secrets (sealed with the
+    // transfer password by current cores, plain from older ones).
+    if let Err(e) = write_private(&bundle_path, bundle_text.as_bytes()).await {
         return (
             StatusCode::INTERNAL_SERVER_ERROR,
             Json(serde_json::json!({"error": format!("write bundle: {e}")})),
@@ -869,6 +871,19 @@ async fn promote(
     }
 }
 
+/// Write `contents` to a new file at `path` readable by its owner only.
+async fn write_private(path: &str, contents: &[u8]) -> std::io::Result<()> {
+    use tokio::io::AsyncWriteExt;
+    let _ = tokio::fs::remove_file(path).await;
+    let mut opts = tokio::fs::OpenOptions::new();
+    opts.write(true).create_new(true);
+    #[cfg(unix)]
+    opts.mode(0o600);
+    let mut f = opts.open(path).await?;
+    f.write_all(contents).await?;
+    f.sync_all().await
+}
+
 /// Build the self-contained promotion shell script. No interpolation beyond
 /// the inputs — keep it portable and debuggable.
 fn promotion_script(download_url: &str, bundle_path: &str, core_port: u16) -> String {
@@ -894,6 +909,7 @@ chmod +x /opt/pier/bin/pier
 
 LOG "Importing bundle into fresh database"
 PIER_DATA_DIR="$CORE_DATA_DIR" /opt/pier/bin/pier --import-bundle "$BUNDLE"
+rm -f "$BUNDLE"
 
 LOG "Writing systemd unit for pier-core"
 cat >/etc/systemd/system/pier.service <<'UNIT'
@@ -924,7 +940,7 @@ systemctl stop pier-agent || true
 LOG "Starting pier-core on port $CORE_PORT"
 systemctl start pier
 
-LOG "Promotion complete. Visit http://$(hostname -I | awk '{{print $1}}'):$CORE_PORT to create an admin user."
+LOG "Promotion complete. Open https://$(hostname -I | awk '{{print $1}}'):$CORE_PORT/setup, create an admin user and enter the transfer password to import the data."
 "#
     )
 }

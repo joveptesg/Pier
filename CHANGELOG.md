@@ -9,6 +9,27 @@ Update a running panel from **Settings → Updates**.
 
 ## [Unreleased]
 
+## [1.7.8] - 2026-12-15
+
+### Fixed
+- Promoting a server to a standalone panel now carries the services' secrets
+  over: environment variables, registry passwords and notification settings
+  were unreadable on the new panel, and a redeploy started apps without their
+  environment.
+- Importing a promotion bundle no longer stops with a database error: the
+  promoted server's services land on the new panel's own server, and data
+  that belongs to projects left on the old panel is skipped.
+
+### Security
+- The promotion bundle is encrypted with a transfer password you set in the
+  promote dialog. The new panel asks for it on `/setup`, and only someone who
+  knows it can create the first admin there.
+
+### Changed
+- The manual promotion bundle download is a `POST` that takes the transfer
+  password; a bundle file is imported when the password is entered on `/setup`
+  of the new panel (or at once with `PIER_TRANSFER_PASSWORD` set).
+
 ## [1.7.7] - 2026-12-15
 
 ### Added
@@ -291,7 +312,8 @@ Update a running panel from **Settings → Updates**.
 
 First versioned release.
 
-[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.7.7...HEAD
+[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.7.8...HEAD
+[1.7.8]: https://github.com/joveptesg/Pier/compare/v1.7.7...v1.7.8
 [1.7.7]: https://github.com/joveptesg/Pier/compare/v1.7.6...v1.7.7
 [1.7.6]: https://github.com/joveptesg/Pier/compare/v1.7.5...v1.7.6
 [1.7.5]: https://github.com/joveptesg/Pier/compare/v1.7.4...v1.7.5

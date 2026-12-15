@@ -113,6 +113,9 @@ setup:
   proxy_error_title: 反向代理（Traefik）启动失败
   proxy_error_hint: "这通常是由于共享 IP 的 VPS 上 Docker Hub 速率限制导致的。要手动修复，请在服务器上运行："
   proxy_error_after: "重启后，Pier 会自动重新启动 Traefik。此横幅将在 /setup 页面消失。"
+  transfer_title: "来自旧面板的数据"
+  transfer_desc: "此服务器是从服务器 %{from} 的面板迁移过来的（导出于 %{at}）。请输入在那里设置的迁移密码：创建管理员时将导入服务和设置。"
+  transfer_password: "迁移密码"
   create_admin: 创建管理员账户
   subtitle: 首次设置。请创建管理员账户。
   username: 用户名
@@ -424,7 +427,11 @@ servers_detail:
   promote_heads_up: 注意
   promote_warn_core: 目标服务器必须运行 pier-core（相同主版本）。如果它只有 pier-agent，请先安装 pier-core。
   promote_warn_empty_db: 目标数据库必须为空（不存在任何服务）。导入会拒绝覆盖。
-  promote_warn_secrets: "此面板的用户 / 会话 / 密钥<em>不会</em>被导出 —— 新面板启动时请在其上创建一个管理员。"
+  promote_warn_secrets: "用户和会话不会迁移，请在新面板上创建管理员。服务的密钥（环境变量、镜像仓库和通知的密码）用迁移密码加密后迁移，在新面板的 <em>/setup</em> 页面输入该密码。"
+  transfer_password_label: "迁移密码"
+  transfer_password_confirm: "再次输入迁移密码"
+  transfer_password_hint: "至少 12 个字符。迁移包用它加密，新面板会在 /setup 页面要求输入。Pier 不保存此密码，请在迁移完成前妥善保管。"
+  transfer_passwords_no_match: "两次输入的密码不一致"
   promote_automatic_title: 自动（推荐）
   promote_automatic_desc: 核心将捆绑包推送给代理，代理下载 pier-core、导入捆绑包、安装 systemd 单元、停止自身并启动新的 pier-core。你可在目标端观察日志。
   promote_detach_label: 在代理接受升级后，从我的面板中移除此服务器
@@ -2735,6 +2742,11 @@ errors:
     local_server: 无法提升本地服务器
     agent_unreachable: "无法访问 agent：%{v}"
     agent_rejected: "agent：%{v}"
+  transfer:
+    password_required: "请输入迁移密码"
+    wrong_password: "迁移密码错误"
+    damaged: "迁移文件已损坏或并非由 Pier 生成。请重新复制迁移包并再次运行 pier --import-bundle。"
+    import_failed: "无法导入迁移的数据：%{v}"
   network:
     listen_port_privileged: "listen_port 必须 ≥1024（不允许使用特权端口）"
     mesh_config_locked: 在更改配置前，mesh 必须被禁用且没有 peer

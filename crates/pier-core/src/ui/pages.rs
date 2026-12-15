@@ -80,10 +80,34 @@ pub async fn setup_page(
         return Ok((StatusCode::NOT_FOUND, "Not Found").into_response());
     }
 
+    // A promoted server: the old panel's data waits for its transfer password.
+    let (transfer_from, transfer_at, transfer_damaged) =
+        match crate::transfer::read_pending(&state.config.data_dir) {
+            Ok(Some(s)) => {
+                // RFC 3339 → "2026-12-15 10:42 UTC".
+                let at = match s.exported_at.get(..16) {
+                    Some(t) => format!("{} UTC", t.replace('T', " ")),
+                    None => s.exported_at,
+                };
+                (Some(s.source_server_name), Some(at), false)
+            }
+            Ok(None) => (None, None, false),
+            Err(e) => {
+                tracing::warn!("Transfer bundle cannot be used: {e:#}");
+                (None, None, true)
+            }
+        };
+
     render(
         &state,
         "setup.html",
-        minijinja::context! { setup_token => supplied, proxy_error => proxy_error },
+        minijinja::context! {
+            setup_token => supplied,
+            proxy_error => proxy_error,
+            transfer_from => transfer_from,
+            transfer_at => transfer_at,
+            transfer_damaged => transfer_damaged,
+        },
     )
 }
 

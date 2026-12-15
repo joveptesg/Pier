@@ -122,6 +122,9 @@ setup:
   proxy_error_title: Reverse-proxy (Traefik) failed to start
   proxy_error_hint: "This is often caused by a Docker Hub rate-limit on shared-IP VPSes. To fix it manually, run on the server:"
   proxy_error_after: "After the restart, Pier brings Traefik back up automatically. This banner disappears on /setup."
+  transfer_title: "Data from the old panel"
+  transfer_desc: "This server was moved from the panel of server %{from} (exported %{at}). Enter the transfer password set there: the services and settings are imported when the admin is created."
+  transfer_password: "Transfer password"
   create_admin: Create Admin Account
   subtitle: First-time setup. Create the administrator account.
   username: Username
@@ -441,7 +444,11 @@ servers_detail:
   promote_heads_up: Heads up
   promote_warn_core: Target server must run pier-core (same major version). If it only has pier-agent, install pier-core first.
   promote_warn_empty_db: Target database must be empty (no existing services). The import refuses to overwrite.
-  promote_warn_secrets: "Users / sessions / secrets from this panel are <em>not</em> exported — create an admin on the new panel when it starts."
+  promote_warn_secrets: "Users and sessions are not transferred: create an admin on the new panel. Service secrets (environment variables, registry and notification passwords) are transferred encrypted with the transfer password; you enter it on the new panel’s <em>/setup</em> page."
+  transfer_password_label: "Transfer password"
+  transfer_password_confirm: "Repeat the transfer password"
+  transfer_password_hint: "At least 12 characters. The bundle is encrypted with it; the new panel asks for it on /setup. Pier does not store it, so keep it until the transfer is done."
+  transfer_passwords_no_match: "Passwords do not match"
   promote_automatic_title: Automatic (recommended)
   promote_automatic_desc: Core pushes the bundle to the agent, which downloads pier-core, imports the bundle, installs a systemd unit, stops itself and starts the new pier-core. You watch the log on the target.
   promote_detach_label: Remove this server from my panel after the agent accepts the promotion
@@ -2789,6 +2796,11 @@ errors:
     local_server: Cannot promote the local server
     agent_unreachable: "agent unreachable: %{v}"
     agent_rejected: "agent: %{v}"
+  transfer:
+    password_required: "Enter the transfer password"
+    wrong_password: "Wrong transfer password"
+    damaged: "The transfer file is damaged or not made by Pier. Copy the bundle again and rerun pier --import-bundle."
+    import_failed: "Could not import the transferred data: %{v}"
   network:
     listen_port_privileged: "listen_port must be ≥1024 (privileged ports not allowed)"
     mesh_config_locked: mesh must be disabled and have no peers before config can change

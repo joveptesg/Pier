@@ -27,6 +27,7 @@ mod system_backup;
 mod tasks;
 mod timezone;
 mod tls;
+mod transfer;
 mod ui;
 
 // Load the embedded translation catalog (`crates/pier-core/locales/*.yml`).
@@ -812,6 +813,10 @@ fn checkpoint_on_shutdown(state: &state::SharedState) {
 /// Hydrate a fresh pier-core DB from a bundle file. Invoked via `--import-bundle`.
 /// Exits the process on completion — the server does not start afterward, so the
 /// operator can inspect the import result before running pier normally.
+///
+/// A password-sealed bundle is imported at once when `PIER_TRANSFER_PASSWORD`
+/// is set; otherwise it is staged and imported when the operator enters the
+/// transfer password on `/setup`.
 fn import_bundle_cli(path: &str) -> Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(
@@ -829,8 +834,47 @@ fn import_bundle_cli(path: &str) -> Result<()> {
 
     let raw =
         std::fs::read_to_string(path).map_err(|e| anyhow::anyhow!("reading bundle {path}: {e}"))?;
-    let bundle: api::promote::PromoteBundle =
+    let value: serde_json::Value =
         serde_json::from_str(&raw).map_err(|e| anyhow::anyhow!("parsing bundle: {e}"))?;
+
+    let bundle: api::promote::PromoteBundle = if transfer::is_sealed(&value) {
+        let sealed: transfer::Sealed =
+            serde_json::from_value(value).map_err(|e| anyhow::anyhow!("parsing bundle: {e}"))?;
+        tracing::info!(
+            "Password-protected bundle from server '{}', exported {}, pier v{}",
+            sealed.source_server_name,
+            sealed.exported_at,
+            sealed.pier_version
+        );
+        let password = std::env::var("PIER_TRANSFER_PASSWORD").unwrap_or_default();
+        if password.is_empty() {
+            let conn = db::init_db(&config.db_path)?;
+            let users: i64 = conn.query_row("SELECT COUNT(*) FROM users", [], |r| r.get(0))?;
+            drop(conn);
+            if users > 0 {
+                anyhow::bail!(
+                    "this panel already has users, so /setup will not ask for the transfer \
+                     password. Run again with PIER_TRANSFER_PASSWORD set"
+                );
+            }
+            let at = transfer::stage(&config.data_dir, &sealed)?;
+            tracing::info!(
+                "Bundle saved as {}. Start Pier, open /setup, create the admin account \
+                 and enter the transfer password: the data is imported then.",
+                at.display()
+            );
+            return Ok(());
+        }
+        let plain = transfer::open(&sealed, &password)?;
+        serde_json::from_slice(&plain).map_err(|e| anyhow::anyhow!("parsing bundle: {e}"))?
+    } else {
+        tracing::warn!(
+            "This bundle was made by an older Pier and is not password-protected. \
+             Values the old panel encrypted stay unreadable here unless this panel \
+             uses the same PIER_SECRET."
+        );
+        serde_json::from_value(value).map_err(|e| anyhow::anyhow!("parsing bundle: {e}"))?
+    };
 
     tracing::info!(
         "Bundle source: server '{}' (id {}), exported {}, pier v{}",
@@ -841,7 +885,7 @@ fn import_bundle_cli(path: &str) -> Result<()> {
     );
 
     let conn = db::init_db(&config.db_path)?;
-    let summary = api::promote::import_bundle(&conn, &bundle)?;
+    let summary = api::promote::import_bundle(&conn, &bundle, &crypto::get_secret_key())?;
     tracing::info!(
         "Import complete: {} rows across {} tables",
         summary.total_rows,
@@ -849,6 +893,9 @@ fn import_bundle_cli(path: &str) -> Result<()> {
     );
     for (table, count) in &summary.per_table {
         tracing::info!("  {table}: {count}");
+    }
+    for (table, count) in &summary.skipped {
+        tracing::warn!("  {table}: {count} skipped (refer to data not in the bundle)");
     }
     Ok(())
 }

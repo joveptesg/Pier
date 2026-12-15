@@ -700,7 +700,7 @@ pub fn api_router(state: SharedState) -> Router<SharedState> {
         .route("/federation-tokens/{id}", delete(federation_tokens::revoke))
         .route("/servers/{id}/deploy", post(servers::deploy_to_server))
         .route("/servers/{id}/stop", post(servers::stop_on_server))
-        .route("/servers/{id}/promote-bundle", get(promote::bundle))
+        .route("/servers/{id}/promote-bundle", post(promote::bundle))
         // Emergency export: env of every service on the server (+ local DB
         // dumps) as an encrypted zip. Admin only — spans all projects.
         .route("/servers/{id}/export", post(export::export_server))
