@@ -7,10 +7,59 @@ use tokio::process::Command;
 
 use crate::config::PierConfig;
 use crate::docker::auth::write_docker_config;
+use crate::docker::pull::{is_layer_noise, prepull};
 
 /// Base directory for compose stacks.
 fn stacks_dir(config: &PierConfig) -> PathBuf {
     config.data_dir.join("stacks")
+}
+
+/// Pull the stack's images with readable progress, then hand back the lines
+/// written and whether compose's own per-layer lines can be dropped.
+async fn prepull_stack(
+    config: &PierConfig,
+    stack_dir: &std::path::Path,
+    compose_file: &std::path::Path,
+    auth: &ComposeAuth,
+    force_always: bool,
+    mut on_line: impl FnMut(&str) + Send,
+) -> (String, bool) {
+    let compose_file = compose_file.to_string_lossy();
+    let mut log = String::new();
+    let quiet = prepull(
+        config,
+        stack_dir,
+        &["-f", &compose_file],
+        auth,
+        force_always,
+        &mut |line: String| {
+            on_line(&line);
+            log.push_str(&line);
+            log.push('\n');
+        },
+    )
+    .await;
+    (log, quiet)
+}
+
+/// What follows "docker compose up failed:" — a line break when Pier's pull
+/// lines come first, so they do not run on from the message; a space
+/// otherwise, as the message always read.
+fn failure_separator(pull_log: &str) -> &'static str {
+    if pull_log.is_empty() {
+        " "
+    } else {
+        "\n"
+    }
+}
+
+/// Compose output without the per-layer pull lines.
+fn without_layer_noise(output: &str) -> String {
+    output
+        .lines()
+        .filter(|l| !is_layer_noise(l))
+        .map(|l| format!("{l}\n"))
+        .collect()
 }
 
 /// Auth map passed to compose CLI. `None` means "use Docker daemon defaults".
@@ -231,6 +280,9 @@ pub async fn deploy_stack(
 
     ensure_external_networks(yaml_content).await?;
 
+    let (pull_log, quiet) =
+        prepull_stack(config, &stack_dir, &compose_file, &auth, false, |_| {}).await;
+
     let auth_dir = auth
         .as_ref()
         .and_then(|a| write_docker_config(a).ok().flatten());
@@ -246,10 +298,17 @@ pub async fn deploy_stack(
     let output = cmd.output().await?;
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
-    let combined = format!("{stdout}{stderr}");
+    let compose_out = format!("{stdout}{stderr}");
+    let compose_out = if quiet {
+        without_layer_noise(&compose_out)
+    } else {
+        compose_out
+    };
+    let combined = format!("{pull_log}{compose_out}");
 
     if !output.status.success() {
-        anyhow::bail!("docker compose up failed: {combined}");
+        let sep = failure_separator(&pull_log);
+        anyhow::bail!("docker compose up failed:{sep}{combined}");
     }
 
     Ok(combined)
@@ -293,6 +352,14 @@ pub async fn deploy_stack_with_progress(
     tokio::fs::write(&compose_file, yaml_content).await?;
 
     ensure_external_networks(yaml_content).await?;
+
+    let (pull_log, quiet) = prepull_stack(config, &stack_dir, &compose_file, &auth, false, {
+        let progress = progress.clone();
+        move |line: &str| {
+            let _ = progress.send(line.to_string());
+        }
+    })
+    .await;
 
     let auth_dir = auth
         .as_ref()
@@ -348,7 +415,8 @@ pub async fn deploy_stack_with_progress(
     drop(line_tx);
 
     let started = std::time::Instant::now();
-    let mut combined = String::new();
+    let sep = failure_separator(&pull_log);
+    let mut combined = pull_log;
 
     loop {
         let elapsed = started.elapsed();
@@ -361,6 +429,9 @@ pub async fn deploy_stack_with_progress(
         };
 
         match tokio::time::timeout(STALL_TIMEOUT.min(left), line_rx.recv()).await {
+            // Pier already showed this pull; compose's per-layer lines
+            // would only repeat it, dozens of times.
+            Ok(Some(line)) if quiet && is_layer_noise(&line) => {}
             Ok(Some(line)) => {
                 combined.push_str(&line);
                 combined.push('\n');
@@ -381,7 +452,7 @@ pub async fn deploy_stack_with_progress(
 
     let status = child.wait().await?;
     if !status.success() {
-        anyhow::bail!("docker compose up failed: {combined}");
+        anyhow::bail!("docker compose up failed:{sep}{combined}");
     }
 
     Ok(combined)
@@ -409,6 +480,10 @@ pub async fn deploy_stack_no_cache(
 
     ensure_external_networks(yaml_content).await?;
 
+    // `up --pull always` below pulls every image again, so Pier does too.
+    let (pull_log, quiet) =
+        prepull_stack(config, &stack_dir, &compose_file, &auth, true, |_| {}).await;
+
     let auth_dir = auth
         .as_ref()
         .and_then(|a| write_docker_config(a).ok().flatten());
@@ -434,10 +509,17 @@ pub async fn deploy_stack_no_cache(
     let output = cmd.output().await?;
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
-    let combined = format!("{stdout}{stderr}");
+    let compose_out = format!("{stdout}{stderr}");
+    let compose_out = if quiet {
+        without_layer_noise(&compose_out)
+    } else {
+        compose_out
+    };
+    let combined = format!("{pull_log}{compose_out}");
 
     if !output.status.success() {
-        anyhow::bail!("docker compose up (no-cache) failed: {combined}");
+        let sep = failure_separator(&pull_log);
+        anyhow::bail!("docker compose up (no-cache) failed:{sep}{combined}");
     }
 
     Ok(combined)

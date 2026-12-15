@@ -394,6 +394,24 @@ pub async fn run_pipeline_with_id(
                     log.push_str("Building & deploying with docker-compose...\n");
                     flush_log(&state, &deploy_id, &log);
 
+                    // Pull the images of services without `build:` first, so the
+                    // log shows one progress line per image instead of compose's
+                    // per-layer lines. Never fails the deploy: compose pulls
+                    // whatever this could not.
+                    let quiet = docker::pull::prepull(
+                        &state.config,
+                        &stack_dir,
+                        &["-p", &stack_name, "-f", "docker-compose.yml"],
+                        &build_auth,
+                        false,
+                        &mut |line: String| {
+                            log.push_str(&line);
+                            log.push('\n');
+                            flush_log(&state, &deploy_id, &log);
+                        },
+                    )
+                    .await;
+
                     // Registry auth: scoped ~/.docker/config.json via DOCKER_CONFIG.
                     let auth_dir = if auth_map.is_empty() {
                         None
@@ -440,6 +458,9 @@ pub async fn run_pipeline_with_id(
                                 let mut reader = BufReader::new(out).lines();
                                 let mut line_count = 0u32;
                                 while let Ok(Some(line)) = reader.next_line().await {
+                                    if quiet && docker::pull::is_layer_noise(&line) {
+                                        continue;
+                                    }
                                     log.push_str(&line);
                                     log.push('\n');
                                     line_count += 1;

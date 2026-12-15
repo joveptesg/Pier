@@ -20,6 +20,13 @@ Update a running panel from **Settings → Updates**.
   before Pier contacts the repository, so forged pushes no longer cause
   git fetches.
 
+### Changed
+- Image downloads in deploy logs read like wget: a few lines per image with
+  the percentage, a progress bar, the size and the speed, then how long the
+  pull took, instead of a line for every layer every moment. Pier downloads
+  a stack's images itself before starting it; an image it cannot download is
+  left to Docker Compose, as before, so a deploy never fails because of this.
+
 ### Fixed
 - Monorepo services with a root directory: "docker-compose.yml in git" and
   "Re-read ports from git" now read the compose file from the service's own

@@ -10,6 +10,7 @@ pub mod images;
 pub mod logs;
 pub mod pgdata_migration;
 pub mod port_sync;
+pub mod pull;
 pub mod recreate;
 
 pub use compose_service::{
