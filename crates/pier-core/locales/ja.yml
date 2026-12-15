@@ -594,6 +594,7 @@ resources_create:
   local_dash_suffix: "— ローカル"
   offline_suffix: "[オフライン]"
   target_server_hint: リソースをデプロイするサーバー
+  target_server_local_only: "この種類のサービスはメインサーバーでビルド・実行されます。他のサーバーへのデプロイはまだサポートされていません。"
   host_port_label: ホストポート（任意）
   host_port_auto_placeholder: 自動
   host_port_hint: "空欄の場合は自動：Pierは標準ポート（例：Postgresなら5432）を試し、使用中の場合はプールから割り当てます。"

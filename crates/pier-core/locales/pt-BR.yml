@@ -605,6 +605,7 @@ resources_create:
   local_dash_suffix: "— local"
   offline_suffix: "[offline]"
   target_server_hint: Servidor onde o recurso será implantado
+  target_server_local_only: "Este tipo de serviço é compilado e executado no servidor principal. A implantação em outro servidor ainda não é suportada."
   host_port_label: Porta do host (opcional)
   host_port_auto_placeholder: auto
   host_port_hint: "Deixe vazio para automático: o Pier tenta a porta padrão (por exemplo, 5432 para Postgres) e, se estiver ocupada, usa uma do seu pool."

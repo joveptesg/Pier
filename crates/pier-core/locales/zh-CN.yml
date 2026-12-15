@@ -590,6 +590,7 @@ resources_create:
   local_dash_suffix: "— 本地"
   offline_suffix: "[离线]"
   target_server_hint: 资源将部署到的服务器
+  target_server_local_only: "此类服务在主服务器上构建和运行，暂不支持部署到其他服务器。"
   host_port_label: 主机端口（可选）
   host_port_auto_placeholder: 自动
   host_port_hint: "留空则自动：Pier 会尝试标准端口（例如 Postgres 用 5432），若被占用则从其端口池中选择。"

@@ -604,6 +604,7 @@ resources_create:
   local_dash_suffix: "— lokal"
   offline_suffix: "[offline]"
   target_server_hint: Server, auf dem die Ressource deployt wird
+  target_server_local_only: "Dieser Diensttyp wird auf dem Hauptserver gebaut und ausgeführt. Das Deployment auf einen anderen Server wird noch nicht unterstützt."
   host_port_label: Host-Port (optional)
   host_port_auto_placeholder: auto
   host_port_hint: "Leer lassen für automatisch: Pier versucht den Standardport (z. B. 5432 für Postgres) und weicht auf seinen Pool aus, wenn er belegt ist."

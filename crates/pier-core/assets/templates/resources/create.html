@@ -415,7 +415,11 @@
             </div>
 
             <!-- Target Server selector (only show when multiple servers exist) -->
-            <div x-show="servers.length > 1">
+            <div x-show="servers.length > 1 && localOnly">
+                <label class="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">{{ t('resources_create.target_server_label') }}</label>
+                <p class="text-xs text-gray-400">{{ t('resources_create.target_server_local_only') }}</p>
+            </div>
+            <div x-show="servers.length > 1 && !localOnly">
                 <label class="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">{{ t('resources_create.target_server_label') }}</label>
                 <select x-model="serverId"
                         class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg
@@ -485,6 +489,11 @@ function createResource(catalogId, hostRamGb) {
         nodeCount: 3,
         nodeDistribution: [],
         clusterAvailable: false,
+        // These types are built and run on the main server only: the backend
+        // ignores server_id for them, so the form must not offer a choice.
+        get localOnly() {
+            return ['docker-compose', 'dockerfile', 'railpack', 'git-public', 'git-private-key', 'git-github-app'].includes(this.catalogId);
+        },
         get nodeCountOptions() {
             if (!this.template.cluster) return [];
             const opts = [];
@@ -615,7 +624,7 @@ function createResource(catalogId, hostRamGb) {
         },
         dbOnThisServer() {
             if (this.deploymentMode === 'cluster') return false;
-            if (!this.serverId || this.serverId === 'local') return true;
+            if (this.localOnly || !this.serverId || this.serverId === 'local') return true;
             const srv = this.servers.find(s => s.id === this.serverId);
             return !srv || !!srv.is_local;
         },
@@ -767,7 +776,7 @@ function createResource(catalogId, hostRamGb) {
                     name: name.trim(),
                     project_id: this.projectId || null,
                     network_id: this.networkId || null,
-                    server_id: this.serverId || 'local',
+                    server_id: this.localOnly ? 'local' : (this.serverId || 'local'),
                     source_id: this.sourceId || null,
                     config,
                 };

@@ -25,6 +25,11 @@ Update a running panel from **Settings → Updates**.
 ### Fixed
 - A schedule whose run crashed was skipped as "still running" on every later
   run until Pier was restarted.
+- When creating an app from a Git repository, a Dockerfile, Railpack or a
+  Docker Compose file, the form offered a target server, but the app was always
+  built and run on the main server whatever was picked. The form now says so
+  instead of offering the choice. Apps of these types already created are not
+  affected.
 
 ## [1.7.6] - 2026-12-15
 
