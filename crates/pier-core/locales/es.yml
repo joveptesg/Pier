@@ -2298,6 +2298,19 @@ backups_page:
   manage_storages: "Gestionar almacenamientos"
   tab_databases: "Bases de datos"
   tab_export: "Exportar env"
+  tab_pier: "Pier"
+  pier_title: "Copias de Pier"
+  pier_desc: "Un archivo diario del propio Pier: la base de datos, .env, el certificado TLS del panel y los certificados de Let’s Encrypt. Se conservan los 7 últimos en este servidor. Para mover Pier a un servidor nuevo, consulta «Restoring Pier» en INSTALL.md."
+  pier_secret_warning: "El archivo contiene la clave que descifra todos los secretos del panel. Guarda las copias descargadas en un lugar seguro."
+  pier_create_now: "Crear ahora"
+  pier_th_created: "Creado"
+  pier_th_file: "Archivo"
+  pier_empty: "Aún no hay archivos. El primero se crea un minuto después de iniciar Pier."
+  pier_download_title: "Descargar copia de Pier"
+  pier_download_desc: "Introduce la contraseña de tu cuenta para descargar el archivo."
+  pier_password_label: "Contraseña de la cuenta"
+  pier_wrong_password: "Contraseña incorrecta"
+  pier_toast_created: "Copia creada"
   db_schedules_title: "Programaciones de copias de bases de datos"
   db_schedules_desc: "Todas las programaciones de todas las bases de datos. Una base de datos puede tener varias, cada una con su cron, retención y almacenamiento."
   add_schedule: "Añadir programación"
@@ -2816,6 +2829,9 @@ errors:
     grant_not_found: No se encontró la concesión %{v}
   env:
     resource_not_found: No se encontró el recurso %{v}
+  system_backup:
+    too_soon: "Se creó una copia hace menos de %{m} min. Inténtalo más tarde."
+    not_found: "Copia no encontrada"
   export:
     archive_password_short: La contraseña del archivo debe tener al menos %{n} caracteres
     target_not_found: No se encontró el servicio, proyecto o servidor

@@ -298,10 +298,12 @@ pub async fn backups_page(
     State(state): State<SharedState>,
     axum::Extension(user): axum::Extension<AuthUser>,
 ) -> PageResult {
+    // The "Pier" tab (archives of Pier's own state) is owner-only, like its API.
+    let is_owner = user.global_role == crate::auth::rbac::GlobalRole::Owner;
     render(
         &state,
         "backups/index.html",
-        minijinja::context! { user => user.username, page => "backups" },
+        minijinja::context! { user => user.username, page => "backups", is_owner },
     )
 }
 

@@ -100,9 +100,41 @@ fn check_once(src: &Sources) -> anyhow::Result<Option<PathBuf>> {
     if !backup_due(&dir, SystemTime::now()) {
         return Ok(None);
     }
+    create_now(src).map(Some)
+}
+
+/// Write a new archive now, then drop the ones past [`KEEP`].
+pub fn create_now(src: &Sources) -> anyhow::Result<PathBuf> {
     let archive = create(src)?;
-    prune(&dir, KEEP);
-    Ok(Some(archive))
+    prune(&src.backup_dir(), KEEP);
+    Ok(archive)
+}
+
+/// How long ago the newest archive in `dir` was written, if there is one.
+pub fn newest_archive_age(dir: &Path) -> Option<Duration> {
+    archives(dir)
+        .iter()
+        .filter_map(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok())
+        .max()
+        .map(|t| SystemTime::now().duration_since(t).unwrap_or_default())
+}
+
+/// Whether `name` is an archive name this module writes:
+/// `pier-YYYYMMDD-HHMMSS.tar.gz`. Used to refuse anything else, such as a path,
+/// before it is joined onto the backup directory.
+pub fn is_archive_name(name: &str) -> bool {
+    let Some(stamp) = name
+        .strip_prefix("pier-")
+        .and_then(|r| r.strip_suffix(".tar.gz"))
+    else {
+        return false;
+    };
+    let b = stamp.as_bytes();
+    b.len() == 15
+        && b[8] == b'-'
+        && b.iter()
+            .enumerate()
+            .all(|(i, c)| i == 8 || c.is_ascii_digit())
 }
 
 /// Write a new archive now and return its path.
@@ -327,6 +359,268 @@ fn set_owner_only(p: &Path) {
 #[cfg(not(unix))]
 fn set_owner_only(_p: &Path) {}
 
+/// Where `pier restore` puts each file of an archive.
+#[derive(Clone, Debug)]
+pub struct Targets {
+    pub data_dir: PathBuf,
+    pub db_path: PathBuf,
+    pub tls_dir: PathBuf,
+    /// The `.env` the Pier service reads.
+    pub env_file: PathBuf,
+}
+
+/// What [`restore`] did.
+#[derive(Debug)]
+pub struct Restored {
+    /// Pier version and time the archive was made, from its manifest.
+    pub pier_version: String,
+    pub created_at: String,
+    /// Files put in place.
+    pub restored: Vec<PathBuf>,
+    /// Files that were there before, kept under a `.before-restore-*` name.
+    pub kept: Vec<PathBuf>,
+}
+
+/// Put the files of `archive` in place of the current ones.
+///
+/// The whole archive is checked before anything is changed: the manifest
+/// format, the Pier version, the file list, that `.env` holds `PIER_SECRET`
+/// and that `pier.db` passes an integrity check. Every file that is replaced
+/// is kept as `<name>.before-restore-<stamp>`. Pier must not be running.
+pub fn restore(archive: &Path, t: &Targets, stamp: &str) -> anyhow::Result<Restored> {
+    let mut files = read_archive(archive)?;
+
+    let manifest: serde_json::Value = serde_json::from_slice(
+        &files
+            .remove(MANIFEST)
+            .context("not a Pier backup: pier-backup.json is missing")?,
+    )
+    .context("pier-backup.json is not valid JSON")?;
+    let format = manifest["format"].as_u64().unwrap_or(0);
+    if format != u64::from(FORMAT) {
+        anyhow::bail!(
+            "archive format {format} is not supported by this Pier (it reads format {FORMAT})"
+        );
+    }
+    let pier_version = manifest["pier_version"].as_str().unwrap_or("").to_string();
+    if is_newer(&pier_version, env!("CARGO_PKG_VERSION")) {
+        anyhow::bail!(
+            "the archive was made by Pier {pier_version}, this is Pier {}: install Pier {pier_version} or later first",
+            env!("CARGO_PKG_VERSION")
+        );
+    }
+    let created_at = manifest["created_at"].as_str().unwrap_or("").to_string();
+
+    let env = files
+        .get(".env")
+        .context("the archive has no .env, so its secrets cannot be decrypted")?;
+    if !parse_env_file(&String::from_utf8_lossy(env))
+        .iter()
+        .any(|(k, v)| k == "PIER_SECRET" && !v.is_empty())
+    {
+        anyhow::bail!("the archive's .env has no PIER_SECRET, so its secrets cannot be decrypted");
+    }
+    if !files.contains_key("pier.db") {
+        anyhow::bail!("the archive has no pier.db");
+    }
+
+    let plan: Vec<(PathBuf, Vec<u8>)> = files
+        .into_iter()
+        .map(|(name, data)| {
+            let to = match name.as_str() {
+                "pier.db" => t.db_path.clone(),
+                ".env" => t.env_file.clone(),
+                "tls/cert.pem" => t.tls_dir.join("cert.pem"),
+                "tls/key.pem" => t.tls_dir.join("key.pem"),
+                _ => t.data_dir.join("traefik").join("acme.json"),
+            };
+            (to, data)
+        })
+        .collect();
+
+    // Write every file next to its target first, so a full disk or a bad
+    // database stops the restore before anything is replaced.
+    let staged: Vec<(PathBuf, PathBuf)> = plan
+        .iter()
+        .map(|(to, _)| (to.clone(), staged_path(to)))
+        .collect();
+    let result = (|| -> anyhow::Result<()> {
+        for ((to, data), (_, tmp)) in plan.iter().zip(&staged) {
+            if let Some(dir) = to.parent() {
+                ensure_dir(dir)?;
+            }
+            let mut f =
+                create_owner_only(tmp).with_context(|| format!("write {}", tmp.display()))?;
+            f.write_all(data)?;
+            f.sync_all()?;
+            // The owner of the file it replaces, or of the directory it goes to.
+            let like = if to.exists() {
+                to.as_path()
+            } else {
+                to.parent().unwrap_or(to)
+            };
+            match_owner(tmp, like);
+        }
+        let db_tmp = staged_path(&t.db_path);
+        check_database(&db_tmp)
+    })();
+    if let Err(e) = result {
+        for (_, tmp) in &staged {
+            let _ = std::fs::remove_file(tmp);
+        }
+        return Err(e);
+    }
+
+    let mut kept = Vec::new();
+    // A write-ahead log left by the old database must not be replayed into
+    // the restored one.
+    let mut aside: Vec<PathBuf> = staged.iter().map(|(to, _)| to.clone()).collect();
+    for suffix in ["-wal", "-shm"] {
+        let mut p = t.db_path.clone().into_os_string();
+        p.push(suffix);
+        aside.push(PathBuf::from(p));
+    }
+    for p in aside {
+        if p.exists() {
+            let mut k = p.clone().into_os_string();
+            k.push(format!(".before-restore-{stamp}"));
+            let k = PathBuf::from(k);
+            std::fs::rename(&p, &k).with_context(|| format!("move {} aside", p.display()))?;
+            kept.push(k);
+        }
+    }
+    let mut restored = Vec::new();
+    for (to, tmp) in staged {
+        std::fs::rename(&tmp, &to).with_context(|| format!("put {} in place", to.display()))?;
+        restored.push(to);
+    }
+    Ok(Restored {
+        pier_version,
+        created_at,
+        restored,
+        kept,
+    })
+}
+
+/// The `.env` of this Pier installation: the first of the usual places that exists.
+pub fn installed_env_file() -> Option<PathBuf> {
+    ENV_FILES.iter().map(PathBuf::from).find(|p| p.is_file())
+}
+
+/// `KEY=VALUE` pairs of an env file, as systemd's `EnvironmentFile=` reads it:
+/// blank lines and `#` comments skipped, one pair of surrounding quotes removed.
+pub fn parse_env_file(text: &str) -> Vec<(String, String)> {
+    text.lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .filter_map(|l| l.split_once('='))
+        .map(|(k, v)| {
+            let v = v.trim();
+            let v = v
+                .strip_prefix('"')
+                .and_then(|v| v.strip_suffix('"'))
+                .or_else(|| v.strip_prefix('\'').and_then(|v| v.strip_suffix('\'')))
+                .unwrap_or(v);
+            (k.trim().to_string(), v.to_string())
+        })
+        .collect()
+}
+
+/// Files an archive may hold besides the manifest.
+const ARCHIVE_FILES: [&str; 5] = [
+    "pier.db",
+    ".env",
+    "tls/cert.pem",
+    "tls/key.pem",
+    "traefik/acme.json",
+];
+
+/// The archive's files as name -> bytes. Anything that is not a plain file
+/// with a known name is refused, so an archive cannot write outside the
+/// places [`restore`] chooses.
+fn read_archive(archive: &Path) -> anyhow::Result<std::collections::BTreeMap<String, Vec<u8>>> {
+    use std::io::Read;
+    let file = File::open(archive).with_context(|| format!("open {}", archive.display()))?;
+    let mut ar = tar::Archive::new(flate2::read::GzDecoder::new(file));
+    let mut out = std::collections::BTreeMap::new();
+    for entry in ar.entries().context("not a .tar.gz archive")? {
+        let mut entry = entry.context("read archive")?;
+        let name = entry.path()?.to_string_lossy().into_owned();
+        if !entry.header().entry_type().is_file()
+            || !(name == MANIFEST || ARCHIVE_FILES.contains(&name.as_str()))
+        {
+            anyhow::bail!("unexpected entry in archive: {name}");
+        }
+        let mut data = Vec::new();
+        entry
+            .read_to_end(&mut data)
+            .with_context(|| format!("read {name} from archive"))?;
+        if out.insert(name.clone(), data).is_some() {
+            anyhow::bail!("{name} appears twice in the archive");
+        }
+    }
+    Ok(out)
+}
+
+/// Where a file is written before it replaces `to`.
+fn staged_path(to: &Path) -> PathBuf {
+    let mut p = to.to_path_buf().into_os_string();
+    p.push(".restore-tmp");
+    PathBuf::from(p)
+}
+
+/// The restored database must open, pass an integrity check and have users.
+fn check_database(path: &Path) -> anyhow::Result<()> {
+    let conn =
+        rusqlite::Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .context("open pier.db from the archive")?;
+    let check: String = conn
+        .query_row("PRAGMA integrity_check", [], |r| r.get(0))
+        .context("check pier.db from the archive")?;
+    if check != "ok" {
+        anyhow::bail!("pier.db in the archive is damaged: {check}");
+    }
+    conn.query_row("SELECT COUNT(*) FROM users", [], |r| r.get::<_, i64>(0))
+        .context("pier.db in the archive has no users table")?;
+    Ok(())
+}
+
+/// Create `dir` and any missing parents, each owned like the directory above
+/// it, so the Pier service can write there after a restore run as root.
+fn ensure_dir(dir: &Path) -> anyhow::Result<()> {
+    if dir.as_os_str().is_empty() || dir.is_dir() {
+        return Ok(());
+    }
+    let parent = dir.parent().unwrap_or(Path::new(""));
+    ensure_dir(parent)?;
+    std::fs::create_dir(dir).with_context(|| format!("create {}", dir.display()))?;
+    match_owner(dir, parent);
+    Ok(())
+}
+
+/// Give `p` the owner and group of `like`.
+#[cfg(unix)]
+fn match_owner(p: &Path, like: &Path) {
+    use std::os::unix::fs::MetadataExt;
+    if let Ok(m) = std::fs::metadata(like) {
+        if let Err(e) = std::os::unix::fs::chown(p, Some(m.uid()), Some(m.gid())) {
+            tracing::warn!("Could not set the owner of {}: {e}", p.display());
+        }
+    }
+}
+
+#[cfg(not(unix))]
+fn match_owner(_p: &Path, _like: &Path) {}
+
+/// Whether version `a` is newer than `b` (`X.Y.Z`; anything unparsable is not newer).
+fn is_newer(a: &str, b: &str) -> bool {
+    let parse = |v: &str| -> Option<Vec<u64>> { v.split('.').map(|n| n.parse().ok()).collect() };
+    match (parse(a), parse(b)) {
+        (Some(a), Some(b)) => a > b,
+        _ => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -353,7 +647,10 @@ mod tests {
         let db_path = data.join("pier.db");
         rusqlite::Connection::open(&db_path)
             .unwrap()
-            .execute_batch("CREATE TABLE t (x INTEGER); INSERT INTO t VALUES (42);")
+            .execute_batch(
+                "CREATE TABLE t (x INTEGER); INSERT INTO t VALUES (42);
+                 CREATE TABLE users (id TEXT);",
+            )
             .unwrap();
         std::fs::write(data.join(".env"), b"PIER_SECRET=abc\n").unwrap();
         let tls = data.join("tls");
@@ -496,6 +793,40 @@ mod tests {
     }
 
     #[test]
+    fn only_real_archive_names_are_accepted() {
+        assert!(is_archive_name("pier-20261215-131708.tar.gz"));
+        for bad in [
+            "pier-20261215.db",
+            "pier-20261215-13170.tar.gz",
+            "pier-2026121a-131708.tar.gz",
+            "../pier-20261215-131708.tar.gz",
+            "pier-20261215/131708.tar.gz",
+            "pier-20261215-131708.tar.gz/..",
+            ".pier-20261215-131708.tar.gz.tmp",
+            "",
+        ] {
+            assert!(!is_archive_name(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn create_now_keeps_seven_archives() {
+        let data = tempfile::tempdir().unwrap();
+        let src = sources(data.path());
+        let dir = src.backup_dir();
+        std::fs::create_dir_all(&dir).unwrap();
+        for day in 1..=7 {
+            touch(&dir, &format!("pier-202612{day:02}-000000.tar.gz"));
+        }
+        let made = create_now(&src).unwrap();
+        let left = archives(&dir);
+        assert_eq!(left.len(), 7);
+        assert!(left.contains(&made));
+        assert!(!dir.join("pier-20261201-000000.tar.gz").exists());
+        assert!(newest_archive_age(&dir).unwrap() < Duration::from_secs(60));
+    }
+
+    #[test]
     fn prune_keeps_the_newest_archives() {
         let dir = tempfile::tempdir().unwrap();
         for day in 1..=9 {
@@ -525,6 +856,201 @@ mod tests {
         assert!(legacy_copies(dir.path()).is_empty());
         let left = std::fs::read_dir(dir.path()).unwrap().count();
         assert_eq!(left, 7, "only the archives remain");
+    }
+
+    /// Restore targets in `dir` that already hold a fresh install's files.
+    fn installed(dir: &Path) -> Targets {
+        let t = Targets {
+            data_dir: dir.join("data"),
+            db_path: dir.join("data/pier.db"),
+            tls_dir: dir.join("data/tls"),
+            env_file: dir.join(".env"),
+        };
+        std::fs::create_dir_all(&t.tls_dir).unwrap();
+        std::fs::write(&t.db_path, b"fresh db").unwrap();
+        std::fs::write(dir.join("data/pier.db-wal"), b"fresh wal").unwrap();
+        std::fs::write(&t.env_file, b"PIER_SECRET=fresh\n").unwrap();
+        std::fs::write(t.tls_dir.join("cert.pem"), b"FRESH CERT").unwrap();
+        t
+    }
+
+    /// An archive with exactly these entries.
+    fn archive_of(dir: &Path, entries: &[(&str, &[u8])]) -> PathBuf {
+        let p = dir.join("custom.tar.gz");
+        let gz = flate2::write::GzEncoder::new(File::create(&p).unwrap(), Default::default());
+        let mut tar = tar::Builder::new(gz);
+        for (name, data) in entries {
+            append(&mut tar, name, data).unwrap();
+        }
+        tar.into_inner().unwrap().finish().unwrap();
+        p
+    }
+
+    fn manifest(format: u32, version: &str) -> Vec<u8> {
+        serde_json::to_vec(&serde_json::json!({
+            "format": format, "pier_version": version, "created_at": "x", "files": []
+        }))
+        .unwrap()
+    }
+
+    /// Every file under `dir`, relative, with its bytes.
+    fn snapshot(dir: &Path) -> std::collections::BTreeMap<PathBuf, Vec<u8>> {
+        let mut out = std::collections::BTreeMap::new();
+        let mut stack = vec![dir.to_path_buf()];
+        while let Some(d) = stack.pop() {
+            for e in std::fs::read_dir(&d).unwrap() {
+                let p = e.unwrap().path();
+                if p.is_dir() {
+                    stack.push(p);
+                } else {
+                    out.insert(
+                        p.strip_prefix(dir).unwrap().to_path_buf(),
+                        std::fs::read(&p).unwrap(),
+                    );
+                }
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn restore_puts_every_file_back_and_keeps_the_old_ones() {
+        let old = tempfile::tempdir().unwrap();
+        let archive = create(&sources(old.path())).unwrap();
+        let new = tempfile::tempdir().unwrap();
+        let t = installed(new.path());
+
+        let done = restore(&archive, &t, "STAMP").unwrap();
+
+        assert_eq!(done.pier_version, env!("CARGO_PKG_VERSION"));
+        assert_eq!(done.restored.len(), 5);
+        assert_eq!(std::fs::read(&t.env_file).unwrap(), b"PIER_SECRET=abc\n");
+        assert_eq!(std::fs::read(t.tls_dir.join("cert.pem")).unwrap(), b"CERT");
+        assert_eq!(std::fs::read(t.tls_dir.join("key.pem")).unwrap(), b"KEY");
+        assert_eq!(
+            std::fs::read(t.data_dir.join("traefik/acme.json")).unwrap(),
+            br#"{"le":{}}"#
+        );
+        let x: i64 = rusqlite::Connection::open(&t.db_path)
+            .unwrap()
+            .query_row("SELECT x FROM t", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(x, 42);
+
+        // The old database's write-ahead log is out of the way, and every
+        // replaced file is kept.
+        assert!(!t.data_dir.join("pier.db-wal").exists());
+        let kept = |p: &str| std::fs::read(new.path().join(p)).unwrap();
+        assert_eq!(kept("data/pier.db.before-restore-STAMP"), b"fresh db");
+        assert_eq!(kept("data/pier.db-wal.before-restore-STAMP"), b"fresh wal");
+        assert_eq!(kept(".env.before-restore-STAMP"), b"PIER_SECRET=fresh\n");
+        assert_eq!(
+            kept("data/tls/cert.pem.before-restore-STAMP"),
+            b"FRESH CERT"
+        );
+        assert_eq!(done.kept.len(), 4);
+
+        // Nothing staged is left behind.
+        assert!(snapshot(new.path())
+            .keys()
+            .all(|p| !p.to_string_lossy().ends_with(".restore-tmp")));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn restored_files_are_owner_only() {
+        use std::os::unix::fs::PermissionsExt;
+        let old = tempfile::tempdir().unwrap();
+        let archive = create(&sources(old.path())).unwrap();
+        let new = tempfile::tempdir().unwrap();
+        let t = installed(new.path());
+        for p in restore(&archive, &t, "S").unwrap().restored {
+            let mode = std::fs::metadata(&p).unwrap().permissions().mode() & 0o777;
+            assert_eq!(mode, 0o600, "{}", p.display());
+        }
+    }
+
+    #[test]
+    fn a_refused_restore_changes_nothing() {
+        let old = tempfile::tempdir().unwrap();
+        let src = sources(old.path());
+        let db = std::fs::read(&src.db_path).unwrap();
+        let db = db.as_slice();
+        let env: &[u8] = b"PIER_SECRET=abc\n";
+        let ok = manifest(FORMAT, env!("CARGO_PKG_VERSION"));
+        let ok = ok.as_slice();
+        let future = manifest(FORMAT + 1, "1.0.0");
+        let newer = manifest(FORMAT, "999.0.0");
+        let no_secret: &[u8] = b"PIER_PORT=8443\n";
+        let bad_db: &[u8] = b"not a database";
+        let stray: &[u8] = b"x";
+        type Entries<'a> = Vec<(&'a str, &'a [u8])>;
+        let cases: Vec<(&str, Entries)> = vec![
+            (
+                "format",
+                vec![
+                    (MANIFEST, future.as_slice()),
+                    ("pier.db", db),
+                    (".env", env),
+                ],
+            ),
+            (
+                "newer",
+                vec![(MANIFEST, newer.as_slice()), ("pier.db", db), (".env", env)],
+            ),
+            ("no manifest", vec![("pier.db", db), (".env", env)]),
+            (
+                "no secret",
+                vec![(MANIFEST, ok), ("pier.db", db), (".env", no_secret)],
+            ),
+            ("no env", vec![(MANIFEST, ok), ("pier.db", db)]),
+            ("no db", vec![(MANIFEST, ok), (".env", env)]),
+            (
+                "bad db",
+                vec![(MANIFEST, ok), ("pier.db", bad_db), (".env", env)],
+            ),
+            (
+                "stray file",
+                vec![
+                    (MANIFEST, ok),
+                    ("pier.db", db),
+                    (".env", env),
+                    ("etc/passwd", stray),
+                ],
+            ),
+        ];
+        for (what, entries) in cases {
+            let dir = tempfile::tempdir().unwrap();
+            let archive = archive_of(dir.path(), &entries);
+            let new = tempfile::tempdir().unwrap();
+            let t = installed(new.path());
+            let before = snapshot(new.path());
+            assert!(restore(&archive, &t, "S").is_err(), "{what}");
+            assert_eq!(snapshot(new.path()), before, "{what}");
+        }
+    }
+
+    #[test]
+    fn env_files_are_read_like_systemd_does() {
+        let pairs = parse_env_file(
+            "# comment\n\nPIER_DATA_DIR=/opt/pier/data\nPIER_SECRET=\"a=b\"\n  PIER_PORT = '8443'\nnot a pair\n",
+        );
+        assert_eq!(
+            pairs,
+            [
+                ("PIER_DATA_DIR".to_string(), "/opt/pier/data".to_string()),
+                ("PIER_SECRET".to_string(), "a=b".to_string()),
+                ("PIER_PORT".to_string(), "8443".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn versions_compare_by_number() {
+        assert!(is_newer("1.10.0", "1.9.9"));
+        assert!(!is_newer("1.7.6", "1.7.6"));
+        assert!(!is_newer("1.7.5", "1.7.6"));
+        assert!(!is_newer("", "1.7.6"));
     }
 
     #[cfg(unix)]

@@ -52,6 +52,7 @@ pub mod service_dns;
 pub mod settings_railpack;
 pub mod sources;
 pub mod system;
+pub mod system_backups;
 pub mod system_logs;
 pub mod tasks;
 pub mod tokens;
@@ -877,6 +878,16 @@ pub fn api_router(state: SharedState) -> Router<SharedState> {
         // reach over every resource here.
         .route("/grants", get(grants::list).post(grants::create))
         .route("/grants/{id}", delete(grants::revoke))
+        // System → Backups → Pier: archives of Pier's own state. Owner-only
+        // because an archive holds PIER_SECRET and the panel TLS key.
+        .route(
+            "/system-backups",
+            get(system_backups::list).post(system_backups::create),
+        )
+        .route(
+            "/system-backups/{name}/download",
+            post(system_backups::download),
+        )
         .route_layer(axum::middleware::from_fn(require_global_owner));
 
     let protected =

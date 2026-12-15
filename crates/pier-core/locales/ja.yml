@@ -2271,6 +2271,19 @@ backups_page:
   manage_storages: "ストレージを管理"
   tab_databases: "データベース"
   tab_export: "環境変数エクスポート"
+  tab_pier: "Pier"
+  pier_title: "Pier のバックアップ"
+  pier_desc: "Pier 自身の毎日のアーカイブ：データベース、.env、パネルの TLS 証明書、Let’s Encrypt の証明書。このサーバーに直近 7 件を保持します。Pier を新しいサーバーへ移す方法は INSTALL.md の「Restoring Pier」を参照してください。"
+  pier_secret_warning: "アーカイブにはパネルのすべてのシークレットを復号する鍵が含まれます。ダウンロードしたコピーは安全な場所に保管してください。"
+  pier_create_now: "今すぐ作成"
+  pier_th_created: "作成日時"
+  pier_th_file: "ファイル"
+  pier_empty: "まだアーカイブはありません。最初のものは Pier の起動 1 分後に作成されます。"
+  pier_download_title: "Pier のバックアップをダウンロード"
+  pier_download_desc: "アーカイブをダウンロードするにはアカウントのパスワードを入力してください。"
+  pier_password_label: "アカウントのパスワード"
+  pier_wrong_password: "パスワードが違います"
+  pier_toast_created: "バックアップを作成しました"
   db_schedules_title: "データベースのバックアップスケジュール"
   db_schedules_desc: "すべてのデータベースのすべてのスケジュールです。1つのデータベースに複数のスケジュールを設定でき、それぞれに独自のcron、保持数、ストレージを指定できます。"
   add_schedule: "スケジュールを追加"
@@ -2805,6 +2818,9 @@ errors:
     grant_not_found: アクセス許可%{v}が見つかりません
   env:
     resource_not_found: リソース%{v}が見つかりません
+  system_backup:
+    too_soon: "%{m} 分以内にバックアップが作成されています。しばらくしてから再試行してください。"
+    not_found: "バックアップが見つかりません"
   export:
     archive_password_short: アーカイブのパスワードは%{n}文字以上にしてください
     target_not_found: サービス、プロジェクト、またはサーバーが見つかりません

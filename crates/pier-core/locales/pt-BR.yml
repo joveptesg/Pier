@@ -2308,6 +2308,19 @@ backups_page:
   manage_storages: "Gerenciar armazenamentos"
   tab_databases: "Bancos de dados"
   tab_export: "Exportar env"
+  tab_pier: "Pier"
+  pier_title: "Backups do Pier"
+  pier_desc: "Um arquivo diário do próprio Pier: o banco de dados, o .env, o certificado TLS do painel e os certificados Let’s Encrypt. Os 7 últimos ficam neste servidor. Para mover o Pier para um servidor novo, veja “Restoring Pier” no INSTALL.md."
+  pier_secret_warning: "O arquivo contém a chave que descriptografa todos os segredos do painel. Guarde as cópias baixadas em local seguro."
+  pier_create_now: "Criar agora"
+  pier_th_created: "Criado"
+  pier_th_file: "Arquivo"
+  pier_empty: "Ainda não há arquivos. O primeiro é criado um minuto após o Pier iniciar."
+  pier_download_title: "Baixar backup do Pier"
+  pier_download_desc: "Digite a senha da sua conta para baixar o arquivo."
+  pier_password_label: "Senha da conta"
+  pier_wrong_password: "Senha incorreta"
+  pier_toast_created: "Backup criado"
   db_schedules_title: "Agendamentos de backup de bancos de dados"
   db_schedules_desc: "Todos os agendamentos de todos os bancos de dados. Um banco pode ter vários agendamentos, cada um com seu próprio cron, retenção e armazenamento."
   add_schedule: "Adicionar agendamento"
@@ -2842,6 +2855,9 @@ errors:
     grant_not_found: Concessão %{v} não encontrada
   env:
     resource_not_found: Recurso %{v} não encontrado
+  system_backup:
+    too_soon: "Um backup foi criado há menos de %{m} min. Tente novamente mais tarde."
+    not_found: "Backup não encontrado"
   export:
     archive_password_short: A senha do arquivo compactado deve ter pelo menos %{n} caracteres
     target_not_found: Serviço, projeto ou servidor não encontrado

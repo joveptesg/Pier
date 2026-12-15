@@ -270,6 +270,44 @@ curl -fsSL https://pier.team/install | sudo bash -s -- --release-tag v1.4.2
 
 ---
 
+## Restoring Pier
+
+Pier archives its own state once a day into `/opt/pier/data/backups/system/` and keeps the last 7. An archive holds:
+
+- the database: users, projects, services, settings;
+- `.env`, including `PIER_SECRET`, the key that decrypts every secret in the database;
+- the panel TLS certificate;
+- the Let's Encrypt certificates.
+
+The owner can make an archive and download it in *Backups → Pier*. Keep a downloaded copy away from this server. Anyone who has it can read every secret in the panel.
+
+The archive does not include the data of your services: database contents and volumes. Those come from your database backups in S3 or from an environment export.
+
+To move Pier to a new server, or to rebuild a broken one:
+
+1. Install Pier on the new server with the one-liner above. Do not create an admin at `/setup`.
+2. Copy the archive to the server and stop Pier:
+
+   ```bash
+   scp pier-20261215-131708.tar.gz root@NEW_SERVER:/root/
+   sudo systemctl stop pier
+   ```
+
+3. Restore, then start Pier:
+
+   ```bash
+   sudo /opt/pier/bin/pier restore /root/pier-20261215-131708.tar.gz
+   sudo systemctl start pier
+   ```
+
+   `pier restore` reads its paths from `/opt/pier/.env` and refuses to run while Pier is running. It checks the whole archive before it changes anything. Every file it replaces is kept as `<name>.before-restore-<time>`. An archive made by a newer Pier needs that version installed first.
+
+4. Log in with the accounts and passwords of the old server, then:
+   - **Redeploy the services.** Pier knows them, but their containers and volumes are still on the old server. Press *Redeploy* on each service. For a database, press *Restore Database* on its page and pick a backup from S3 or upload a file.
+   - **If the IP address changed,** point the DNS records of the panel and of your services at the new address. Servers you added to Pier keep working, because Pier connects to them and not the other way round. If the mesh network is on, press *Apply* in *Servers → Mesh Network* so the other servers learn the new address.
+
+---
+
 ## Management
 
 ```bash

@@ -50,8 +50,9 @@ async fn main() -> Result<()> {
     // boot a second server (with its own data dir under the current directory).
     // `--import-bundle path/to/bundle.json` hydrates a fresh DB from a bundle
     // exported by another core's `/api/v1/servers/{id}/promote-bundle`.
-    const USAGE: &str = "Usage: pier [--import-bundle <bundle.json> | --version | --help]\n\
-                         With no arguments, starts the Pier server.";
+    const USAGE: &str = "Usage: pier [restore <archive.tar.gz> | --import-bundle <bundle.json> | --version | --help]\n\
+                         With no arguments, starts the Pier server.\n\
+                         restore: puts a Pier backup in place of this server's data; stop Pier first.";
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         None => {}
@@ -64,6 +65,7 @@ async fn main() -> Result<()> {
             return Ok(());
         }
         Some("--import-bundle") if args.len() == 2 => return import_bundle_cli(&args[1]),
+        Some("restore") if args.len() == 2 => return restore_cli(&args[1]),
         Some(_) => {
             eprintln!("error: unexpected arguments: {}\n{USAGE}", args.join(" "));
             std::process::exit(2);
@@ -848,6 +850,87 @@ fn import_bundle_cli(path: &str) -> Result<()> {
     for (table, count) in &summary.per_table {
         tracing::info!("  {table}: {count}");
     }
+    Ok(())
+}
+
+/// `pier restore <archive>`: put a Pier backup in place of this server's data.
+///
+/// Paths come from the installation's `.env`, as the service sees them, not
+/// from the shell that runs the command.
+fn restore_cli(archive: &str) -> Result<()> {
+    let archive = std::fs::canonicalize(archive)
+        .map_err(|e| anyhow::anyhow!("cannot open {archive}: {e}"))?;
+    let env_file = system_backup::installed_env_file()
+        .ok_or_else(|| {
+            anyhow::anyhow!(
+                "no Pier installation found (no /opt/pier/.env). Install Pier first, stop it, then restore"
+            )
+        })?;
+    let env_file = std::fs::canonicalize(&env_file)?;
+    let text = std::fs::read_to_string(&env_file)
+        .map_err(|e| anyhow::anyhow!("reading {}: {e}", env_file.display()))?;
+    for (k, v) in system_backup::parse_env_file(&text) {
+        std::env::set_var(k, v);
+    }
+    // Relative paths in .env are relative to the service's working directory,
+    // which is the directory of .env.
+    if let Some(dir) = env_file.parent() {
+        std::env::set_current_dir(dir)?;
+    }
+    let config = PierConfig::from_env();
+
+    if let Err(e) = std::net::TcpListener::bind(config.listen_addr()) {
+        if e.kind() == std::io::ErrorKind::AddrInUse {
+            anyhow::bail!(
+                "Pier is running (port {} is in use). Stop it first: systemctl stop pier",
+                config.port
+            );
+        }
+    }
+
+    let targets = system_backup::Targets {
+        data_dir: config.data_dir.clone(),
+        db_path: config.db_path.clone(),
+        tls_dir: config.tls_cert_dir.clone(),
+        env_file: env_file.clone(),
+    };
+    let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S").to_string();
+    let done = system_backup::restore(&archive, &targets, &stamp)?;
+
+    println!(
+        "Restored a backup of Pier {} made {}:",
+        done.pier_version, done.created_at
+    );
+    for p in &done.restored {
+        println!("  {}", p.display());
+    }
+    if !done.kept.is_empty() {
+        println!("The previous files are kept:");
+        for p in &done.kept {
+            println!("  {}", p.display());
+        }
+    }
+
+    // The restored .env may point Pier at another data directory.
+    let restored_env = std::fs::read_to_string(&env_file).unwrap_or_default();
+    if let Some((_, dir)) = system_backup::parse_env_file(&restored_env)
+        .into_iter()
+        .find(|(k, _)| k == "PIER_DATA_DIR")
+    {
+        let same = std::fs::canonicalize(&dir).ok() == std::fs::canonicalize(&config.data_dir).ok();
+        if !same {
+            println!(
+                "\nWarning: the restored .env sets PIER_DATA_DIR={dir}, but the data was restored to {}. \
+                 Edit {} before starting Pier.",
+                config.data_dir.display(),
+                env_file.display()
+            );
+        }
+    }
+    println!(
+        "\nNext: systemctl start pier, then redeploy the services \
+         (see \"Restoring Pier\" in INSTALL.md)."
+    );
     Ok(())
 }
 

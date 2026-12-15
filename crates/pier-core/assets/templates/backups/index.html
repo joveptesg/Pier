@@ -294,6 +294,69 @@
         </div>
     </div>
 
+    {% if is_owner %}
+    <!-- ── Tab: Pier (archives of Pier's own state, owner only) ── -->
+    <div x-show="tab === 'pier'" x-cloak class="space-y-6">
+        <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800/50 rounded-xl p-5">
+            <div class="flex items-start justify-between gap-3 mb-4">
+                <div>
+                    <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('backups_page.pier_title') }}</h3>
+                    <p class="text-xs text-gray-400 mt-0.5">{{ t('backups_page.pier_desc') }}</p>
+                    <p class="text-xs text-red-500 mt-1">{{ t('backups_page.pier_secret_warning') }}</p>
+                </div>
+                <button @click="createPierBackup()" :disabled="busy" class="shrink-0 px-3 py-1.5 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:opacity-50">
+                    {{ t('backups_page.pier_create_now') }}
+                </button>
+            </div>
+            <div x-show="pierBackups.length > 0" class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-gray-200 dark:border-gray-800">
+                            <th class="text-left py-2 px-2 text-xs font-medium text-gray-500">{{ t('backups_page.pier_th_created') }}</th>
+                            <th class="text-left py-2 px-2 text-xs font-medium text-gray-500">{{ t('backups_page.pier_th_file') }}</th>
+                            <th class="text-left py-2 px-2 text-xs font-medium text-gray-500">{{ t('backups_page.th_size') }}</th>
+                            <th class="py-2 px-2"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template x-for="pb in pierBackups" :key="pb.name">
+                            <tr class="border-b border-gray-100 dark:border-gray-800/50">
+                                <td class="py-2 px-2 text-xs text-gray-500 whitespace-nowrap" x-text="new Date(pb.created_at).toLocaleString()"></td>
+                                <td class="py-2 px-2 font-mono text-xs text-gray-900 dark:text-gray-100 whitespace-nowrap" x-text="pb.name"></td>
+                                <td class="py-2 px-2 text-xs text-gray-500 whitespace-nowrap" x-text="formatBytes(pb.size_bytes)"></td>
+                                <td class="py-2 px-2 text-right">
+                                    <button @click="openPierDownload(pb)" class="p-1 text-gray-400 hover:text-blue-500 rounded transition-colors" title="{{ t('backups_page.download') }}">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                    </button>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+            <p x-show="!loading && pierBackups.length === 0" x-cloak class="text-sm text-gray-400">{{ t('backups_page.pier_empty') }}</p>
+        </div>
+    </div>
+
+    <!-- Pier backup download: always asks for the account password -->
+    <div x-show="pierDl" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50" style="top:0;left:0" @click.self="pierDl = null">
+        <div class="bg-white dark:bg-gray-900 rounded-xl shadow-xl w-full max-w-md mx-4 p-6 space-y-4">
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">{{ t('backups_page.pier_download_title') }}</h3>
+            <p class="font-mono text-xs text-gray-500" x-text="pierDl ? pierDl.name : ''"></p>
+            <p class="text-xs text-gray-500">{{ t('backups_page.pier_download_desc') }}</p>
+            <div>
+                <label class="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">{{ t('backups_page.pier_password_label') }}</label>
+                <input x-model="pierPw" type="password" autocomplete="current-password" @keydown.enter="downloadPierBackup()"
+                       class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button @click="pierDl = null; pierPw = ''" class="px-4 py-2 text-sm text-gray-500">{{ t('common.cancel') }}</button>
+                <button @click="downloadPierBackup()" :disabled="busy || !pierPw" class="px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50">{{ t('backups_page.download') }}</button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
     <!-- DB schedule modal -->
     <div x-show="showDbModal" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50" style="top:0;left:0" @click.self="showDbModal = false">
         <div class="bg-white dark:bg-gray-900 rounded-xl shadow-xl w-full max-w-md mx-4 p-6 space-y-4 max-h-[90vh] overflow-y-auto">
@@ -463,6 +526,7 @@ function backupsPage() {
         tabs: [
             { id: 'databases', label: '{{ t('backups_page.tab_databases') }}' },
             { id: 'export',    label: '{{ t('backups_page.tab_export') }}' },
+            {% if is_owner %}{ id: 'pier',      label: '{{ t('backups_page.tab_pier') }}' },{% endif %}
         ],
         tab: 'databases',
         loading: true, busy: false,
@@ -471,6 +535,7 @@ function backupsPage() {
         selected: [], includeUnassigned: true,
         showDbModal: false, dbEditing: false, dbForm: {}, dbList: [],
         showExpModal: false, expEditing: false, expForm: {}, requirePw: true,
+        pierBackups: [], pierDl: null, pierPw: '',
 
         async init() {
             const pick = () => {
@@ -479,7 +544,7 @@ function backupsPage() {
             };
             pick();
             window.addEventListener('hashchange', pick);
-            await Promise.all([this.loadRefs(), this.loadDb(), this.loadExport()]);
+            await Promise.all([this.loadRefs(), this.loadDb(), this.loadExport(){% if is_owner %}, this.loadPier(){% endif %}]);
             this.loading = false;
         },
         selectTab(id) {
@@ -602,6 +667,47 @@ function backupsPage() {
                 toast('{{ t('resources_detail.toast_backup_deleted') }}');
                 await this.loadDb();
             } catch (e) { toast(e.message, 'error'); }
+        },
+
+        // ── Pier's own backups (owner only) ──
+        async loadPier() {
+            this.pierBackups = await getJson('/api/v1/system-backups') || [];
+        },
+        async createPierBackup() {
+            this.busy = true;
+            try {
+                await api('/api/v1/system-backups', { method: 'POST' });
+                toast('{{ t('backups_page.pier_toast_created') }}');
+            } catch (e) { toast(e.message, 'error'); }
+            finally { await this.loadPier(); this.busy = false; }
+        },
+        openPierDownload(pb) { this.pierPw = ''; this.pierDl = pb; },
+        async downloadPierBackup() {
+            if (!this.pierDl || !this.pierPw) return;
+            this.busy = true;
+            try {
+                const res = await fetch('/api/v1/system-backups/' + encodeURIComponent(this.pierDl.name) + '/download', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: this.pierPw }),
+                });
+                if (res.status === 401) throw new Error('{{ t('backups_page.pier_wrong_password') }}');
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    throw new Error(err.error || '{{ t('common.request_failed') }}');
+                }
+                const blob = await res.blob();
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = this.pierDl.name;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(a.href);
+                this.pierDl = null;
+            } catch (e) { toast(e.message, 'error'); }
+            finally { this.busy = false; this.pierPw = ''; }
         },
 
         // ── Manual env export ──

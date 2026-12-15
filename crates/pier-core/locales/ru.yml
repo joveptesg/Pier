@@ -2381,6 +2381,19 @@ backups_page:
   manage_storages: "Хранилища"
   tab_databases: "Базы данных"
   tab_export: "Экспорт env"
+  tab_pier: "Pier"
+  pier_title: "Бэкапы Pier"
+  pier_desc: "Ежедневный архив самого Pier: база данных, .env, TLS-сертификат панели и сертификаты Let’s Encrypt. На этом сервере хранятся 7 последних. Как перенести Pier на новый сервер — раздел «Restoring Pier» в INSTALL.md."
+  pier_secret_warning: "В архиве лежит ключ, которым расшифровываются все секреты панели. Храните скачанные копии в надёжном месте."
+  pier_create_now: "Создать сейчас"
+  pier_th_created: "Создан"
+  pier_th_file: "Файл"
+  pier_empty: "Архивов пока нет. Первый создаётся через минуту после запуска Pier."
+  pier_download_title: "Скачать бэкап Pier"
+  pier_download_desc: "Введите пароль аккаунта, чтобы скачать архив."
+  pier_password_label: "Пароль аккаунта"
+  pier_wrong_password: "Неверный пароль"
+  pier_toast_created: "Бэкап создан"
   db_schedules_title: "Расписания бэкапов баз данных"
   db_schedules_desc: "Все расписания всех баз данных. У базы может быть несколько расписаний — у каждого свой cron, срок хранения и хранилище."
   add_schedule: "Добавить расписание"
@@ -2915,6 +2928,9 @@ errors:
     grant_not_found: Разрешение %{v} не найдено
   env:
     resource_not_found: Ресурс %{v} не найден
+  system_backup:
+    too_soon: "Бэкап уже создан меньше %{m} мин. назад. Попробуйте позже."
+    not_found: "Бэкап не найден"
   export:
     archive_password_short: Пароль архива должен быть не короче %{n} символов
     target_not_found: Сервис, проект или сервер не найден

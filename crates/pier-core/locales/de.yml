@@ -2307,6 +2307,19 @@ backups_page:
   manage_storages: "Speicher verwalten"
   tab_databases: "Datenbanken"
   tab_export: "Env-Export"
+  tab_pier: "Pier"
+  pier_title: "Pier-Backups"
+  pier_desc: "Ein tägliches Archiv von Pier selbst: die Datenbank, .env, das TLS-Zertifikat des Panels und die Let’s-Encrypt-Zertifikate. Die letzten 7 bleiben auf diesem Server. Wie Sie Pier auf einen neuen Server umziehen, steht unter „Restoring Pier“ in INSTALL.md."
+  pier_secret_warning: "Das Archiv enthält den Schlüssel, mit dem sich alle Geheimnisse des Panels entschlüsseln lassen. Bewahren Sie heruntergeladene Kopien sicher auf."
+  pier_create_now: "Jetzt erstellen"
+  pier_th_created: "Erstellt"
+  pier_th_file: "Datei"
+  pier_empty: "Noch keine Archive. Das erste wird eine Minute nach dem Start von Pier erstellt."
+  pier_download_title: "Pier-Backup herunterladen"
+  pier_download_desc: "Geben Sie Ihr Kontopasswort ein, um das Archiv herunterzuladen."
+  pier_password_label: "Kontopasswort"
+  pier_wrong_password: "Falsches Passwort"
+  pier_toast_created: "Backup erstellt"
   db_schedules_title: "Backup-Zeitpläne für Datenbanken"
   db_schedules_desc: "Alle Zeitpläne aller Datenbanken. Eine Datenbank kann mehrere Zeitpläne haben, jeweils mit eigenem Cron, eigener Aufbewahrung und eigenem Speicher."
   add_schedule: "Zeitplan hinzufügen"
@@ -2886,6 +2899,9 @@ errors:
     grant_not_found: Freigabe %{v} nicht gefunden
   env:
     resource_not_found: Ressource %{v} nicht gefunden
+  system_backup:
+    too_soon: "Vor weniger als %{m} Min. wurde bereits ein Backup erstellt. Versuchen Sie es später erneut."
+    not_found: "Backup nicht gefunden"
   export:
     archive_password_short: Das Archivpasswort muss mindestens %{n} Zeichen lang sein
     target_not_found: Service, Projekt oder Server nicht gefunden

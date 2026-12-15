@@ -2313,6 +2313,19 @@ backups_page:
   manage_storages: "Manage storages"
   tab_databases: "Databases"
   tab_export: "Env export"
+  tab_pier: "Pier"
+  pier_title: "Pier backups"
+  pier_desc: "A daily archive of Pier itself: the database, .env, the panel TLS certificate and the Let’s Encrypt certificates. The last 7 are kept on this server. To move Pier to a new server, see “Restoring Pier” in INSTALL.md."
+  pier_secret_warning: "The archive holds the key that decrypts every secret in the panel. Keep downloaded copies somewhere safe."
+  pier_create_now: "Create now"
+  pier_th_created: "Created"
+  pier_th_file: "File"
+  pier_empty: "No archives yet. The first one is made a minute after Pier starts."
+  pier_download_title: "Download Pier backup"
+  pier_download_desc: "Enter your account password to download the archive."
+  pier_password_label: "Account password"
+  pier_wrong_password: "Wrong password"
+  pier_toast_created: "Backup created"
   db_schedules_title: "Database backup schedules"
   db_schedules_desc: "Every schedule of every database. A database can have several schedules, each with its own cron, retention and storage."
   add_schedule: "Add schedule"
@@ -2834,6 +2847,9 @@ errors:
     grant_not_found: Grant %{v} not found
   env:
     resource_not_found: Resource %{v} not found
+  system_backup:
+    too_soon: "A backup was made less than %{m} min ago. Try again later."
+    not_found: "Backup not found"
   export:
     archive_password_short: Archive password must be at least %{n} characters
     target_not_found: Service, project or server not found

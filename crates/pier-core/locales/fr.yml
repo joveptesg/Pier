@@ -2308,6 +2308,19 @@ backups_page:
   manage_storages: "Gérer les stockages"
   tab_databases: "Bases de données"
   tab_export: "Export env"
+  tab_pier: "Pier"
+  pier_title: "Sauvegardes de Pier"
+  pier_desc: "Une archive quotidienne de Pier lui-même : la base de données, le .env, le certificat TLS du panneau et les certificats Let’s Encrypt. Les 7 dernières sont conservées sur ce serveur. Pour déplacer Pier vers un nouveau serveur, voir « Restoring Pier » dans INSTALL.md."
+  pier_secret_warning: "L’archive contient la clé qui déchiffre tous les secrets du panneau. Conservez les copies téléchargées en lieu sûr."
+  pier_create_now: "Créer maintenant"
+  pier_th_created: "Créée"
+  pier_th_file: "Fichier"
+  pier_empty: "Aucune archive pour l’instant. La première est créée une minute après le démarrage de Pier."
+  pier_download_title: "Télécharger une sauvegarde de Pier"
+  pier_download_desc: "Saisissez le mot de passe de votre compte pour télécharger l’archive."
+  pier_password_label: "Mot de passe du compte"
+  pier_wrong_password: "Mot de passe incorrect"
+  pier_toast_created: "Sauvegarde créée"
   db_schedules_title: "Planifications de sauvegarde des bases de données"
   db_schedules_desc: "Toutes les planifications de toutes les bases de données. Une base peut avoir plusieurs planifications, chacune avec son cron, sa rétention et son stockage."
   add_schedule: "Ajouter une planification"
@@ -2842,6 +2855,9 @@ errors:
     grant_not_found: Autorisation %{v} introuvable
   env:
     resource_not_found: Ressource %{v} introuvable
+  system_backup:
+    too_soon: "Une sauvegarde a été créée il y a moins de %{m} min. Réessayez plus tard."
+    not_found: "Sauvegarde introuvable"
   export:
     archive_password_short: Le mot de passe de l’archive doit comporter au moins %{n} caractères
     target_not_found: Service, projet ou serveur introuvable

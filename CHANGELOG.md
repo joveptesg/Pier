@@ -9,6 +9,16 @@ Update a running panel from **Settings → Updates**.
 
 ## [Unreleased]
 
+### Added
+- **Backups → Pier** tab for the instance owner: the daily archives of Pier
+  itself, a **Create now** button and a download that always asks for the
+  account password, since an archive holds the key that decrypts every secret
+  in the panel. Only the owner sees the tab and can use its API.
+- `pier restore <archive>` puts such an archive in place on a new or rebuilt
+  server: database, `.env`, panel certificate and Let's Encrypt certificates.
+  It checks the whole archive first, refuses to run while Pier is running and
+  keeps every file it replaces. See "Restoring Pier" in INSTALL.md.
+
 ### Changed
 - The service log (`journalctl -u pier`) now records every request that ends
   in a server error, with its route, status and time taken. To log every

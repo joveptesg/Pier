@@ -2262,6 +2262,19 @@ backups_page:
   manage_storages: "管理存储"
   tab_databases: "数据库"
   tab_export: "环境变量导出"
+  tab_pier: "Pier"
+  pier_title: "Pier 备份"
+  pier_desc: "Pier 自身的每日归档：数据库、.env、面板 TLS 证书和 Let’s Encrypt 证书。本服务器保留最近 7 份。如需将 Pier 迁移到新服务器，请参阅 INSTALL.md 中的“Restoring Pier”。"
+  pier_secret_warning: "归档中包含可解密面板全部机密的密钥。请妥善保管下载的副本。"
+  pier_create_now: "立即创建"
+  pier_th_created: "创建时间"
+  pier_th_file: "文件"
+  pier_empty: "暂无归档。Pier 启动一分钟后会创建第一份。"
+  pier_download_title: "下载 Pier 备份"
+  pier_download_desc: "输入账户密码以下载归档。"
+  pier_password_label: "账户密码"
+  pier_wrong_password: "密码错误"
+  pier_toast_created: "备份已创建"
   db_schedules_title: "数据库备份计划"
   db_schedules_desc: "所有数据库的所有计划。一个数据库可以有多个计划，各自拥有独立的 cron、保留数量和存储。"
   add_schedule: "添加计划"
@@ -2780,6 +2793,9 @@ errors:
     grant_not_found: 未找到授权 %{v}
   env:
     resource_not_found: 未找到资源 %{v}
+  system_backup:
+    too_soon: "不到 %{m} 分钟前刚创建过备份，请稍后再试。"
+    not_found: "未找到备份"
   export:
     archive_password_short: 归档密码至少需要 %{n} 个字符
     target_not_found: 未找到服务、项目或服务器
