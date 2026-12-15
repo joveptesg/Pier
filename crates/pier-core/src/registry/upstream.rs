@@ -367,15 +367,18 @@ pub async fn run_gc(state: &Arc<AppState>) -> Result<EvictionStats> {
 /// `max_cache_size_mb = 0` — the loop still ticks but every iteration
 /// no-ops cheaply. Called once at startup from `main.rs`.
 pub fn spawn_gc_task(state: Arc<AppState>) {
-    tokio::spawn(async move {
-        // First tick after 5 minutes — never block startup on a sweep,
-        // and let any boot-time misses cache up first.
-        tokio::time::sleep(Duration::from_secs(300)).await;
-        loop {
-            if let Err(e) = run_gc(&state).await {
-                tracing::warn!("proxy GC: sweep failed: {e:#}");
+    crate::supervise::spawn("npm_cache_gc", move || {
+        let state = state.clone();
+        async move {
+            // First tick after 5 minutes — never block startup on a sweep,
+            // and let any boot-time misses cache up first.
+            tokio::time::sleep(Duration::from_secs(300)).await;
+            loop {
+                if let Err(e) = run_gc(&state).await {
+                    tracing::warn!("proxy GC: sweep failed: {e:#}");
+                }
+                tokio::time::sleep(Duration::from_secs(600)).await;
             }
-            tokio::time::sleep(Duration::from_secs(600)).await;
         }
     });
 }

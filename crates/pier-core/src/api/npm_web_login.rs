@@ -387,13 +387,16 @@ async fn authorize_session(
 /// Drop expired/consumed sessions on a slow timer. Cheap enough to run every
 /// few minutes; mostly there to keep the table from accruing rows forever.
 pub fn spawn_sweep_task(state: SharedState) {
-    tokio::spawn(async move {
-        // Sweep on startup then every 5 minutes.
-        loop {
-            if let Err(e) = sweep_once(&state).await {
-                tracing::warn!("npm web-login sweep failed: {e:#}");
+    crate::supervise::spawn("npm_login_sweep", move || {
+        let state = state.clone();
+        async move {
+            // Sweep on startup then every 5 minutes.
+            loop {
+                if let Err(e) = sweep_once(&state).await {
+                    tracing::warn!("npm web-login sweep failed: {e:#}");
+                }
+                sleep(Duration::from_secs(300)).await;
             }
-            sleep(Duration::from_secs(300)).await;
         }
     });
 }

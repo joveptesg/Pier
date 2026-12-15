@@ -883,27 +883,30 @@ fn should_forward_header(name: &HeaderName) -> bool {
 /// Agents have their own push-based heartbeat (`POST /api/v1/servers/heartbeat`),
 /// so we only poll peers here.
 pub fn spawn_heartbeat_task(state: SharedState) {
-    tokio::spawn(async move {
-        tokio::time::sleep(std::time::Duration::from_secs(5)).await;
-        loop {
-            let peer_ids: Vec<String> = {
-                let Ok(db) = state.db.lock() else {
-                    tokio::time::sleep(std::time::Duration::from_secs(30)).await;
-                    continue;
+    crate::supervise::spawn("peer_heartbeat", move || {
+        let state = state.clone();
+        async move {
+            tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+            loop {
+                let peer_ids: Vec<String> = {
+                    let Ok(db) = state.db.lock() else {
+                        tokio::time::sleep(std::time::Duration::from_secs(30)).await;
+                        continue;
+                    };
+                    db.prepare("SELECT id FROM servers WHERE kind = 'peer'")
+                        .and_then(|mut stmt| {
+                            stmt.query_map([], |row| row.get::<_, String>(0))?
+                                .collect::<Result<Vec<_>, _>>()
+                        })
+                        .unwrap_or_default()
                 };
-                db.prepare("SELECT id FROM servers WHERE kind = 'peer'")
-                    .and_then(|mut stmt| {
-                        stmt.query_map([], |row| row.get::<_, String>(0))?
-                            .collect::<Result<Vec<_>, _>>()
-                    })
-                    .unwrap_or_default()
-            };
-            for id in peer_ids {
-                if let Err(e) = probe_peer(&state, &id).await {
-                    tracing::debug!("Peer {id} probe failed: {e}");
+                for id in peer_ids {
+                    if let Err(e) = probe_peer(&state, &id).await {
+                        tracing::debug!("Peer {id} probe failed: {e}");
+                    }
                 }
+                tokio::time::sleep(std::time::Duration::from_secs(30)).await;
             }
-            tokio::time::sleep(std::time::Duration::from_secs(30)).await;
         }
     });
 }

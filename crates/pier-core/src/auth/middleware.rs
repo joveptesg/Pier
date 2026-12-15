@@ -523,12 +523,15 @@ pub async fn require_auth(
 /// cleared) so the table doesn't grow without bound. Mirrors
 /// `api::npm_web_login::spawn_sweep_task`.
 pub fn spawn_session_gc_task(state: SharedState) {
-    tokio::spawn(async move {
-        loop {
-            if let Err(e) = session_gc_once(&state).await {
-                tracing::warn!("session GC sweep failed: {e:#}");
+    crate::supervise::spawn("session_gc", move || {
+        let state = state.clone();
+        async move {
+            loop {
+                if let Err(e) = session_gc_once(&state).await {
+                    tracing::warn!("session GC sweep failed: {e:#}");
+                }
+                sleep(Duration::from_secs(900)).await;
             }
-            sleep(Duration::from_secs(900)).await;
         }
     });
 }

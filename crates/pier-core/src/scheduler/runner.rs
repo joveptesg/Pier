@@ -27,23 +27,28 @@ const TICK: Duration = Duration::from_secs(60);
 
 /// Spawn the runner. Idempotent at the type level (call once at boot).
 pub fn start(state: SharedState) {
+    // Outlives restarts of the loop, so runs still going stay guarded.
     let in_flight: Arc<Mutex<HashSet<String>>> = Arc::new(Mutex::new(HashSet::new()));
-    tokio::spawn(async move {
-        // Tiny startup grace so DB migrations + other boot work settle
-        // before we start firing things.
-        tokio::time::sleep(Duration::from_secs(5)).await;
+    crate::supervise::spawn("scheduler", move || {
+        let state = state.clone();
+        let in_flight = in_flight.clone();
+        async move {
+            // Tiny startup grace so DB migrations + other boot work settle
+            // before we start firing things.
+            tokio::time::sleep(Duration::from_secs(5)).await;
 
-        // First pass: backfill next_run_at for any row that's missing it,
-        // so the immediate tick has accurate due times.
-        seed_next_run_at(&state);
+            // First pass: backfill next_run_at for any row that's missing it,
+            // so the immediate tick has accurate due times.
+            seed_next_run_at(&state);
 
-        let mut ticker = tokio::time::interval(TICK);
-        // Skip the immediate first tick — we just seeded.
-        ticker.tick().await;
-
-        loop {
+            let mut ticker = tokio::time::interval(TICK);
+            // Skip the immediate first tick — we just seeded.
             ticker.tick().await;
-            run_tick(&state, &in_flight).await;
+
+            loop {
+                ticker.tick().await;
+                run_tick(&state, &in_flight).await;
+            }
         }
     });
 }
@@ -106,7 +111,12 @@ async fn run_tick(state: &SharedState, in_flight: &Arc<Mutex<HashSet<String>>>) 
         let in_flight_cl = in_flight.clone();
         let row_cl = row.clone();
         tokio::spawn(async move {
-            run_one(&state_cl, &row_cl).await;
+            // A panic must not leave the id in `in_flight`: the schedule
+            // would be skipped as "still in flight" from then on.
+            let run = std::panic::AssertUnwindSafe(run_one(&state_cl, &row_cl));
+            if futures_util::FutureExt::catch_unwind(run).await.is_err() {
+                tracing::error!("scheduler: run of schedule {} panicked", row_cl.id);
+            }
             in_flight_cl.lock().await.remove(&row_cl.id);
         });
     }

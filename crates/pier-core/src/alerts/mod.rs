@@ -13,17 +13,20 @@ use types::{AlertMessage, AlertRule, EventKind};
 const DEFAULT_CHECK_INTERVAL_SECS: u64 = 30;
 
 pub fn start_scheduler(state: SharedState) {
-    tokio::spawn(async move {
-        // Small initial delay so DB migrations and other boot tasks settle first.
-        tokio::time::sleep(Duration::from_secs(10)).await;
+    crate::supervise::spawn("alerts", move || {
+        let state = state.clone();
+        async move {
+            // Small initial delay so DB migrations and other boot tasks settle first.
+            tokio::time::sleep(Duration::from_secs(10)).await;
 
-        let mut tick = interval(Duration::from_secs(
-            read_check_interval(&state).unwrap_or(DEFAULT_CHECK_INTERVAL_SECS),
-        ));
-        loop {
-            tick.tick().await;
-            if let Err(e) = run_checks(&state).await {
-                tracing::error!("Alerts scheduler error: {e}");
+            let mut tick = interval(Duration::from_secs(
+                read_check_interval(&state).unwrap_or(DEFAULT_CHECK_INTERVAL_SECS),
+            ));
+            loop {
+                tick.tick().await;
+                if let Err(e) = run_checks(&state).await {
+                    tracing::error!("Alerts scheduler error: {e}");
+                }
             }
         }
     });

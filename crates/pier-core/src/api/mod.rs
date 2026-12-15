@@ -71,12 +71,26 @@ use crate::auth::rbac::guards::{require_global_admin, require_global_owner};
 use crate::state::SharedState;
 
 /// Health check endpoint — no auth required.
+/// Liveness and a coarse verdict. Always HTTP 200 while Pier serves requests:
+/// the installers and the panel's update check only look at the status code.
+/// `status` is `degraded` when Docker does not answer, the database lock was
+/// poisoned by a panic (every DB call fails until Pier restarts), or a
+/// background task keeps panicking (see `supervise`).
 async fn health(State(state): State<SharedState>) -> axum::Json<serde_json::Value> {
     let docker_ok = state.docker.ping().await.is_ok();
+    let database_ok = !state.db.is_poisoned();
+    let failing_tasks = crate::supervise::crash_looping();
+    let status = if docker_ok && database_ok && failing_tasks.is_empty() {
+        "ok"
+    } else {
+        "degraded"
+    };
     axum::Json(serde_json::json!({
-        "status": "ok",
+        "status": status,
         "version": env!("CARGO_PKG_VERSION"),
         "docker": docker_ok,
+        "database": database_ok,
+        "failing_tasks": failing_tasks,
     }))
 }
 

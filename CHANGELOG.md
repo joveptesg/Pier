@@ -14,6 +14,17 @@ Update a running panel from **Settings → Updates**.
   in a server error, with its route, status and time taken. To log every
   request, set `PIER_LOG_LEVEL=info,pier::request_log=debug`. Secrets in
   URLs, such as invitation links, are never written to the log.
+- Background jobs (alerts, scheduled backups, certificate and DNS checks,
+  session cleanup and others) restart on their own if one crashes, and the
+  crash is logged with the job's name. Before, a crashed job stayed stopped
+  until Pier was restarted.
+- `/api/v1/health` now reports `"status": "degraded"` when Docker does not
+  answer, the database is unusable, or a background job keeps crashing, and
+  lists such jobs in `failing_tasks`. It still answers HTTP 200.
+
+### Fixed
+- A schedule whose run crashed was skipped as "still running" on every later
+  run until Pier was restarted.
 
 ## [1.7.6] - 2026-12-15
 

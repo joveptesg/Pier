@@ -25,22 +25,25 @@ const DEFAULT_INTERVAL_SECS: u64 = 45;
 const INITIAL_DELAY_SECS: u64 = 15;
 
 pub fn start_scheduler(state: SharedState) {
-    tokio::spawn(async move {
-        // Wait briefly so migrations and other boot tasks settle before
-        // we start hammering peers. Mirrors `alerts::start_scheduler`.
-        tokio::time::sleep(Duration::from_secs(INITIAL_DELAY_SECS)).await;
+    crate::supervise::spawn("federation_sync", move || {
+        let state = state.clone();
+        async move {
+            // Wait briefly so migrations and other boot tasks settle before
+            // we start hammering peers. Mirrors `alerts::start_scheduler`.
+            tokio::time::sleep(Duration::from_secs(INITIAL_DELAY_SECS)).await;
 
-        let interval_secs = read_interval_setting(&state).unwrap_or(DEFAULT_INTERVAL_SECS);
-        let mut tick = interval(Duration::from_secs(interval_secs));
-        loop {
-            tick.tick().await;
-            match run_sync_pass(&state).await {
-                Ok(count) => {
-                    if count > 0 {
-                        tracing::debug!("federation_sync: refreshed {count} peer(s)");
+            let interval_secs = read_interval_setting(&state).unwrap_or(DEFAULT_INTERVAL_SECS);
+            let mut tick = interval(Duration::from_secs(interval_secs));
+            loop {
+                tick.tick().await;
+                match run_sync_pass(&state).await {
+                    Ok(count) => {
+                        if count > 0 {
+                            tracing::debug!("federation_sync: refreshed {count} peer(s)");
+                        }
                     }
+                    Err(e) => tracing::warn!("federation_sync pass failed: {e}"),
                 }
-                Err(e) => tracing::warn!("federation_sync pass failed: {e}"),
             }
         }
     });

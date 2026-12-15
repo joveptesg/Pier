@@ -22,37 +22,42 @@ const FAILURE_BACKOFF: Duration = Duration::from_secs(300);
 const DOWN_CHECKS_BEFORE_HEAL: u32 = 2;
 
 pub fn start(state: SharedState) {
-    tokio::spawn(async move {
-        let mut down_streak = 0u32;
-        let mut retry_at = Instant::now();
-        loop {
-            tokio::time::sleep(CHECK_INTERVAL).await;
+    crate::supervise::spawn("traefik_watchdog", move || {
+        let state = state.clone();
+        async move {
+            let mut down_streak = 0u32;
+            let mut retry_at = Instant::now();
+            loop {
+                tokio::time::sleep(CHECK_INTERVAL).await;
 
-            if !proxy_enabled(&state) || super::deploy_in_progress() {
-                down_streak = 0;
-                continue;
-            }
-            let running = match super::traefik_status(&state.docker).await {
-                Ok(s) => s.running,
-                Err(_) => continue,
-            };
-            down_streak = if running { 0 } else { down_streak + 1 };
-            if !should_heal(down_streak, Instant::now() >= retry_at) {
-                continue;
-            }
-
-            tracing::warn!("Traefik is not running although the proxy is enabled — redeploying");
-            match heal(&state).await {
-                Ok(version) => {
-                    tracing::info!("Traefik {version} restored by watchdog");
+                if !proxy_enabled(&state) || super::deploy_in_progress() {
                     down_streak = 0;
+                    continue;
                 }
-                Err(e) => {
-                    tracing::error!(
-                        "Watchdog could not restore Traefik: {e}. Next attempt in {}s",
-                        FAILURE_BACKOFF.as_secs()
-                    );
-                    retry_at = Instant::now() + FAILURE_BACKOFF;
+                let running = match super::traefik_status(&state.docker).await {
+                    Ok(s) => s.running,
+                    Err(_) => continue,
+                };
+                down_streak = if running { 0 } else { down_streak + 1 };
+                if !should_heal(down_streak, Instant::now() >= retry_at) {
+                    continue;
+                }
+
+                tracing::warn!(
+                    "Traefik is not running although the proxy is enabled — redeploying"
+                );
+                match heal(&state).await {
+                    Ok(version) => {
+                        tracing::info!("Traefik {version} restored by watchdog");
+                        down_streak = 0;
+                    }
+                    Err(e) => {
+                        tracing::error!(
+                            "Watchdog could not restore Traefik: {e}. Next attempt in {}s",
+                            FAILURE_BACKOFF.as_secs()
+                        );
+                        retry_at = Instant::now() + FAILURE_BACKOFF;
+                    }
                 }
             }
         }

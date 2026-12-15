@@ -36,17 +36,19 @@ pub fn current() -> f32 {
 /// Keeps a single `System` alive and refreshes CPU usage on a fixed cadence, so
 /// every refresh after the first produces a real delta-based reading.
 pub fn spawn_sampler() {
-    tokio::spawn(async move {
-        // First sample. `new_all()` populates the CPU list and takes the
-        // initial reading; the very next refresh yields a usable delta.
-        let mut sys = System::new_all();
-        sys.refresh_cpu_usage();
-        tokio::time::sleep(sysinfo::MINIMUM_CPU_UPDATE_INTERVAL).await;
-
-        loop {
+    crate::supervise::spawn("cpu_sampler", move || {
+        async move {
+            // First sample. `new_all()` populates the CPU list and takes the
+            // initial reading; the very next refresh yields a usable delta.
+            let mut sys = System::new_all();
             sys.refresh_cpu_usage();
-            CPU_USAGE.store(sys.global_cpu_usage().to_bits(), Ordering::Relaxed);
-            tokio::time::sleep(SAMPLE_INTERVAL).await;
+            tokio::time::sleep(sysinfo::MINIMUM_CPU_UPDATE_INTERVAL).await;
+
+            loop {
+                sys.refresh_cpu_usage();
+                CPU_USAGE.store(sys.global_cpu_usage().to_bits(), Ordering::Relaxed);
+                tokio::time::sleep(SAMPLE_INTERVAL).await;
+            }
         }
     });
 }

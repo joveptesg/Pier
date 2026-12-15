@@ -15,18 +15,22 @@ use crate::state::AppState;
 pub fn start_ssl_monitor(state: Arc<AppState>) {
     let data_dir = state.config.data_dir.clone();
 
-    tokio::spawn(async move {
-        // Initial delay: wait 30s for Traefik to start and provision first certs
-        tokio::time::sleep(std::time::Duration::from_secs(30)).await;
+    crate::supervise::spawn("ssl_monitor", move || {
+        let state = state.clone();
+        let data_dir = data_dir.clone();
+        async move {
+            // Initial delay: wait 30s for Traefik to start and provision first certs
+            tokio::time::sleep(std::time::Duration::from_secs(30)).await;
 
-        loop {
-            if let Err(e) = check_certificates(&state, &data_dir).await {
-                tracing::debug!("SSL monitor: {e}");
-            }
-            // Poll every 60s, or sooner if woken by a domain add/remove.
-            tokio::select! {
-                _ = tokio::time::sleep(std::time::Duration::from_secs(60)) => {}
-                _ = state.ssl_notify.notified() => {}
+            loop {
+                if let Err(e) = check_certificates(&state, &data_dir).await {
+                    tracing::debug!("SSL monitor: {e}");
+                }
+                // Poll every 60s, or sooner if woken by a domain add/remove.
+                tokio::select! {
+                    _ = tokio::time::sleep(std::time::Duration::from_secs(60)) => {}
+                    _ = state.ssl_notify.notified() => {}
+                }
             }
         }
     });

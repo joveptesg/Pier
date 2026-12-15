@@ -70,7 +70,9 @@ impl DockerEventBus {
     pub fn spawn(docker: Docker) -> Arc<Self> {
         let (tx, _) = broadcast::channel(CHANNEL_CAPACITY);
         let bus = Arc::new(Self { tx: tx.clone() });
-        tokio::spawn(run_listener(docker, tx));
+        crate::supervise::spawn("docker_events", move || {
+            run_listener(docker.clone(), tx.clone())
+        });
         bus
     }
 

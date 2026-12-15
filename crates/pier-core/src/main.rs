@@ -21,6 +21,7 @@ mod request_log;
 mod s3;
 mod scheduler;
 mod state;
+mod supervise;
 mod sysmetrics;
 mod tasks;
 mod timezone;
@@ -119,55 +120,59 @@ async fn main() -> Result<()> {
     {
         let data_dir = config.data_dir.clone();
         let db_path = config.db_path.clone();
-        tokio::spawn(async move {
-            loop {
-                tokio::time::sleep(std::time::Duration::from_secs(86400)).await;
-                let backup_dir = data_dir.join("backups").join("system");
-                let _ = tokio::fs::create_dir_all(&backup_dir).await;
-                let ts = chrono::Local::now().format("%Y%m%d").to_string();
-                // Backup pier.db. Runs against a live database, so it has to be
-                // a real snapshot rather than a file copy — see db::snapshot_to.
-                let db_backup = backup_dir.join(format!("pier-{ts}.db"));
-                let (src, dst) = (db_path.clone(), db_backup.clone());
-                match tokio::task::spawn_blocking(move || db::snapshot_to(&src, &dst)).await {
-                    Ok(Ok(())) => {}
-                    Ok(Err(e)) => tracing::warn!("System backup pier.db failed: {e}"),
-                    Err(e) => tracing::warn!("System backup pier.db panicked: {e}"),
-                }
-                // Backup .env
-                for env_path in &["/opt/pier/.env", ".env"] {
-                    let p = std::path::Path::new(env_path);
-                    if p.exists() {
-                        let env_backup = backup_dir.join(format!("env-{ts}.bak"));
-                        let _ = tokio::fs::copy(p, &env_backup).await;
-                        break;
+        supervise::spawn("system_backup", move || {
+            let data_dir = data_dir.clone();
+            let db_path = db_path.clone();
+            async move {
+                loop {
+                    tokio::time::sleep(std::time::Duration::from_secs(86400)).await;
+                    let backup_dir = data_dir.join("backups").join("system");
+                    let _ = tokio::fs::create_dir_all(&backup_dir).await;
+                    let ts = chrono::Local::now().format("%Y%m%d").to_string();
+                    // Backup pier.db. Runs against a live database, so it has to be
+                    // a real snapshot rather than a file copy — see db::snapshot_to.
+                    let db_backup = backup_dir.join(format!("pier-{ts}.db"));
+                    let (src, dst) = (db_path.clone(), db_backup.clone());
+                    match tokio::task::spawn_blocking(move || db::snapshot_to(&src, &dst)).await {
+                        Ok(Ok(())) => {}
+                        Ok(Err(e)) => tracing::warn!("System backup pier.db failed: {e}"),
+                        Err(e) => tracing::warn!("System backup pier.db panicked: {e}"),
                     }
-                }
-                // Keep only last 7 backups
-                if let Ok(mut entries) = tokio::fs::read_dir(&backup_dir).await {
-                    let mut files: Vec<std::path::PathBuf> = Vec::new();
-                    while let Ok(Some(entry)) = entries.next_entry().await {
-                        if entry.path().extension().map(|e| e == "db").unwrap_or(false) {
-                            files.push(entry.path());
+                    // Backup .env
+                    for env_path in &["/opt/pier/.env", ".env"] {
+                        let p = std::path::Path::new(env_path);
+                        if p.exists() {
+                            let env_backup = backup_dir.join(format!("env-{ts}.bak"));
+                            let _ = tokio::fs::copy(p, &env_backup).await;
+                            break;
                         }
                     }
-                    files.sort();
-                    while files.len() > 7 {
-                        if let Some(old) = files.first() {
-                            let _ = tokio::fs::remove_file(old).await;
-                            // Also remove matching env backup
-                            let env_name = old
-                                .file_name()
-                                .unwrap_or_default()
-                                .to_string_lossy()
-                                .replace("pier-", "env-")
-                                .replace(".db", ".bak");
-                            let _ = tokio::fs::remove_file(backup_dir.join(env_name)).await;
+                    // Keep only last 7 backups
+                    if let Ok(mut entries) = tokio::fs::read_dir(&backup_dir).await {
+                        let mut files: Vec<std::path::PathBuf> = Vec::new();
+                        while let Ok(Some(entry)) = entries.next_entry().await {
+                            if entry.path().extension().map(|e| e == "db").unwrap_or(false) {
+                                files.push(entry.path());
+                            }
                         }
-                        files.remove(0);
+                        files.sort();
+                        while files.len() > 7 {
+                            if let Some(old) = files.first() {
+                                let _ = tokio::fs::remove_file(old).await;
+                                // Also remove matching env backup
+                                let env_name = old
+                                    .file_name()
+                                    .unwrap_or_default()
+                                    .to_string_lossy()
+                                    .replace("pier-", "env-")
+                                    .replace(".db", ".bak");
+                                let _ = tokio::fs::remove_file(backup_dir.join(env_name)).await;
+                            }
+                            files.remove(0);
+                        }
                     }
+                    tracing::info!("System backup completed: pier.db + .env");
                 }
-                tracing::info!("System backup completed: pier.db + .env");
             }
         });
     }
@@ -356,7 +361,7 @@ async fn main() -> Result<()> {
     // host binary required. Bounds disk usage at ~10 GB / 7 days; tolerates
     // the container being absent (e.g. installs that opted out via
     // PIER_SKIP_RAILPACK=1) because the docker exec just fails harmlessly.
-    tokio::spawn(async {
+    supervise::spawn("buildkit_prune", || async {
         // Wait an hour after boot so a freshly-restarted core doesn't
         // disrupt an in-flight build.
         tokio::time::sleep(std::time::Duration::from_secs(60 * 60)).await;
@@ -700,17 +705,20 @@ async fn main() -> Result<()> {
     // `audit.retention_days_sensitive` (default 365 for password/2FA/setup events).
     {
         let s = state.clone();
-        tokio::spawn(async move {
-            // First tick after 1 hour so we don't compete with startup work.
-            tokio::time::sleep(std::time::Duration::from_secs(3600)).await;
-            loop {
-                let (n, ns) = auth::audit::retention_sweep(&s);
-                if n + ns > 0 {
-                    tracing::info!(
-                        "audit retention: pruned {n} normal + {ns} sensitive auth_events rows"
-                    );
+        supervise::spawn("audit_retention", move || {
+            let s = s.clone();
+            async move {
+                // First tick after 1 hour so we don't compete with startup work.
+                tokio::time::sleep(std::time::Duration::from_secs(3600)).await;
+                loop {
+                    let (n, ns) = auth::audit::retention_sweep(&s);
+                    if n + ns > 0 {
+                        tracing::info!(
+                            "audit retention: pruned {n} normal + {ns} sensitive auth_events rows"
+                        );
+                    }
+                    tokio::time::sleep(std::time::Duration::from_secs(86400)).await;
                 }
-                tokio::time::sleep(std::time::Duration::from_secs(86400)).await;
             }
         });
     }

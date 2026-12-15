@@ -34,60 +34,63 @@ const INITIAL_DELAY_SECS: u64 = 300; // ~5 min after boot
 const DEFAULT_INTERVAL_DAYS: i64 = 7;
 
 pub fn start_scheduler(state: SharedState) {
-    tokio::spawn(async move {
-        // Let migrations, federation sync, and the heartbeat task settle
-        // before we start touching tokens. A rotation triggered before
-        // a fresh agent has finished its first handshake would be
-        // pointless.
-        tokio::time::sleep(Duration::from_secs(INITIAL_DELAY_SECS)).await;
+    crate::supervise::spawn("token_rotation", move || {
+        let state = state.clone();
+        async move {
+            // Let migrations, federation sync, and the heartbeat task settle
+            // before we start touching tokens. A rotation triggered before
+            // a fresh agent has finished its first handshake would be
+            // pointless.
+            tokio::time::sleep(Duration::from_secs(INITIAL_DELAY_SECS)).await;
 
-        let mut tick = interval(Duration::from_secs(TICK_INTERVAL_SECS));
-        loop {
-            tick.tick().await;
-            if !rotation_enabled(&state) {
-                continue;
-            }
-            let interval_days = rotation_interval_days(&state);
-            let cutoff = chrono::Utc::now().timestamp() - interval_days * 86400;
-            let due = match collect_due(&state, cutoff) {
-                Ok(d) => d,
-                Err(e) => {
-                    tracing::warn!("rotation: collect_due failed: {e}");
+            let mut tick = interval(Duration::from_secs(TICK_INTERVAL_SECS));
+            loop {
+                tick.tick().await;
+                if !rotation_enabled(&state) {
                     continue;
                 }
-            };
-            for (id, name) in due {
-                match rotate_token_internal(&state, &id).await {
-                    Ok(outcome) => tracing::info!(
-                        "rotation: agent {name} ({id}) rotated to prefix {} at {}",
-                        outcome.prefix,
-                        outcome.rotated_at
-                    ),
-                    Err(e) => tracing::warn!(
+                let interval_days = rotation_interval_days(&state);
+                let cutoff = chrono::Utc::now().timestamp() - interval_days * 86400;
+                let due = match collect_due(&state, cutoff) {
+                    Ok(d) => d,
+                    Err(e) => {
+                        tracing::warn!("rotation: collect_due failed: {e}");
+                        continue;
+                    }
+                };
+                for (id, name) in due {
+                    match rotate_token_internal(&state, &id).await {
+                        Ok(outcome) => tracing::info!(
+                            "rotation: agent {name} ({id}) rotated to prefix {} at {}",
+                            outcome.prefix,
+                            outcome.rotated_at
+                        ),
+                        Err(e) => tracing::warn!(
                         "rotation: agent {name} ({id}) rotation failed: {e}; will retry next tick"
                     ),
+                    }
                 }
-            }
 
-            // Federation tokens for paired peers follow the same
-            // cadence — the cliff between old and new is shorter for
-            // them (peer's UPDATE happens in-band with the rotate
-            // call) but the pressure for rotation is the same.
-            let due_fed = match collect_due_federation(&state, cutoff) {
-                Ok(d) => d,
-                Err(e) => {
-                    tracing::warn!("rotation: collect_due_federation failed: {e}");
-                    continue;
-                }
-            };
-            for (id, name) in due_fed {
-                match rotate_federation_token_internal(&state, &id).await {
+                // Federation tokens for paired peers follow the same
+                // cadence — the cliff between old and new is shorter for
+                // them (peer's UPDATE happens in-band with the rotate
+                // call) but the pressure for rotation is the same.
+                let due_fed = match collect_due_federation(&state, cutoff) {
+                    Ok(d) => d,
+                    Err(e) => {
+                        tracing::warn!("rotation: collect_due_federation failed: {e}");
+                        continue;
+                    }
+                };
+                for (id, name) in due_fed {
+                    match rotate_federation_token_internal(&state, &id).await {
                     Ok(prefix) => tracing::info!(
                         "rotation: peer {name} ({id}) federation token rotated to {prefix}"
                     ),
                     Err(e) => tracing::warn!(
                         "rotation: peer {name} ({id}) federation rotation failed: {e}; will retry next tick"
                     ),
+                }
                 }
             }
         }
