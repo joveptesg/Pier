@@ -117,13 +117,10 @@ async fn main() -> Result<()> {
         }
     }
 
-    // Daily local backup of pier.db + .env
+    // Daily local backup of Pier's own state (database, .env, TLS, ACME certs)
     {
-        let data_dir = config.data_dir.clone();
-        let db_path = config.db_path.clone();
-        supervise::spawn("system_backup", move || {
-            system_backup::run(data_dir.clone(), db_path.clone())
-        });
+        let sources = system_backup::Sources::from_config(&config);
+        supervise::spawn("system_backup", move || system_backup::run(sources.clone()));
     }
 
     // Check if setup is needed

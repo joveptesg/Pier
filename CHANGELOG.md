@@ -21,6 +21,11 @@ Update a running panel from **Settings → Updates**.
 - `/api/v1/health` now reports `"status": "degraded"` when Docker does not
   answer, the database is unusable, or a background job keeps crashing, and
   lists such jobs in `failing_tasks`. It still answers HTTP 200.
+- The daily copy of Pier's own state is now one archive,
+  `backups/system/pier-YYYYMMDD-HHMMSS.tar.gz`, and besides the database and
+  `.env` it holds the panel's TLS certificate, which agents on other servers
+  are tied to, and the Let's Encrypt certificates. The last 7 archives are
+  kept. Copies in the old format are removed once 7 archives exist.
 
 ### Fixed
 - A schedule whose run crashed was skipped as "still running" on every later
