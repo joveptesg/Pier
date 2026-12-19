@@ -2484,7 +2484,10 @@ errors:
     cluster_use_scale: Cluster-mode services use /scale instead
     no_catalog_id_lb_unsupported: Resource has no catalog_id; LB not supported
     named_volumes_no_multireplica: Catalog item has named volumes; multi-replica scaling is disabled in v1
-    catalog_no_docker_section: Catalog has no docker section
+    scaling_unsupported_source: "Scaling works for catalog services and for services deployed from git"
+    built_not_deployed: "The service has not been built yet: deploy it first, then scale it"
+    built_scale_local_only: "This service is built on the main server and its image exists only there, so its replicas can run only on the main server"
+    compose_scale_needs_domain: "Add a domain to the service first: scaling copies the compose service its domain routes to"
     catalog_no_ports_lb: Catalog has no ports; LB not applicable
     unknown_lb_strategy: "Unknown lb_strategy '%{strategy}' (expected round-robin|weighted|sticky)"
     replicas_min_one: "replicas must be >= 1"

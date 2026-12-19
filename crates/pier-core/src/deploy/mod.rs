@@ -1,6 +1,8 @@
 pub mod build;
+pub(crate) mod compose_scale;
 pub mod deps;
 pub mod rollback;
+pub(crate) mod rolling;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -229,6 +231,7 @@ pub async fn run_pipeline_with_id(
 
     match strategy {
         "dockerfile" => {
+            let previous = rolling::built_previous(&state, &service_id, &stack_name).await;
             match build::docker_build(
                 &state.docker,
                 &context_dir,
@@ -262,6 +265,25 @@ pub async fn run_pipeline_with_id(
 
             log.push_str("Deploying...\n");
             flush_log(&state, &deploy_id, &log);
+
+            let rolled = rolling::roll_built(
+                &state,
+                &service_id,
+                &stack_name,
+                &yaml,
+                previous,
+                &mut |line| {
+                    log.push_str(line);
+                    flush_log(&state, &deploy_id, &log);
+                },
+            )
+            .await;
+            if let Err(e) = rolled {
+                log.push_str(&format!("Deploy failed: {e}\n"));
+                finish_deployment(&state, &deploy_id, &service_id, "failed", &log, start);
+                let _ = tokio::fs::remove_dir_all(&repo_dir).await;
+                return;
+            }
 
             match docker::compose::deploy_stack(
                 &stack_name,
@@ -373,6 +395,13 @@ pub async fn run_pipeline_with_id(
                     // `active`, so non-mesh deployments are byte-identical.
                     let mesh_hosts = mesh_hosts_for_inject(&state);
                     let yaml = inject_mesh_extra_hosts_into_services(&yaml, &mesh_hosts);
+                    // Replicas of the scaled compose service, last: they copy the
+                    // service as rewritten above.
+                    let (yaml, scale) =
+                        compose_scale::apply_saved_scale(&state, &service_id, &stack_name, &yaml);
+                    if let Some((svc, n)) = &scale {
+                        log.push_str(&format!("Scaling: {n} replicas of '{svc}'\n"));
+                    }
 
                     // Move the per-service context dir to the persistent stack dir
                     // so the build context works from a stable location. For
@@ -393,6 +422,29 @@ pub async fn run_pipeline_with_id(
                     // Build and deploy from stack dir — stream output in real-time
                     log.push_str("Building & deploying with docker-compose...\n");
                     flush_log(&state, &deploy_id, &log);
+
+                    // A service running as several replicas with traffic on them is
+                    // replaced one replica at a time: build here, roll below.
+                    let roll = match &scale {
+                        Some((svc, n)) => {
+                            rolling::compose_replicas(
+                                &state,
+                                &service_id,
+                                &stack_name,
+                                &yaml,
+                                svc,
+                                *n,
+                            )
+                            .await
+                        }
+                        None => None,
+                    };
+                    // Kept before anything is pulled or built: a failed rollout
+                    // returns to it.
+                    let previous = match &roll {
+                        Some((replicas, _)) => rolling::keep_previous(replicas).await,
+                        None => None,
+                    };
 
                     // Pull the images of services without `build:` first, so the
                     // log shows one progress line per image instead of compose's
@@ -429,19 +481,22 @@ pub async fn run_pipeline_with_id(
                     } else {
                         String::new()
                     };
+                    // `-f` is not optional: the repo was just moved into this
+                    // same directory, so a repo whose file is named
+                    // `compose.yaml` outranks the cleaned one Pier wrote
+                    // and every injection below is silently discarded.
+                    let compose_cmd = if roll.is_some() {
+                        let flags = if no_cache { " --no-cache --pull" } else { "" };
+                        format!("docker compose -p {stack_name} -f docker-compose.yml build{flags} 2>&1")
+                    } else {
+                        format!(
+                            "{no_cache_build}docker compose -p {} -f docker-compose.yml up -d --build 2>&1",
+                            stack_name
+                        )
+                    };
                     let mut shell_cmd = tokio::process::Command::new("sh");
                     shell_cmd
-                        .args([
-                            "-c",
-                            &format!(
-                                // `-f` is not optional: the repo was just moved into this
-                                // same directory, so a repo whose file is named
-                                // `compose.yaml` outranks the cleaned one Pier wrote
-                                // and every injection below is silently discarded.
-                                "{no_cache_build}docker compose -p {} -f docker-compose.yml up -d --build 2>&1",
-                                stack_name
-                            ),
-                        ])
+                        .args(["-c", &compose_cmd])
                         .current_dir(&stack_dir)
                         .stdout(std::process::Stdio::piped())
                         .stderr(std::process::Stdio::null());
@@ -473,7 +528,49 @@ pub async fn run_pipeline_with_id(
 
                             match proc.wait().await {
                                 Ok(status) if status.success() => {
-                                    // success — continue
+                                    if let Some((replicas, port)) = &roll {
+                                        let target = rolling::Target {
+                                            state: &state,
+                                            service_id: &service_id,
+                                            stack_dir: &stack_dir,
+                                            stack_name: &stack_name,
+                                            port: *port,
+                                        };
+                                        let rolled = rolling::replace_one_by_one(
+                                            &target,
+                                            replicas,
+                                            previous.as_ref(),
+                                            None,
+                                            &mut |line| {
+                                                log.push_str(line);
+                                                flush_log(&state, &deploy_id, &log);
+                                            },
+                                        )
+                                        .await;
+                                        let rest = match rolled {
+                                            Ok(()) => {
+                                                rolling::up_rest(&stack_dir, &stack_name).await
+                                            }
+                                            Err(e) => Err(e),
+                                        };
+                                        match rest {
+                                            Ok(out) => log.push_str(&out),
+                                            Err(e) => {
+                                                log.push_str(&format!("Deploy failed: {e}\n"));
+                                                finish_deployment(
+                                                    &state,
+                                                    &deploy_id,
+                                                    &service_id,
+                                                    "failed",
+                                                    &log,
+                                                    start,
+                                                );
+                                                return;
+                                            }
+                                        }
+                                    }
+                                    // Replicas a scale-down took out of the file.
+                                    compose_scale::remove_stale_replicas(&stack_name, &yaml).await;
                                 }
                                 Ok(_) => {
                                     log.push_str("Deploy failed (non-zero exit)\n");
@@ -547,6 +644,7 @@ pub async fn run_pipeline_with_id(
             // deployment page renders progress live — same cadence as the
             // docker-compose branch above.
             let mut line_count: u32 = 0;
+            let previous = rolling::built_previous(&state, &service_id, &stack_name).await;
             let build_result = build::railpack_build(
                 &context_dir,
                 &image_tag,
@@ -602,6 +700,25 @@ pub async fn run_pipeline_with_id(
             log.push_str("Deploying built image…\n");
             flush_log(&state, &deploy_id, &log);
 
+            let rolled = rolling::roll_built(
+                &state,
+                &service_id,
+                &stack_name,
+                &yaml,
+                previous,
+                &mut |line| {
+                    log.push_str(line);
+                    flush_log(&state, &deploy_id, &log);
+                },
+            )
+            .await;
+            if let Err(e) = rolled {
+                log.push_str(&format!("Deploy failed: {e}\n"));
+                finish_deployment(&state, &deploy_id, &service_id, "failed", &log, start);
+                let _ = tokio::fs::remove_dir_all(&repo_dir).await;
+                return;
+            }
+
             match docker::compose::deploy_stack(&stack_name, &yaml, &state.config, None).await {
                 Ok(output) => {
                     log.push_str(&format!("Deploy: {output}\n"));
@@ -648,7 +765,18 @@ pub async fn run_pipeline_with_id(
     }
 
     // Update ports from compose (works for dockerfile strategy; docker-compose ports already extracted before strip)
-    update_ports_from_compose(&state, &service_id, &compose_content);
+    // A scaled service's `replica_N` rows already describe every binding of
+    // the compose just deployed; re-reading it would add a stray `primary` row
+    // per replica container.
+    let scaled = state
+        .db
+        .lock()
+        .ok()
+        .and_then(|db| build::scaled_replica_slots(&db, &service_id))
+        .is_some();
+    if !scaled {
+        update_ports_from_compose(&state, &service_id, &compose_content);
+    }
     // Nothing in the file to go on? Fall back to what the image exposes, so a
     // compose that publishes nothing still gets a port like every other path.
     // The ports only exist once the stack is up, so publishing them costs one
@@ -1004,24 +1132,37 @@ async fn resolve_clone_url(state: &AppState, svc: &ServiceInfo) -> Result<String
     }
 }
 
+/// Where the deploy key of a stack lives: next to its directory, not in it.
+///
+/// A compose deploy replaces the stack directory with the repository, and the
+/// directory is the build context: a key inside it was deleted by the first
+/// deploy, so every later clone failed, and could have been copied into an
+/// image by `COPY . .`.
+pub(crate) fn deploy_key_file(data_dir: &Path, stack_name: &str) -> PathBuf {
+    data_dir
+        .join("stacks")
+        .join(format!("{stack_name}.deploy_key"))
+}
+
 /// Return the deploy-key path on disk for a stack, if it exists.
 ///
 /// Used by `clone_repo` to wire `GIT_SSH_COMMAND` for SSH clones of
 /// Deploy-Key-flow resources. Returns `None` for HTTPS-only flows
 /// (Public Repo, GitHub App), so the caller can pass it through
-/// unconditionally without checking the resource type.
+/// unconditionally without checking the resource type. A key still in the
+/// stack directory, where earlier versions kept it, is moved out first.
 fn deploy_key_path_for(state: &AppState, stack_name: &str) -> Option<std::path::PathBuf> {
-    let key_path = state
+    let key_path = deploy_key_file(&state.config.data_dir, stack_name);
+    let legacy = state
         .config
         .data_dir
         .join("stacks")
         .join(stack_name)
         .join("deploy_key");
-    if key_path.exists() {
-        Some(key_path)
-    } else {
-        None
+    if !key_path.exists() && legacy.exists() {
+        let _ = std::fs::rename(&legacy, &key_path);
     }
+    key_path.exists().then_some(key_path)
 }
 
 /// Update deployment record and service status on completion.

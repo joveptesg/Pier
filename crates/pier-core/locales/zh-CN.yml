@@ -2430,7 +2430,10 @@ errors:
     cluster_use_scale: 集群模式服务请改用 /scale
     no_catalog_id_lb_unsupported: 资源没有 catalog_id；不支持负载均衡
     named_volumes_no_multireplica: 目录项含有命名卷；v1 中已禁用多副本扩展
-    catalog_no_docker_section: 目录没有 docker 部分
+    scaling_unsupported_source: "扩展适用于目录服务和从 git 部署的服务"
+    built_not_deployed: "服务尚未构建：请先部署，再进行扩展"
+    built_scale_local_only: "此服务在主服务器上构建，镜像只存在于那里，因此其副本只能在主服务器上运行"
+    compose_scale_needs_domain: "请先为服务添加域名：扩展会复制域名所指向的 compose 服务"
     catalog_no_ports_lb: 目录没有端口；不适用负载均衡
     unknown_lb_strategy: "未知的 lb_strategy '%{strategy}'（应为 round-robin|weighted|sticky）"
     replicas_min_one: "replicas 必须 >= 1"

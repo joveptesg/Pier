@@ -2565,7 +2565,10 @@ errors:
     cluster_use_scale: Для сервисов в кластерном режиме используйте /scale
     no_catalog_id_lb_unsupported: У ресурса нет catalog_id; балансировщик нагрузки не поддерживается
     named_volumes_no_multireplica: У шаблона каталога есть именованные тома; масштабирование на несколько реплик в v1 отключено
-    catalog_no_docker_section: В шаблоне каталога нет секции docker
+    scaling_unsupported_source: "Масштабирование доступно для сервисов из каталога и для сервисов из git"
+    built_not_deployed: "Сервис ещё не собран: сначала разверните его, затем масштабируйте"
+    built_scale_local_only: "Сервис собирается на основном сервере, и его образ есть только там, поэтому реплики можно запускать только на основном сервере"
+    compose_scale_needs_domain: "Сначала добавьте сервису домен: масштабирование копирует compose-сервис, на который указывает домен"
     catalog_no_ports_lb: В шаблоне каталога нет портов; балансировщик неприменим
     unknown_lb_strategy: "Неизвестная lb_strategy «%{strategy}» (ожидается round-robin|weighted|sticky)"
     replicas_min_one: "replicas должно быть >= 1"

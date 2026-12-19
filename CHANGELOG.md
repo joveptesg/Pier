@@ -9,6 +9,8 @@ Update a running panel from **Settings → Updates**.
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-19
+
 ### Security
 - Hardened how file paths and names from service settings are handled: the
   compose file, Dockerfile and root directory of a git service must stay
@@ -34,6 +36,55 @@ Update a running panel from **Settings → Updates**.
   text.
 
 ### Fixed
+- Scaling now works for services deployed from git that build from a
+  Dockerfile or with Railpack. "Apply" on the Scaling tab used to fail with
+  "Catalog has no docker section". The replicas run on the main server,
+  where the image is built. A git push, redeploy or restart keeps all of them
+  instead of going back to one container.
+- Services deployed from git with their own docker-compose file can be
+  scaled too. The replicas copy the compose service the domain routes to,
+  even when the file sets a `container_name` or a fixed host port; the image
+  is built once and Traefik balances the domain across all copies. Other
+  services of the stack keep one container. Changing the number of replicas
+  starts or stops only the copies added or removed, so the running
+  containers keep serving. The service needs a domain before it is scaled.
+- Redeploying a service that runs as several replicas, by a git push or the
+  Redeploy button, no longer takes its domain down. The new image is built
+  first, then the replicas are replaced one at a time: each leaves the
+  Traefik route, is recreated, and comes back once it accepts connections
+  on its port, while the others keep serving. Before, every replica was
+  recreated at once and the domain answered 502 for several seconds. Pier
+  waits for a new replica as long as its container keeps running, up to 30
+  minutes, so a slow start (Rails, a JVM, migrations at start) is fine. If
+  the new version stops, restarts or never answers, the deploy is marked
+  failed with the container's last output, and the replicas already replaced
+  are returned to the previous version one at a time, so the whole service
+  keeps running the previous version with all its replicas. A service with
+  one container is redeployed as before.
+- Pier rewrites a service's Traefik route file in one step. Traefik could read
+  the file while it was half written, drop the service's domains and answer
+  404 for a couple of seconds, which could happen whenever a route changed,
+  for example on a deploy or a domain edit.
+- A scaled service keeps its load-balanced route when it is redeployed or
+  its domains are edited. Before, the route was rewritten to point at a
+  single container, and requests failed until scaling was applied again.
+- The Scaling tab of a service that was never scaled showed its running
+  container as "0/1 running".
+- Services created from "Public Repository" or "Private Repository (Deploy
+  Key)" with a Dockerfile now have their repository, branch and build method
+  filled in on the Git tab. Before, only the first deploy used the
+  repository: a push deployed nothing, a redeploy rebuilt the first copy of
+  the code, and scaling was refused until the Git tab was filled in by hand.
+  Services created this way earlier still need the Git tab filled in once.
+- A service from "Private Repository (Deploy Key)" built with
+  docker-compose failed every deploy after the first with "Host key
+  verification failed": the first deploy deleted its key. The key is now
+  kept beside the stack's directory instead of inside it, which also keeps it
+  out of the image build context. Keys of existing services move there on
+  their next deploy.
+- Cloning over SSH with a deploy key no longer writes "Could not stat
+  .ssh: Permission denied" and "Failed to add the host to the list of known
+  hosts" to the deploy log.
 - Monorepo services with a root directory: "docker-compose.yml in git" and
   "Re-read ports from git" now read the compose file from the service's own
   directory, as the deploy does. They used to fail with an internal error, or
@@ -42,6 +93,8 @@ Update a running panel from **Settings → Updates**.
   yet" until the stream was started; while the log is loading it says so.
   Opening the Logs or Domains tab of a git service no longer clones its
   repository: the list of services comes from the deployed compose file.
+- The Details card on a service's Overview wraps a long image name or
+  project ID instead of running past the card's right edge.
 
 ## [1.7.8] - 2026-12-15
 
@@ -346,7 +399,8 @@ Update a running panel from **Settings → Updates**.
 
 First versioned release.
 
-[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.7.8...HEAD
+[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/joveptesg/Pier/compare/v1.7.8...v1.8.0
 [1.7.8]: https://github.com/joveptesg/Pier/compare/v1.7.7...v1.7.8
 [1.7.7]: https://github.com/joveptesg/Pier/compare/v1.7.6...v1.7.7
 [1.7.6]: https://github.com/joveptesg/Pier/compare/v1.7.5...v1.7.6

@@ -768,15 +768,195 @@ pub(crate) fn build_domain_targets(
             compose_service: compose_svc.clone(),
             target_url: url,
             strip_prefix: *strip_prefix,
+            extra_upstreams: Vec::new(),
+            sticky_cookie: None,
         });
     }
+
+    // A scaled git compose service: its domains balance over every replica.
+    if let Some(plan) = crate::deploy::compose_scale::lb_plan(state, service_id) {
+        for t in &mut targets {
+            let routes_to = t.compose_service.as_deref().unwrap_or(&plan.first_service);
+            if routes_to == plan.service {
+                t.extra_upstreams = plan
+                    .replica_containers
+                    .iter()
+                    .map(|c| crate::deploy::compose_scale::with_host(&t.target_url, c))
+                    .collect();
+                t.sticky_cookie = plan.sticky_cookie.clone();
+            }
+        }
+    }
+
+    // A replica being replaced by a rolling update is out of the route.
+    for t in &mut targets {
+        if t.extra_upstreams.is_empty() {
+            continue;
+        }
+        let mut all = vec![std::mem::take(&mut t.target_url)];
+        all.append(&mut t.extra_upstreams);
+        let mut kept =
+            crate::deploy::rolling::without_draining(service_id, all, |u| u.as_str()).into_iter();
+        t.target_url = kept.next().unwrap_or_default();
+        t.extra_upstreams = kept.collect();
+    }
     Ok(targets)
+}
+
+/// Write the Traefik route of a service scaled through the load balancer:
+/// every replica in `service_replicas` becomes an upstream, balanced with the
+/// stored strategy.
+///
+/// Returns `Ok(false)` and writes nothing for a service that was never scaled
+/// (no `replica_N` port rows), for a database cluster, and for a service with
+/// no active domains — the caller then writes the ordinary route.
+pub(crate) fn regenerate_lb_for_service(state: &AppState, service_id: &str) -> AppResult<bool> {
+    let (name, strategy, sticky_cookie, container_port, replicas, domains) = {
+        let db = state
+            .db
+            .lock()
+            .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+        let (name, cluster_mode, strategy, sticky_cookie): (
+            String,
+            Option<String>,
+            String,
+            Option<String>,
+        ) = db
+            .query_row(
+                "SELECT name, cluster_mode, lb_strategy, lb_sticky_cookie
+                 FROM services WHERE id = ?1",
+                [service_id],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+            )
+            .map_err(|_| {
+                AppError::NotFound(crate::i18n::te_args(
+                    "errors.domains.service_not_found",
+                    &[("name", service_id)],
+                ))
+            })?;
+        if cluster_mode.as_deref() == Some("cluster") {
+            return Ok(false);
+        }
+        let Some(slots) = crate::deploy::build::scaled_replica_slots(&db, service_id) else {
+            return Ok(false);
+        };
+        let Some(container_port) = slots
+            .first()
+            .and_then(|(_, ports)| ports.first())
+            .map(|p| p.2)
+        else {
+            return Ok(false);
+        };
+
+        // (server_id, replica_idx, host_port, weight, is_local, host)
+        let mut stmt = db.prepare(
+            "SELECT COALESCE(r.server_id, ''), r.replica_idx, r.host_port, r.weight,
+                    COALESCE(s.is_local, 1), COALESCE(s.host, '')
+             FROM service_replicas r LEFT JOIN servers s ON s.id = r.server_id
+             WHERE r.service_id = ?1 ORDER BY r.rowid",
+        )?;
+        let replicas: Vec<(String, i64, i64, i64, bool, String)> = stmt
+            .query_map([service_id], |row| {
+                Ok((
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?,
+                    row.get(5)?,
+                ))
+            })?
+            .filter_map(|r| r.ok())
+            .collect();
+
+        let mut stmt = db.prepare(
+            "SELECT domain, COALESCE(path_prefix, ''), strip_prefix
+             FROM domains WHERE service_id = ?1 AND is_active = 1",
+        )?;
+        let domains: Vec<(String, bool, bool)> = stmt
+            .query_map([service_id], |row| {
+                let domain: String = row.get(0)?;
+                let path_prefix: String = row.get(1)?;
+                let strip: i32 = row.get(2)?;
+                let hostname = domain.split('/').next().unwrap_or_default().to_string();
+                let routed = if path_prefix.is_empty() {
+                    domain
+                } else {
+                    format!("{hostname}{path_prefix}")
+                };
+                Ok((routed, true, strip != 0))
+            })?
+            .filter_map(|r| r.ok())
+            .collect();
+        (
+            name,
+            strategy,
+            sticky_cookie,
+            container_port,
+            replicas,
+            domains,
+        )
+    };
+    if replicas.is_empty() || domains.is_empty() {
+        return Ok(false);
+    }
+
+    // Upstream naming matches the containers `load_balance` deploys: a lone
+    // replica on a server keeps the stack's name, several get `-<idx>`, and a
+    // replica on another server is reached through its published port.
+    let name_slug = name.to_lowercase().replace(' ', "-");
+    let upstreams: Vec<config::LbUpstream> = replicas
+        .iter()
+        .map(|(server_id, idx, host_port, weight, is_local, host)| {
+            let url = if *is_local {
+                let alone = replicas.iter().filter(|r| &r.0 == server_id).count() == 1;
+                if alone {
+                    format!("http://pier-{name_slug}:{container_port}")
+                } else {
+                    format!("http://pier-{name_slug}-{idx}:{container_port}")
+                }
+            } else {
+                format!("http://{host}:{host_port}")
+            };
+            config::LbUpstream {
+                url,
+                weight: (*weight).max(1) as u32,
+            }
+        })
+        .collect();
+    let upstreams =
+        crate::deploy::rolling::without_draining(service_id, upstreams, |u| u.url.as_str());
+
+    let strategy = config::LbStrategy::parse(&strategy).unwrap_or(config::LbStrategy::RoundRobin);
+    let lb = config::LbConfig {
+        strategy,
+        sticky_cookie: if strategy == config::LbStrategy::Sticky {
+            sticky_cookie.or_else(|| Some("PIER_SESSION".to_string()))
+        } else {
+            None
+        },
+    };
+    config::regenerate_service_config_lb(
+        &state.config.data_dir,
+        service_id,
+        &domains,
+        &upstreams,
+        &lb,
+    )
+    .map_err(|e| anyhow::anyhow!("Write Traefik config: {e}"))?;
+    Ok(true)
 }
 
 /// Write the local core's Traefik dynamic config for a service. For services
 /// deployed on a REMOTE agent, use [`regenerate_for_service_routed`] instead —
 /// the config belongs on that agent's own Traefik.
+///
+/// A scaled service gets its load-balanced route back rather than a route to
+/// a single container, so a redeploy or a domain edit keeps every replica.
 pub(crate) fn regenerate_for_service(state: &AppState, service_id: &str) -> AppResult<()> {
+    if regenerate_lb_for_service(state, service_id)? {
+        return Ok(());
+    }
     let targets = build_domain_targets(state, service_id)?;
     config::regenerate_service_config_multi(&state.config.data_dir, service_id, &targets)
         .map_err(|e| anyhow::anyhow!("Write Traefik config: {e}"))?;

@@ -2536,7 +2536,10 @@ errors:
     cluster_use_scale: Für Services im Cluster-Modus stattdessen /scale verwenden
     no_catalog_id_lb_unsupported: Die Ressource hat keine catalog_id; LB wird nicht unterstützt
     named_volumes_no_multireplica: Der Katalogeintrag hat benannte Volumes; Skalierung auf mehrere Replikate ist in v1 deaktiviert
-    catalog_no_docker_section: Der Katalog hat keinen docker-Abschnitt
+    scaling_unsupported_source: "Skalierung ist für Katalogdienste und für aus Git bereitgestellte Dienste möglich"
+    built_not_deployed: "Der Dienst wurde noch nicht gebaut: zuerst bereitstellen, dann skalieren"
+    built_scale_local_only: "Dieser Dienst wird auf dem Hauptserver gebaut und sein Image existiert nur dort, daher können seine Replikate nur auf dem Hauptserver laufen"
+    compose_scale_needs_domain: "Fügen Sie dem Dienst zuerst eine Domain hinzu: Die Skalierung kopiert den Compose-Dienst, auf den seine Domain zeigt"
     catalog_no_ports_lb: Der Katalog hat keine Ports; LB nicht anwendbar
     unknown_lb_strategy: "Unbekannte lb_strategy „%{strategy}“ (erwartet: round-robin|weighted|sticky)"
     replicas_min_one: "replicas muss >= 1 sein"

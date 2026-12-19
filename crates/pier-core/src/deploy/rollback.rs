@@ -66,9 +66,26 @@ pub async fn rollback_service(state: Arc<AppState>, service_id: String) -> Resul
         })
         .unwrap_or(3000);
 
+    // A scaled service rolls back every replica, keeping the containers its
+    // load-balanced route points at.
+    let scaled = state
+        .db
+        .lock()
+        .ok()
+        .and_then(|db| super::build::scaled_replica_slots(&db, &service_id));
+
     // Generate compose with previous image
-    let yaml = format!(
-        "services:\n\
+    let yaml = if let Some(slots) = scaled {
+        super::build::compose_for_image_replicas(
+            &stack_name,
+            &previous_image,
+            &service_id,
+            &super::build::service_network_name(&state, &service_id),
+            &slots,
+        )
+    } else {
+        format!(
+            "services:\n\
          \x20 app:\n\
          \x20   image: {previous_image}\n\
          \x20   container_name: {stack_name}\n\
@@ -77,7 +94,8 @@ pub async fn rollback_service(state: Arc<AppState>, service_id: String) -> Resul
          \x20   restart: unless-stopped\n\
          \x20   labels:\n\
          \x20     pier.service.id: \"{service_id}\"\n"
-    );
+        )
+    };
 
     // Down existing + deploy with old image
     let _ = docker::compose::down_stack(&stack_name, &state.config).await;

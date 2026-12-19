@@ -1950,11 +1950,12 @@ async fn create_git_deploy(
                     "errors.resources.ssh_deploy_key_required",
                 )));
             }
-            let stack_dir = state.config.data_dir.join("stacks").join(stack_name);
-            tokio::fs::create_dir_all(&stack_dir)
-                .await
-                .map_err(|e| AppError::Internal(anyhow::anyhow!("Create stack dir: {e}")))?;
-            let key_path = stack_dir.join("deploy_key");
+            let key_path = crate::deploy::deploy_key_file(&state.config.data_dir, stack_name);
+            if let Some(dir) = key_path.parent() {
+                tokio::fs::create_dir_all(dir)
+                    .await
+                    .map_err(|e| AppError::Internal(anyhow::anyhow!("Create stacks dir: {e}")))?;
+            }
             tokio::fs::write(&key_path, &deploy_key)
                 .await
                 .map_err(|e| AppError::Internal(anyhow::anyhow!("Write deploy key: {e}")))?;
@@ -2050,7 +2051,7 @@ async fn create_git_deploy(
             )));
         }
 
-        let key_path = stack_dir.join("deploy_key");
+        let key_path = crate::deploy::deploy_key_file(&state.config.data_dir, stack_name);
         tokio::fs::write(&key_path, &deploy_key)
             .await
             .map_err(|e| AppError::Internal(anyhow::anyhow!("Write deploy key: {e}")))?;
@@ -2066,7 +2067,7 @@ async fn create_git_deploy(
 
         // Git clone with SSH key
         let key_path_str = key_path.to_string_lossy().to_string();
-        let ssh_command = format!("ssh -i {} -o StrictHostKeyChecking=no", key_path_str);
+        let ssh_command = format!("ssh -i {} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR", key_path_str);
 
         let clone_output = tokio::process::Command::new("git")
             .args(["clone", "--depth", "1", "--branch", &branch, "--", &git_url])
@@ -2210,6 +2211,26 @@ async fn create_git_deploy(
             )?;
             Ok(())
         });
+        // The git coordinates make this a pipeline service, so push, redeploy
+        // and scaling clone fresh code instead of rebuilding this first clone.
+        // The pipeline builds `Dockerfile` from `root_path`, so only a file of
+        // that name maps onto it; any other name keeps the one-off build.
+        if dockerfile_name == "Dockerfile" {
+            let root_path = std::path::Path::new(&dockerfile_in_repo)
+                .parent()
+                .map(|p| p.to_string_lossy().replace('\\', "/"))
+                .filter(|p| !p.is_empty() && p != ".");
+            let (url_row, branch_row, sid_row) =
+                (git_url.clone(), branch.clone(), service_id.clone());
+            let _ = with_db(state, |db| {
+                db.execute(
+                    "UPDATE services SET git_repo_url = ?1, git_branch = ?2,
+                        build_strategy = 'dockerfile', root_path = ?3 WHERE id = ?4",
+                    rusqlite::params![url_row, branch_row, root_path, sid_row],
+                )?;
+                Ok(())
+            });
+        }
     }
 
     // Deploy in the background — the image build can run for minutes and must
@@ -4247,13 +4268,25 @@ pub async fn load_balance(
 ) -> AppResult<impl IntoResponse> {
     enforce_resource_role(&state, &user, &id, ProjectRole::Editor)?;
     // ── Step 1. Read service row ──────────────────────────────────
-    let (name, catalog_id, env_json, network_id, current_server_id, cluster_mode) = {
+    #[allow(clippy::type_complexity)]
+    let (
+        name,
+        catalog_id,
+        env_json,
+        network_id,
+        current_server_id,
+        cluster_mode,
+        git_repo_url,
+        build_strategy,
+        current_image,
+    ) = {
         let db = state
             .db
             .lock()
             .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
         db.query_row(
-            "SELECT name, catalog_id, env_json, network_id, server_id, cluster_mode
+            "SELECT name, catalog_id, env_json, network_id, server_id, cluster_mode,
+                    git_repo_url, build_strategy, image
              FROM services WHERE id = ?1",
             [&id],
             |row| {
@@ -4264,6 +4297,9 @@ pub async fn load_balance(
                     row.get::<_, Option<String>>(3)?,
                     row.get::<_, Option<String>>(4)?,
                     row.get::<_, Option<String>>(5)?,
+                    row.get::<_, Option<String>>(6)?,
+                    row.get::<_, Option<String>>(7)?,
+                    row.get::<_, Option<String>>(8)?,
                 ))
             },
         )
@@ -4281,46 +4317,103 @@ pub async fn load_balance(
         )));
     }
 
-    let catalog_id = catalog_id.ok_or_else(|| {
-        AppError::BadRequest(crate::i18n::te(
-            "errors.resources.no_catalog_id_lb_unsupported",
-        ))
-    })?;
-
-    let item = state
-        .catalog
-        .iter()
-        .find(|i| i.meta.id == catalog_id)
-        .ok_or_else(|| {
-            AppError::BadRequest(crate::i18n::te_args(
-                "errors.resources.catalog_template_not_found",
-                &[("name", &catalog_id)],
-            ))
-        })?
-        .clone();
-
-    // Reject volume-owning templates (v1: risk of corruption with N writers).
-    if !item.volumes.is_empty() {
-        return Err(AppError::Conflict(crate::i18n::te(
-            "errors.resources.named_volumes_no_multireplica",
-        )));
+    // A git repo deployed with its own compose file scales one of its
+    // services inside that file; the rest of this handler is per-container.
+    if crate::deploy::compose_scale::is_git_compose(
+        git_repo_url.as_deref(),
+        build_strategy.as_deref(),
+    ) {
+        return load_balance_compose(&state, &id, &name, &body).await;
     }
 
-    if item.docker.is_none() {
-        return Err(AppError::BadRequest(crate::i18n::te(
-            "errors.resources.catalog_no_docker_section",
-        )));
+    // Where the replicas' image comes from: a catalog template, or the image
+    // Pier built from the service's git repo (Dockerfile / Railpack build
+    // pack). A git repo deployed with its own docker-compose file is neither.
+    enum ScaleSource {
+        Catalog(Box<crate::catalog::CatalogItem>),
+        Built(String),
     }
+    let builds_image = git_repo_url
+        .as_deref()
+        .is_some_and(|u| !u.trim().is_empty())
+        && matches!(
+            build_strategy.as_deref().unwrap_or("dockerfile"),
+            "dockerfile" | "railpack"
+        );
 
-    // Pick primary container port (first catalog port, deterministic order).
-    let mut port_entries: Vec<(&String, &crate::catalog::PortConfig)> = item.ports.iter().collect();
-    port_entries.sort_by_key(|(k, _)| (*k).clone());
-    let (primary_port_name, primary_port) = port_entries
-        .first()
-        .map(|(k, v)| ((*k).clone(), v.internal))
-        .ok_or_else(|| {
-            AppError::BadRequest(crate::i18n::te("errors.resources.catalog_no_ports_lb"))
+    let (source, primary_port_name, primary_port) = if builds_image {
+        // `image` reads `git: <url>` until the first build stores a tag.
+        let tag = current_image
+            .filter(|i| !i.is_empty() && !i.starts_with("git: "))
+            .ok_or_else(|| {
+                AppError::Conflict(crate::i18n::te("errors.resources.built_not_deployed"))
+            })?;
+        let port: Option<u16> = {
+            let db = state
+                .db
+                .lock()
+                .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+            db.query_row(
+                "SELECT container_port FROM port_allocations
+                 WHERE service_id = ?1 AND protocol != 'udp' ORDER BY rowid LIMIT 1",
+                [&id],
+                |row| row.get::<_, i64>(0),
+            )
+            .ok()
+            .map(|p| p as u16)
+        };
+        let port = port.ok_or_else(|| {
+            AppError::Conflict(crate::i18n::te("errors.resources.built_not_deployed"))
         })?;
+        (ScaleSource::Built(tag), "primary".to_string(), port)
+    } else {
+        let catalog_id = catalog_id.ok_or_else(|| {
+            AppError::BadRequest(crate::i18n::te(
+                "errors.resources.no_catalog_id_lb_unsupported",
+            ))
+        })?;
+
+        let item = state
+            .catalog
+            .iter()
+            .find(|i| i.meta.id == catalog_id)
+            .ok_or_else(|| {
+                AppError::BadRequest(crate::i18n::te_args(
+                    "errors.resources.catalog_template_not_found",
+                    &[("name", &catalog_id)],
+                ))
+            })?
+            .clone();
+
+        // Reject volume-owning templates (v1: risk of corruption with N writers).
+        if !item.volumes.is_empty() {
+            return Err(AppError::Conflict(crate::i18n::te(
+                "errors.resources.named_volumes_no_multireplica",
+            )));
+        }
+
+        if item.docker.is_none() {
+            return Err(AppError::BadRequest(crate::i18n::te(
+                "errors.resources.scaling_unsupported_source",
+            )));
+        }
+
+        // Pick primary container port (first catalog port, deterministic order).
+        let mut port_entries: Vec<(&String, &crate::catalog::PortConfig)> =
+            item.ports.iter().collect();
+        port_entries.sort_by_key(|(k, _)| (*k).clone());
+        let (primary_port_name, primary_port) = port_entries
+            .first()
+            .map(|(k, v)| ((*k).clone(), v.internal))
+            .ok_or_else(|| {
+                AppError::BadRequest(crate::i18n::te("errors.resources.catalog_no_ports_lb"))
+            })?;
+        (
+            ScaleSource::Catalog(Box::new(item)),
+            primary_port_name,
+            primary_port,
+        )
+    };
 
     // ── Step 2. Parse & normalize request ─────────────────────────
     let strategy_str = body
@@ -4328,17 +4421,12 @@ pub async fn load_balance(
         .as_deref()
         .unwrap_or("round-robin")
         .to_string();
-    let strategy = match strategy_str.as_str() {
-        "round-robin" => crate::proxy::config::LbStrategy::RoundRobin,
-        "weighted" => crate::proxy::config::LbStrategy::Weighted,
-        "sticky" => crate::proxy::config::LbStrategy::Sticky,
-        other => {
-            return Err(AppError::BadRequest(crate::i18n::te_args(
-                "errors.resources.unknown_lb_strategy",
-                &[("strategy", other)],
-            )));
-        }
-    };
+    let strategy = crate::proxy::config::LbStrategy::parse(&strategy_str).ok_or_else(|| {
+        AppError::BadRequest(crate::i18n::te_args(
+            "errors.resources.unknown_lb_strategy",
+            &[("strategy", &strategy_str)],
+        ))
+    })?;
     let sticky_cookie = if strategy == crate::proxy::config::LbStrategy::Sticky {
         let c = body
             .sticky_cookie
@@ -4442,6 +4530,14 @@ pub async fn load_balance(
         }
     }
 
+    // A built image exists only on the main server, where the pipeline built
+    // it; another server could not start a replica of it.
+    if matches!(source, ScaleSource::Built(_)) && server_info.values().any(|info| !info.3) {
+        return Err(AppError::BadRequest(crate::i18n::te(
+            "errors.resources.built_scale_local_only",
+        )));
+    }
+
     // ── Step 3. Reset port allocations + insert N replicas ────────
     let env_vars: HashMap<String, String> = {
         let decrypted = crate::crypto::decrypt_env_json(env_json.as_deref());
@@ -4462,7 +4558,12 @@ pub async fn load_balance(
         None
     };
 
-    let image = crate::catalog::resolve_image(&item, &env_vars).unwrap_or_default();
+    let image = match &source {
+        ScaleSource::Catalog(item) => {
+            crate::catalog::resolve_image(item, &env_vars).unwrap_or_default()
+        }
+        ScaleSource::Built(tag) => tag.clone(),
+    };
 
     // Allocate N fresh host ports for all replicas across all servers
     let port_specs: Vec<(String, u16)> = (1..=total_replicas)
@@ -4596,22 +4697,34 @@ pub async fn load_balance(
             })
             .collect();
 
-        let yaml = crate::catalog::build_compose_yaml_scaled(
-            &item,
-            &id,
-            &name,
-            &env_vars,
-            &replicas_arg,
-            network_name.as_deref(),
-            !is_local,
-        );
+        let yaml = match &source {
+            ScaleSource::Catalog(item) => crate::catalog::build_compose_yaml_scaled(
+                item,
+                &id,
+                &name,
+                &env_vars,
+                &replicas_arg,
+                network_name.as_deref(),
+                !is_local,
+            ),
+            ScaleSource::Built(tag) => crate::deploy::build::compose_for_image_replicas(
+                &stack_name,
+                tag,
+                &id,
+                network_name.as_deref().unwrap_or("pier-net"),
+                &replicas_arg,
+            ),
+        };
 
         if is_local {
             let _ = crate::docker::compose::down_stack(&stack_name, &state.config).await;
-            if let Err(e) =
-                crate::docker::deploy_service_stack(&state, &id, &stack_name, &yaml, None).await
-            {
-                deploy_errors.push(format!("{}: {e}", slot.server_id));
+            match crate::docker::deploy_service_stack(&state, &id, &stack_name, &yaml, None).await {
+                Ok(_) => {
+                    // The previous container is gone; point the Logs tab and
+                    // container discovery at one that exists.
+                    crate::deploy::persist_container_name(&state, &id, &stack_name).await;
+                }
+                Err(e) => deploy_errors.push(format!("{}: {e}", slot.server_id)),
             }
         } else {
             let url = format!(
@@ -4657,6 +4770,31 @@ pub async fn load_balance(
              WHERE id = ?4",
             rusqlite::params![total_replicas, strategy_str, sticky_cookie, id],
         )?;
+        // `free_ports` released the old host port; keep the legacy single-port
+        // field on one the service still holds.
+        if let Some(first) = allocated_ports.first() {
+            db.execute(
+                "UPDATE services SET port = ?1 WHERE id = ?2",
+                rusqlite::params![first, id],
+            )?;
+        }
+        // Start and restart bring a service back from `compose_content`; for a
+        // built service that has to be the replica compose just deployed, or
+        // a restart would shrink it back to one container.
+        if matches!(source, ScaleSource::Built(_)) && deploy_errors.is_empty() {
+            let deployed = state
+                .config
+                .data_dir
+                .join("stacks")
+                .join(&stack_name)
+                .join("docker-compose.yml");
+            if let Ok(content) = std::fs::read_to_string(&deployed) {
+                db.execute(
+                    "UPDATE services SET compose_content = ?1 WHERE id = ?2",
+                    rusqlite::params![content, id],
+                )?;
+            }
+        }
         db.execute("DELETE FROM service_replicas WHERE service_id = ?1", [&id])?;
         for (slot, replicas_for_server) in &per_server_plan {
             for (local_idx, host_port) in replicas_for_server {
@@ -4684,63 +4822,11 @@ pub async fn load_balance(
         }
     }
 
-    // ── Step 6. Compute upstream list + regenerate Traefik config ──
-    let name_slug = slug(&name);
-    let mut upstreams: Vec<crate::proxy::config::LbUpstream> = Vec::new();
-    for (slot, replicas_for_server) in &per_server_plan {
-        let (host, _port, _tok, is_local, _fp) = server_info
-            .get(&slot.server_id)
-            .cloned()
-            .expect("server_info populated");
-        let single_on_this_server = replicas_for_server.len() == 1;
-        for (idx, host_port) in replicas_for_server {
-            let url = if is_local {
-                if single_on_this_server {
-                    format!("http://pier-{name_slug}:{primary_port}")
-                } else {
-                    format!("http://pier-{name_slug}-{idx}:{primary_port}")
-                }
-            } else {
-                format!("http://{host}:{host_port}")
-            };
-            upstreams.push(crate::proxy::config::LbUpstream {
-                url,
-                weight: slot.weight.max(1) as u32,
-            });
-        }
-    }
-
-    let domains: Vec<(String, bool, bool)> = {
-        let db = state
-            .db
-            .lock()
-            .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
-        let mut stmt =
-            db.prepare("SELECT domain, strip_prefix FROM domains WHERE service_id = ?1")?;
-        let list: Vec<(String, bool, bool)> = stmt
-            .query_map([&id], |row| {
-                Ok((row.get::<_, String>(0)?, row.get::<_, i32>(1)? != 0))
-            })?
-            .filter_map(|r| r.ok())
-            .map(|(d, sp)| (d, true, sp))
-            .collect();
-        list
-    };
-
-    if !domains.is_empty() {
-        let lb = crate::proxy::config::LbConfig {
-            strategy,
-            sticky_cookie: sticky_cookie.clone(),
-        };
-        if let Err(e) = crate::proxy::config::regenerate_service_config_lb(
-            &state.config.data_dir,
-            &id,
-            &domains,
-            &upstreams,
-            &lb,
-        ) {
-            tracing::warn!("Failed to regenerate Traefik config: {e}");
-        }
+    // ── Step 6. Regenerate the Traefik route from the rows just written ──
+    // The same routine runs after every redeploy and domain edit, so they
+    // keep the load-balanced route instead of pointing at one container.
+    if let Err(e) = crate::api::domains::regenerate_lb_for_service(&state, &id) {
+        tracing::warn!("Failed to regenerate Traefik config: {e:?}");
     }
 
     // Public raw TCP (if any) now lives in each service container's compose
@@ -4808,8 +4894,213 @@ pub async fn load_balance(
     })))
 }
 
-fn slug(name: &str) -> String {
-    name.to_lowercase().replace(' ', "-")
+/// `load_balance` for a git service deployed with its own compose file.
+///
+/// The replicas copy the compose service its domain routes to, inside the
+/// stack's own `docker-compose.yml` (see `deploy::compose_scale`), and run on
+/// the main server where the stack is built. They publish no host port, so the
+/// stack's port allocations stay as they are. Containers that do not change
+/// keep running: only the replicas added or removed start or stop.
+async fn load_balance_compose(
+    state: &SharedState,
+    id: &str,
+    name: &str,
+    body: &LoadBalanceRequest,
+) -> AppResult<Json<serde_json::Value>> {
+    use crate::deploy::compose_scale;
+
+    let strategy_str = body
+        .strategy
+        .as_deref()
+        .unwrap_or("round-robin")
+        .to_string();
+    let strategy = crate::proxy::config::LbStrategy::parse(&strategy_str).ok_or_else(|| {
+        AppError::BadRequest(crate::i18n::te_args(
+            "errors.resources.unknown_lb_strategy",
+            &[("strategy", &strategy_str)],
+        ))
+    })?;
+    let sticky_cookie = (strategy == crate::proxy::config::LbStrategy::Sticky).then(|| {
+        body.sticky_cookie
+            .clone()
+            .filter(|c| !c.trim().is_empty())
+            .unwrap_or_else(|| "PIER_SESSION".to_string())
+    });
+
+    let total: i64 = if body.distribution.is_empty() {
+        body.replicas.unwrap_or(1)
+    } else {
+        body.distribution
+            .iter()
+            .map(|s| s.replicas)
+            .filter(|r| *r > 0)
+            .sum()
+    };
+    if total < 1 {
+        return Err(AppError::BadRequest(crate::i18n::te(
+            "errors.resources.replicas_min_one",
+        )));
+    }
+    if total > LB_MAX_REPLICAS_PER_SERVICE {
+        return Err(AppError::BadRequest(crate::i18n::te_args(
+            "errors.resources.max_replicas_per_service",
+            &[("max", &LB_MAX_REPLICAS_PER_SERVICE.to_string())],
+        )));
+    }
+
+    let local_id: String = {
+        let db = state
+            .db
+            .lock()
+            .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+        // The stack and its image are on the main server only.
+        for slot in body.distribution.iter().filter(|s| s.replicas > 0) {
+            let is_local = db
+                .query_row(
+                    "SELECT is_local FROM servers WHERE id = ?1",
+                    [&slot.server_id],
+                    |row| row.get::<_, bool>(0),
+                )
+                .unwrap_or(false);
+            if !is_local {
+                return Err(AppError::BadRequest(crate::i18n::te(
+                    "errors.resources.built_scale_local_only",
+                )));
+            }
+        }
+        db.query_row(
+            "SELECT id FROM servers WHERE is_local = 1 ORDER BY created_at ASC LIMIT 1",
+            [],
+            |row| row.get::<_, String>(0),
+        )
+        .map_err(|_| anyhow::anyhow!("No local server found"))?
+    };
+
+    let stack_name = format!("pier-{}", name.to_lowercase().replace(' ', "-"));
+    let stack_dir = state.config.data_dir.join("stacks").join(&stack_name);
+    let compose_file = stack_dir.join("docker-compose.yml");
+    let current = tokio::fs::read_to_string(&compose_file)
+        .await
+        .map_err(|_| AppError::Conflict(crate::i18n::te("errors.resources.built_not_deployed")))?;
+    let service = {
+        let db = state
+            .db
+            .lock()
+            .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+        compose_scale::target_service(&db, id, &current)
+    }
+    .ok_or_else(|| {
+        AppError::BadRequest(crate::i18n::te(
+            "errors.resources.compose_scale_needs_domain",
+        ))
+    })?;
+
+    let yaml = compose_scale::with_replicas(&current, &stack_name, &service, total);
+    tokio::fs::write(&compose_file, &yaml)
+        .await
+        .map_err(|e| AppError::Internal(anyhow::anyhow!("Write compose file: {e}")))?;
+    let up = tokio::process::Command::new("docker")
+        .args([
+            "compose",
+            "-p",
+            &stack_name,
+            "-f",
+            "docker-compose.yml",
+            "up",
+            "-d",
+        ])
+        .current_dir(&stack_dir)
+        .output()
+        .await;
+    let failure = match &up {
+        Ok(out) if out.status.success() => None,
+        Ok(out) => Some(String::from_utf8_lossy(&out.stderr).trim().to_string()),
+        Err(e) => Some(e.to_string()),
+    };
+    if let Some(detail) = failure {
+        // Leave the stack file as the running stack is.
+        let _ = tokio::fs::write(&compose_file, &current).await;
+        if let Ok(db) = state.db.lock() {
+            record_deployment_log(&db, id, "load_balance", "failed", &detail);
+        }
+        return Err(AppError::Internal(anyhow::anyhow!(
+            "Scale failed: {detail}"
+        )));
+    }
+
+    // New replicas join the route only once they listen: routed earlier, they
+    // answer 502 while the app starts.
+    let replicas = compose_scale::replica_containers(&yaml, &stack_name, &service, total);
+    let port = crate::api::domains::build_target_url(state, id, Some(&service))
+        .ok()
+        .and_then(|u| compose_scale::url_port(&u));
+    let silent = match port {
+        Some(port) => {
+            compose_scale::wait_listening(&replicas, port, std::time::Duration::from_secs(90)).await
+        }
+        None => Vec::new(),
+    };
+
+    {
+        let db = state
+            .db
+            .lock()
+            .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+        db.execute(
+            "UPDATE services SET replicas = ?1, lb_strategy = ?2, lb_sticky_cookie = ?3,
+                                 compose_content = ?4, updated_at = datetime('now')
+             WHERE id = ?5",
+            rusqlite::params![total, strategy_str, sticky_cookie, yaml, id],
+        )?;
+        db.execute("DELETE FROM service_replicas WHERE service_id = ?1", [id])?;
+        for idx in 1..=total {
+            db.execute(
+                "INSERT INTO service_replicas
+                    (id, service_id, server_id, replica_idx, host_port, weight, status)
+                 VALUES (?1, ?2, ?3, ?4, 0, 1, 'running')",
+                rusqlite::params![uuid::Uuid::new_v4().to_string(), id, local_id, idx],
+            )?;
+        }
+    }
+
+    if let Err(e) = crate::api::domains::regenerate_for_service(state, id) {
+        tracing::warn!("Failed to regenerate Traefik config: {e:?}");
+    }
+
+    // Replicas scaled away leave the route first, then stop: Traefik reloads
+    // its file within a second, and requests already inside them finish.
+    if !compose_scale::stale_replicas(&stack_name, &yaml)
+        .await
+        .is_empty()
+    {
+        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+        compose_scale::remove_stale_replicas(&stack_name, &yaml).await;
+    }
+
+    let mut output =
+        format!("LB applied: {total} replicas of '{service}', strategy={strategy_str}");
+    if !silent.is_empty() {
+        output.push_str(&format!(
+            "; not answering on their port yet: {}",
+            silent.join(", ")
+        ));
+    }
+    if let Ok(db) = state.db.lock() {
+        record_deployment_log(&db, id, "load_balance", "running", &output);
+    }
+
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "replicas_total": total,
+        "strategy": strategy_str,
+        "sticky_cookie": sticky_cookie,
+        "distribution": [{
+            "server_id": local_id,
+            "replicas": (1..=total)
+                .map(|idx| serde_json::json!({ "idx": idx, "host_port": 0 }))
+                .collect::<Vec<_>>(),
+        }],
+    })))
 }
 
 // ── Deployment Logs ─────────────────────────────────────────────────
@@ -5929,6 +6220,8 @@ pub async fn get_compose_services(
     // matching deploy-time substitution. Otherwise the UI shows ports as
     // missing for services declared as `${PORT}:3401` etc.
     let env = crate::deploy::load_env_map(&state, &id);
+    // Replicas of a scaled service are copies, not services of the stack.
+    let yaml = crate::deploy::compose_scale::without_replicas(&yaml);
     let services = crate::deploy::parse_compose_services(&yaml, &env);
     let items: Vec<serde_json::Value> = services
         .into_iter()

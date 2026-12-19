@@ -2492,7 +2492,10 @@ errors:
     cluster_use_scale: Les services en mode cluster utilisent /scale à la place
     no_catalog_id_lb_unsupported: "La ressource n’a pas de catalog_id ; répartition de charge non prise en charge"
     named_volumes_no_multireplica: "L’élément du catalogue a des volumes nommés ; la mise à l’échelle multi-répliques est désactivée en v1"
-    catalog_no_docker_section: Le catalogue n’a pas de section docker
+    scaling_unsupported_source: "La mise à l’échelle fonctionne pour les services du catalogue et pour les services déployés depuis git"
+    built_not_deployed: "Le service n’a pas encore été construit : déployez-le d’abord, puis mettez-le à l’échelle"
+    built_scale_local_only: "Ce service est construit sur le serveur principal et son image n’existe que là, ses répliques ne peuvent donc tourner que sur le serveur principal"
+    compose_scale_needs_domain: "Ajoutez d’abord un domaine au service : la mise à l’échelle copie le service compose vers lequel pointe son domaine"
     catalog_no_ports_lb: "Le catalogue n’a pas de ports ; la répartition de charge ne s’applique pas"
     unknown_lb_strategy: "lb_strategy inconnue « %{strategy} » (attendu : round-robin|weighted|sticky)"
     replicas_min_one: "replicas doit être >= 1"

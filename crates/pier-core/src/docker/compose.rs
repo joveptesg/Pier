@@ -614,6 +614,11 @@ pub async fn remove_stack(name: &str, config: &PierConfig) -> Result<()> {
     if stack_dir.exists() {
         tokio::fs::remove_dir_all(stack_dir).await?;
     }
+    // Its deploy key, kept beside the directory.
+    let key = crate::deploy::deploy_key_file(&config.data_dir, name);
+    if key.exists() {
+        tokio::fs::remove_file(key).await?;
+    }
     Ok(())
 }
 

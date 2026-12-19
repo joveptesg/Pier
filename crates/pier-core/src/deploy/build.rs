@@ -38,7 +38,7 @@ pub async fn clone_repo(
         let key_str = key.to_string_lossy();
         cmd.env(
             "GIT_SSH_COMMAND",
-            format!("ssh -i {key_str} -o StrictHostKeyChecking=no"),
+            format!("ssh -i {key_str} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"),
         );
     }
 
@@ -154,6 +154,9 @@ async fn create_tar_archive(dir: &Path) -> Result<Vec<u8>> {
 }
 
 /// Generate a compose YAML for a built image.
+///
+/// A service scaled through the load balancer gets one container per replica
+/// (see [`compose_for_image_replicas`]), so a redeploy keeps its replicas.
 pub fn generate_compose_for_image(
     _name: &str,
     stack_name: &str,
@@ -161,6 +164,22 @@ pub fn generate_compose_for_image(
     state: &AppState,
     service_id: &str,
 ) -> String {
+    let network_name = service_network_name(state, service_id);
+    let scaled = state
+        .db
+        .lock()
+        .ok()
+        .and_then(|db| scaled_replica_slots(&db, service_id));
+    if let Some(slots) = scaled {
+        return compose_for_image_replicas(
+            stack_name,
+            image_tag,
+            service_id,
+            &network_name,
+            &slots,
+        );
+    }
+
     // Read current port from DB
     let port: u16 = state
         .db
@@ -209,21 +228,6 @@ pub fn generate_compose_for_image(
         })
         .unwrap_or((3000, None));
 
-    // Read network for this service
-    let network_name: String = state
-        .db
-        .lock()
-        .ok()
-        .and_then(|db| {
-            db.query_row(
-                "SELECT n.name FROM networks n JOIN services s ON s.network_id = n.id WHERE s.id = ?1",
-                [service_id],
-                |row| row.get::<_, String>(0),
-            )
-            .ok()
-        })
-        .unwrap_or_else(|| "pier-net".to_string());
-
     // A container joins a network only when it is listed under the container's
     // own `networks:`. The top-level block below declared `pier-net` but
     // nothing attached it, so a service on a project network was invisible to
@@ -269,6 +273,139 @@ pub fn generate_compose_for_image(
             "\x20 pier-net:\n\
              \x20   external: true\n",
         );
+    }
+    yaml
+}
+
+/// The Docker network a service is attached to: its project network, or
+/// `pier-net` when it has none.
+pub(crate) fn service_network_name(state: &AppState, service_id: &str) -> String {
+    state
+        .db
+        .lock()
+        .ok()
+        .and_then(|db| {
+            db.query_row(
+                "SELECT n.name FROM networks n JOIN services s ON s.network_id = n.id WHERE s.id = ?1",
+                [service_id],
+                |row| row.get::<_, String>(0),
+            )
+            .ok()
+        })
+        .unwrap_or_else(|| "pier-net".to_string())
+}
+
+/// The replica plan of a service scaled through the load balancer, read back
+/// from its `replica_N` rows in `port_allocations` and ordered by N.
+///
+/// `None` when the service was never scaled (it has no `replica_N` rows).
+/// Docker binds a host port only once, so an operator-toggled public port
+/// goes to the first replica alone — the rule `load_balance` applies too.
+pub(crate) fn scaled_replica_slots(
+    db: &rusqlite::Connection,
+    service_id: &str,
+) -> Option<Vec<crate::catalog::ReplicaSlot>> {
+    let mut stmt = db
+        .prepare(
+            "SELECT port_name, host_port, container_port, is_public, public_port
+             FROM port_allocations WHERE service_id = ?1",
+        )
+        .ok()?;
+    let mut rows: Vec<(i64, String, u16, u16, Option<u16>)> = stmt
+        .query_map([service_id], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, i64>(1)?,
+                row.get::<_, i64>(2)?,
+                row.get::<_, bool>(3)?,
+                row.get::<_, Option<i64>>(4)?,
+            ))
+        })
+        .ok()?
+        .filter_map(Result::ok)
+        .filter_map(|(name, host, container, is_public, public)| {
+            let idx = name.strip_prefix("replica_")?.parse::<i64>().ok()?;
+            let public = if is_public {
+                public.map(|p| p as u16)
+            } else {
+                None
+            };
+            Some((idx, name, host as u16, container as u16, public))
+        })
+        .collect();
+    if rows.is_empty() {
+        return None;
+    }
+    rows.sort_by_key(|r| r.0);
+    let public = rows.iter().find_map(|r| r.4);
+    Some(
+        rows.into_iter()
+            .enumerate()
+            .map(|(i, (idx, name, host, container, _))| {
+                let public = if i == 0 { public } else { None };
+                (idx, vec![(name, host, container, public)])
+            })
+            .collect(),
+    )
+}
+
+/// Compose YAML running a built image as N replicas.
+///
+/// One replica keeps the shape of [`generate_compose_for_image`] (service
+/// `app`, container named after the stack); more get `app_<idx>` services and
+/// `<stack>-<idx>` containers, which is what the load balancer routes to.
+pub fn compose_for_image_replicas(
+    stack_name: &str,
+    image_tag: &str,
+    service_id: &str,
+    network_name: &str,
+    replicas: &[crate::catalog::ReplicaSlot],
+) -> String {
+    let single = replicas.len() == 1;
+    let net_extra = if network_name == "pier-net" {
+        ""
+    } else {
+        "      - pier-net\n"
+    };
+
+    let mut yaml = String::from("services:\n");
+    for (idx, ports) in replicas {
+        let (key, container_name) = if single {
+            ("app".to_string(), stack_name.to_string())
+        } else {
+            (format!("app_{idx}"), format!("{stack_name}-{idx}"))
+        };
+        yaml.push_str(&format!(
+            "  {key}:\n    image: {image_tag}\n    container_name: {container_name}\n"
+        ));
+        if !ports.is_empty() {
+            yaml.push_str("    ports:\n");
+            for (_, host, container, public) in ports {
+                yaml.push_str(&format!("      - \"127.0.0.1:{host}:{container}\"\n"));
+                if let Some(p) = public.filter(|p| p != host) {
+                    yaml.push_str(&format!("      - \"0.0.0.0:{p}:{container}\"\n"));
+                }
+            }
+        }
+        yaml.push_str(&format!(
+            "    env_file: .env\n\
+             \x20   restart: unless-stopped\n\
+             \x20   dns:\n\
+             \x20     - 8.8.8.8\n\
+             \x20     - 1.1.1.1\n\
+             \x20   networks:\n\
+             \x20     - {network_name}\n\
+             {net_extra}\
+             \x20   labels:\n\
+             \x20     pier.service.id: \"{service_id}\"\n\
+             \x20     pier.replica.idx: \"{idx}\"\n"
+        ));
+    }
+    yaml.push_str(&format!(
+        "networks:\n\x20 {network_name}:\n\x20   external: true\n"
+    ));
+    if network_name != "pier-net" {
+        yaml.push_str("\x20 pier-net:\n\x20   external: true\n");
     }
     yaml
 }
@@ -454,5 +591,98 @@ mod tests {
     #[test]
     fn parse_kv_lines_none_returns_empty() {
         assert!(parse_kv_lines(None).is_empty());
+    }
+
+    fn ports_db() -> rusqlite::Connection {
+        let db = rusqlite::Connection::open_in_memory().unwrap();
+        crate::db::schema::run_migrations(&db).unwrap();
+        db.execute(
+            "INSERT INTO services (id, name, service_type) VALUES ('svc', 'api', 'compose')",
+            [],
+        )
+        .unwrap();
+        db
+    }
+
+    fn add_port(db: &rusqlite::Connection, name: &str, host: i64, public: Option<i64>) {
+        db.execute(
+            "INSERT INTO port_allocations
+                 (id, service_id, port_name, host_port, container_port, is_public, public_port)
+             VALUES (?1, 'svc', ?2, ?3, 8080, ?4, ?5)",
+            rusqlite::params![format!("p-{host}"), name, host, public.is_some(), public],
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn scaled_replica_slots_none_for_unscaled_service() {
+        let db = ports_db();
+        add_port(&db, "primary", 10001, None);
+        assert!(super::scaled_replica_slots(&db, "svc").is_none());
+    }
+
+    #[test]
+    fn scaled_replica_slots_ordered_with_public_port_on_first_only() {
+        let db = ports_db();
+        // `load_balance` marks every replica row public; Docker can bind the
+        // public port once, so only the first replica may carry it.
+        add_port(&db, "replica_10", 10010, Some(9000));
+        add_port(&db, "replica_2", 10002, Some(9000));
+        add_port(&db, "replica_1", 10001, Some(9000));
+        let slots = super::scaled_replica_slots(&db, "svc").unwrap();
+        let got: Vec<(i64, u16, Option<u16>)> = slots
+            .iter()
+            .map(|(idx, ports)| (*idx, ports[0].1, ports[0].3))
+            .collect();
+        assert_eq!(
+            got,
+            vec![(1, 10001, Some(9000)), (2, 10002, None), (10, 10010, None)]
+        );
+        assert!(slots.iter().all(|(_, ports)| ports[0].2 == 8080));
+    }
+
+    #[test]
+    fn compose_for_image_replicas_one_container_per_replica() {
+        let slots = vec![
+            (1, vec![("replica_1".to_string(), 10001, 8080, Some(9000))]),
+            (2, vec![("replica_2".to_string(), 10002, 8080, None)]),
+        ];
+        let yaml = super::compose_for_image_replicas(
+            "pier-api",
+            "pier-api:abc123",
+            "svc",
+            "proj-net",
+            &slots,
+        );
+        assert!(
+            yaml.contains("  app_1:\n    image: pier-api:abc123\n    container_name: pier-api-1\n")
+        );
+        assert!(
+            yaml.contains("  app_2:\n    image: pier-api:abc123\n    container_name: pier-api-2\n")
+        );
+        assert!(yaml.contains("- \"127.0.0.1:10001:8080\"\n      - \"0.0.0.0:9000:8080\"\n"));
+        assert!(yaml.contains("- \"127.0.0.1:10002:8080\"\n    env_file: .env\n"));
+        assert_eq!(yaml.matches("pier.replica.idx").count(), 2);
+        // Project network plus pier-net, which Traefik lives on.
+        assert_eq!(yaml.matches("      - pier-net\n").count(), 2);
+        assert!(yaml.ends_with(
+            "networks:\n  proj-net:\n    external: true\n  pier-net:\n    external: true\n"
+        ));
+    }
+
+    #[test]
+    fn compose_for_image_replicas_single_keeps_unscaled_names() {
+        let slots = vec![(1, vec![("replica_1".to_string(), 10001, 8080, None)])];
+        let yaml = super::compose_for_image_replicas(
+            "pier-api",
+            "pier-api:abc",
+            "svc",
+            "pier-net",
+            &slots,
+        );
+        assert!(yaml.starts_with(
+            "services:\n  app:\n    image: pier-api:abc\n    container_name: pier-api\n"
+        ));
+        assert_eq!(yaml.matches("pier-net").count(), 2);
     }
 }

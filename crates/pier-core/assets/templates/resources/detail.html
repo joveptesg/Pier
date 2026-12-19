@@ -286,10 +286,10 @@
             <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800/50 rounded-xl p-5">
                 <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">{{ t('resources_detail.details') }}</h3>
                 <div class="space-y-2 text-sm">
-                    <div class="flex justify-between"><span class="text-gray-500">{{ t('resources_detail.image') }}</span><span class="text-gray-900 dark:text-gray-100 font-mono text-xs" x-text="resource.image || '-'"></span></div>
+                    <div class="flex justify-between gap-3"><span class="text-gray-500 shrink-0">{{ t('resources_detail.image') }}</span><span class="text-gray-900 dark:text-gray-100 font-mono text-xs min-w-0 break-all text-right" x-text="resource.image || '-'"></span></div>
                     <div class="flex justify-between"><span class="text-gray-500">{{ t('resources_detail.mode') }}</span><span class="text-gray-900 dark:text-gray-100 text-xs" x-text="resource.cluster_mode === 'cluster' ? '{{ t('resources_detail.mode_cluster') }}' : '{{ t('resources_detail.mode_standalone') }}'"></span></div>
                     <div class="flex justify-between"><span class="text-gray-500">{{ t('resources_detail.created') }}</span><span class="text-gray-900 dark:text-gray-100 text-xs" x-text="resource.created_at || '-'"></span></div>
-                    <div x-show="resource.project_id" class="flex justify-between"><span class="text-gray-500">{{ t('resources_detail.project') }}</span><span class="text-gray-900 dark:text-gray-100 text-xs" x-text="resource.project_id"></span></div>
+                    <div x-show="resource.project_id" class="flex justify-between gap-3"><span class="text-gray-500 shrink-0">{{ t('resources_detail.project') }}</span><span class="text-gray-900 dark:text-gray-100 text-xs min-w-0 break-all text-right" x-text="resource.project_id"></span></div>
                     <div class="flex justify-between items-center">
                         <span class="text-gray-500">{{ t('resources_detail.network') }}</span>
                         <select @change="changeNetwork($event.target.value)" :disabled="changingNetwork"
@@ -3338,10 +3338,12 @@ function resourceDetail(id) {
                     });
                 }
                 if (!byServer.size && defaultServerId) {
+                    // Never scaled: no replica rows yet, so the single
+                    // container's state is the service's own.
                     byServer.set(defaultServerId, {
                         server_id: defaultServerId,
                         server_name: resolveName(defaultServerId),
-                        replicas: 1, running: 0, weight: 1,
+                        replicas: 1, running: this.resource?.status === 'running' ? 1 : 0, weight: 1,
                     });
                 }
                 this.scaleInfo = {

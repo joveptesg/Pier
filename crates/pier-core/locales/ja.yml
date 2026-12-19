@@ -2455,7 +2455,10 @@ errors:
     cluster_use_scale: クラスターモードのサービスには代わりに/scaleを使用してください
     no_catalog_id_lb_unsupported: リソースにcatalog_idがないため、ロードバランサーは使用できません
     named_volumes_no_multireplica: カタログ項目に名前付きボリュームがあるため、v1では複数レプリカへのスケーリングは無効です
-    catalog_no_docker_section: カタログにdockerセクションがありません
+    scaling_unsupported_source: "スケーリングは、カタログのサービスと git からデプロイしたサービスで利用できます"
+    built_not_deployed: "サービスはまだビルドされていません。先にデプロイしてからスケーリングしてください"
+    built_scale_local_only: "このサービスはメインサーバーでビルドされ、イメージはそこにしかないため、レプリカはメインサーバーでのみ実行できます"
+    compose_scale_needs_domain: "先にサービスにドメインを追加してください。スケーリングでは、ドメインが指す compose サービスを複製します"
     catalog_no_ports_lb: カタログにポートがないため、ロードバランサーは適用できません
     unknown_lb_strategy: "不明なlb_strategy「%{strategy}」です（round-robin|weighted|sticky のいずれかを指定してください）"
     replicas_min_one: "replicasは1以上にしてください"

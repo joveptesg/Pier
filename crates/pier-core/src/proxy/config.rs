@@ -259,6 +259,19 @@ pub enum LbStrategy {
     Sticky,
 }
 
+impl LbStrategy {
+    /// Parse the value stored in `services.lb_strategy`
+    /// (`round-robin` | `weighted` | `sticky`).
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "round-robin" => Some(Self::RoundRobin),
+            "weighted" => Some(Self::Weighted),
+            "sticky" => Some(Self::Sticky),
+            _ => None,
+        }
+    }
+}
+
 /// Extra load-balancer knobs (strategy + sticky cookie).
 #[derive(Debug, Clone)]
 pub struct LbConfig {
@@ -444,6 +457,11 @@ pub struct DomainTarget {
     /// (Traefik `stripPrefix` middleware). `false` keeps the original path so
     /// backends whose routes are mounted at the same prefix keep working.
     pub strip_prefix: bool,
+    /// Further upstreams balanced with `target_url`: the replicas of a scaled
+    /// compose service. Empty for a single container.
+    pub extra_upstreams: Vec<String>,
+    /// Sticky-session cookie for those replicas; `None` is round-robin.
+    pub sticky_cookie: Option<String>,
 }
 
 /// Generate a Traefik dynamic config that supports multiple HTTP routers
@@ -478,19 +496,29 @@ pub(crate) fn generate_dynamic_config_multi_target(
             format!("-{}", sanitize_traefik_name(group_key))
         };
         let svc_name = format!("pier-{service_id}{svc_suffix}");
-        // Upstream URL is identical within a compose-service group; take the first.
-        let upstream = group
-            .first()
-            .map(|t| t.target_url.as_str())
-            .unwrap_or_default();
+        // Upstreams are identical within a compose-service group; take the first.
+        let first = group.first();
+        let upstream = first.map(|t| t.target_url.as_str()).unwrap_or_default();
         let transport_ref = insecure_transport_ref(upstream.starts_with("https://"));
         any_insecure |= !transport_ref.is_empty();
+        let sticky_section = match first.and_then(|t| t.sticky_cookie.as_deref()) {
+            Some(cookie) => format!(
+                "        sticky:\n          cookie:\n            name: {cookie}\n            httpOnly: true\n            secure: true\n"
+            ),
+            None => String::new(),
+        };
+        let mut servers = format!("          - url: \"{upstream}\"\n");
+        for extra in first
+            .map(|t| t.extra_upstreams.as_slice())
+            .unwrap_or_default()
+        {
+            servers.push_str(&format!("          - url: \"{extra}\"\n"));
+        }
         services_yaml.push_str(&format!(
             r#"    {svc_name}:
       loadBalancer:
-{transport_ref}        servers:
-          - url: "{upstream}"
-"#
+{transport_ref}{sticky_section}        servers:
+{servers}"#
         ));
 
         for t in group {
@@ -597,7 +625,7 @@ pub fn regenerate_service_config_multi(
             return Ok(());
         }
     }
-    std::fs::write(file_path, config)?;
+    write_route_file(&file_path, &config)?;
     Ok(())
 }
 
@@ -649,7 +677,22 @@ pub fn regenerate_service_config_lb(
             return Ok(());
         }
     }
-    std::fs::write(file_path, config)?;
+    write_route_file(&file_path, &config)?;
+    Ok(())
+}
+
+/// Replace a service's route file in one step. Traefik watches the folder: a
+/// plain write first empties the file, and a Traefik that reads it then drops
+/// the routes and answers 404 until its next reload, seconds later. The file is
+/// written beside it under a name Traefik does not load, then renamed over it.
+fn write_route_file(path: &Path, config: &str) -> Result<()> {
+    let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+        std::fs::write(path, config)?;
+        return Ok(());
+    };
+    let tmp = path.with_file_name(format!(".{name}.tmp"));
+    std::fs::write(&tmp, config)?;
+    std::fs::rename(&tmp, path)?;
     Ok(())
 }
 
@@ -843,6 +886,8 @@ mod strip_prefix_tests {
                 compose_service: None,
                 target_url: "http://api:3000".to_string(),
                 strip_prefix: true,
+                extra_upstreams: Vec::new(),
+                sticky_cookie: None,
             },
             DomainTarget {
                 domain: "example.com/webhook".to_string(),
@@ -850,6 +895,8 @@ mod strip_prefix_tests {
                 compose_service: None,
                 target_url: "http://api:3000".to_string(),
                 strip_prefix: false,
+                extra_upstreams: Vec::new(),
+                sticky_cookie: None,
             },
         ];
         let yaml = generate_dynamic_config_multi_target("svc1", &targets);
@@ -950,6 +997,8 @@ mod backend_tls_tests {
             compose_service: None,
             target_url: url.to_string(),
             strip_prefix: false,
+            extra_upstreams: Vec::new(),
+            sticky_cookie: None,
         }
     }
 
@@ -1131,6 +1180,20 @@ mod orphan_config_tests {
         assert_eq!(orphan_candidate_id("_pier-platform.yml"), None);
         assert_eq!(orphan_candidate_id("custom.yml"), None);
         assert_eq!(orphan_candidate_id(&format!("{id}.yaml")), None);
+    }
+
+    #[test]
+    fn route_file_is_replaced_without_a_leftover() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("svc.yml");
+        std::fs::write(&path, "old").unwrap();
+        write_route_file(&path, "new").unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "new");
+        let names: Vec<_> = std::fs::read_dir(dir.path())
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert_eq!(names, ["svc.yml"]);
     }
 
     #[test]
