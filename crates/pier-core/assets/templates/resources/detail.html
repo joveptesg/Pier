@@ -3672,11 +3672,20 @@ function resourceDetail(id) {
             const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
             const url = proto + '//' + location.host + '/api/v1/containers/' + encodeURIComponent(containerName) + '/logs/ws';
             this.logStreamStopped = false;
+            // Only one socket may feed the panel. Closing is asynchronous, so a
+            // socket replaced by stop→start still fires onclose later; each
+            // handler below ignores events from a socket that is no longer
+            // this.logSocket, or an old onclose would orphan the new socket and
+            // start a reconnect next to it, printing every line twice.
+            if (this._logReconnectTimer) { clearTimeout(this._logReconnectTimer); this._logReconnectTimer = null; }
+            if (this.logSocket) { const old = this.logSocket; this.logSocket = null; old.close(); }
             try {
-                this.logSocket = new WebSocket(url);
+                const ws = new WebSocket(url);
+                this.logSocket = ws;
                 this.logStreaming = true;
-                this.logSocket.onopen = () => { this.logRetries = 0; this.logReconnecting = false; };
-                this.logSocket.onmessage = (e) => {
+                ws.onopen = () => { if (this.logSocket !== ws) return; this.logRetries = 0; this.logReconnecting = false; };
+                ws.onmessage = (e) => {
+                    if (this.logSocket !== ws) return;
                     const line = e.data.trim();
                     if (line) {
                         this.containerLogs = (this.containerLogs ? this.containerLogs + '\n' : '') + line;
@@ -3687,12 +3696,13 @@ function resourceDetail(id) {
                 // exception: an idle stream carries no bytes, so anything with a
                 // timeout in the path (reverse proxy, LB, NAT) closes it. It used
                 // to die silently, leaving the operator to notice and click.
-                this.logSocket.onclose = () => {
+                ws.onclose = () => {
+                    if (this.logSocket !== ws) return;
                     this.logSocket = null;
                     if (this.logStreamStopped || this.tab !== 'logs') { this.logStreaming = false; return; }
                     this.scheduleLogReconnect();
                 };
-                this.logSocket.onerror = () => { if (this.logSocket) this.logSocket.close(); };
+                ws.onerror = () => { ws.close(); };
             } catch { this.logStreaming = false; }
         },
         scheduleLogReconnect() {
