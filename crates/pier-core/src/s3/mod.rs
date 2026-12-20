@@ -111,27 +111,31 @@ pub fn part_size(size: u64) -> u64 {
     min_for_count.max(MULTIPART_THRESHOLD)
 }
 
-/// Upload a file to S3 straight from disk, without reading it into memory
-/// as a whole. Used for export archives, which may carry large DB dumps.
-/// `size` is the file length; above [`MULTIPART_THRESHOLD`] the file goes up
-/// in parts, so archives beyond the 5 GB single-PUT limit work too.
+/// Upload a file to S3 without ever holding more than one part in memory.
+/// Used for export archives, which may carry large DB dumps. `size` is the
+/// file length; up to [`MULTIPART_THRESHOLD`] the file is read into memory
+/// and sent in one `PutObject`, above it the file goes up in parts, so
+/// archives beyond the 5 GB single-PUT limit work too.
+///
+/// Every body is in memory so the SDK can retry a request on its own: a body
+/// built from a `File` handle is not retryable, and one lost connect would
+/// fail the whole upload.
 pub async fn upload_stream(
     client: &Client,
     bucket: &str,
     key: &str,
-    file: tokio::fs::File,
+    mut file: tokio::fs::File,
     size: u64,
 ) -> Result<()> {
     if size <= MULTIPART_THRESHOLD {
-        let body = aws_sdk_s3::primitives::ByteStream::read_from()
-            .file(file)
-            .build()
-            .await?;
+        use tokio::io::AsyncReadExt;
+        let mut buf = Vec::with_capacity(size as usize);
+        file.read_to_end(&mut buf).await?;
         client
             .put_object()
             .bucket(bucket)
             .key(key)
-            .body(body)
+            .body(buf.into())
             .send()
             .await?;
         return Ok(());

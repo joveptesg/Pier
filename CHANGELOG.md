@@ -13,6 +13,8 @@ Update a running panel from **Settings → Updates**.
 - The live log stream on a service's Logs tab no longer shows every new line
   twice after the stream was paused and resumed or another stack service was
   picked. Refreshing used to hide it only until the next line arrived.
+- An env export to S3 storage no longer fails on a single dropped connection
+  to the storage: the upload is retried, as database backups already were.
 
 ## [1.8.1] - 2026-12-20
 
