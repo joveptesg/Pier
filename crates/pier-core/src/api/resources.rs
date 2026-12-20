@@ -118,11 +118,10 @@ pub(crate) fn resolve_port_range(
 /// Pick the best port for HTTP proxy from a list of allocated ports.
 /// Prefers ports named "management", "http", "web", "ui"; falls back to first port.
 fn pick_http_port(ports: &[crate::db::models::PortAllocation]) -> Option<i64> {
-    let http_keywords = ["management", "http", "web", "ui", "dashboard", "console"];
     ports
         .iter()
         .find(|p| {
-            http_keywords
+            domains::WEB_PORT_KEYWORDS
                 .iter()
                 .any(|k| p.port_name.to_lowercase().contains(k))
         })
@@ -3098,6 +3097,13 @@ pub async fn get(
             })
         })
         .collect();
+    // The port a domain without a compose service routes to: the Ports list
+    // shows such domains next to it.
+    let route_port = crate::api::domains::default_route_port(
+        &db,
+        &id,
+        template_item.is_some_and(|i| !i.ports.is_empty()),
+    );
 
     // Get public IP for connection URLs
     let public_ip = db
@@ -3170,6 +3176,7 @@ pub async fn get(
 
     let mut result = resource;
     result["ports"] = serde_json::json!(ports_json);
+    result["route_port"] = serde_json::json!(route_port);
     result["pgvector"] = serde_json::json!(pgvector_state);
     result["public_ip"] = serde_json::json!(public_ip);
     result["container_name"] = serde_json::json!(container_name);

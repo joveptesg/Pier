@@ -638,27 +638,18 @@ pub(crate) fn build_target_url(
     //      compose_service IS NULL (legacy single-service composes store
     //      compose_service as NULL even when a service-name was requested).
     //   3. Otherwise (compose_service = None): all rows.
-    // Within candidates, prefer non-management/metrics/prometheus ports.
-    let http_keywords = ["management", "metrics", "prometheus"];
+    // Within candidates, `route_port` picks the web port.
+    let catalog_web = compose_service.is_none()
+        && catalog_id
+            .as_deref()
+            .and_then(|cid| state.catalog.iter().find(|i| i.meta.id == cid))
+            .is_some_and(|item| !item.ports.is_empty());
     let port_pick: Option<(String, u16)> = {
         let db = state
             .db
             .lock()
             .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
-        // UDP ports (e.g. a WireGuard VPN port) can never be an HTTP upstream.
-        let mut stmt = db.prepare(
-            "SELECT port_name, container_port, compose_service \
-             FROM port_allocations WHERE service_id = ?1 AND protocol != 'udp'",
-        )?;
-        let rows: Vec<(String, u16, Option<String>)> = stmt
-            .query_map([service_id], |row| {
-                let port_name: String = row.get(0)?;
-                let container_port: i64 = row.get(1)?;
-                let cs: Option<String> = row.get(2)?;
-                Ok((port_name, container_port as u16, cs))
-            })?
-            .filter_map(|r| r.ok())
-            .collect();
+        let rows = http_port_rows(&db, service_id)?;
 
         let candidates: Vec<&(String, u16, Option<String>)> = match compose_service {
             Some(name) => {
@@ -675,15 +666,9 @@ pub(crate) fn build_target_url(
             None => rows.iter().collect(),
         };
 
-        candidates
-            .iter()
-            .find(|(name, _, _)| {
-                !http_keywords
-                    .iter()
-                    .any(|k| name.to_lowercase().contains(k))
-            })
-            .or(candidates.first())
-            .map(|(n, p, _)| (n.clone(), *p))
+        let named: Vec<(String, u16)> =
+            candidates.iter().map(|(n, p, _)| (n.clone(), *p)).collect();
+        route_port(&named, catalog_web)
     };
 
     let (port_name, port) = port_pick.ok_or_else(|| {
@@ -707,6 +692,73 @@ pub(crate) fn build_target_url(
         .unwrap_or("http");
 
     Ok(format!("{scheme}://{container_name}:{port}"))
+}
+
+/// A service's ports that can carry HTTP: (port name, container port,
+/// compose service). UDP ports (e.g. a WireGuard VPN port) never can.
+fn http_port_rows(
+    db: &rusqlite::Connection,
+    service_id: &str,
+) -> rusqlite::Result<Vec<(String, u16, Option<String>)>> {
+    let mut stmt = db.prepare(
+        "SELECT port_name, container_port, compose_service \
+         FROM port_allocations WHERE service_id = ?1 AND protocol != 'udp'",
+    )?;
+    let rows = stmt
+        .query_map([service_id], |row| {
+            let port_name: String = row.get(0)?;
+            let container_port: i64 = row.get(1)?;
+            let cs: Option<String> = row.get(2)?;
+            Ok((port_name, container_port as u16, cs))
+        })?
+        .filter_map(|r| r.ok())
+        .collect();
+    Ok(rows)
+}
+
+/// The container port a domain without a compose service routes to, so the
+/// panel shows the domain next to that port. Same choice as
+/// `build_target_url`; `catalog_web` is true for a catalog template that
+/// declares its ports.
+pub(crate) fn default_route_port(
+    db: &rusqlite::Connection,
+    service_id: &str,
+    catalog_web: bool,
+) -> Option<u16> {
+    let named: Vec<(String, u16)> = http_port_rows(db, service_id)
+        .ok()?
+        .into_iter()
+        .map(|(n, p, _)| (n, p))
+        .collect();
+    route_port(&named, catalog_web).map(|(_, p)| p)
+}
+
+/// Port names that mark a catalog service's web port, also used to pick the
+/// port of its automatic domain.
+pub(crate) const WEB_PORT_KEYWORDS: [&str; 6] =
+    ["management", "http", "web", "ui", "dashboard", "console"];
+
+/// The port a domain routes to, among `candidates` (port name, container port).
+///
+/// A service from a catalog template that declares its ports (`catalog_web`)
+/// routes to its web port: RabbitMQ to `management`, not to `amqp`. Any other
+/// service routes to its first port that is not a management or metrics
+/// endpoint, which for a compose app is its own port rather than a sidecar's.
+fn route_port(candidates: &[(String, u16)], catalog_web: bool) -> Option<(String, u16)> {
+    let has = |name: &str, keywords: &[&str]| {
+        let name = name.to_lowercase();
+        keywords.iter().any(|k| name.contains(k))
+    };
+    let web = catalog_web
+        .then(|| candidates.iter().find(|(n, _)| has(n, &WEB_PORT_KEYWORDS)))
+        .flatten();
+    web.or_else(|| {
+        candidates
+            .iter()
+            .find(|(n, _)| !has(n, &["management", "metrics", "prometheus"]))
+    })
+    .or(candidates.first())
+    .cloned()
 }
 
 /// Rebuild the Traefik dynamic config for a service from the current set of
@@ -1217,4 +1269,35 @@ async fn get_server_ip(state: &SharedState) -> Result<String, AppError> {
         [&ip],
     )?;
     Ok(ip)
+}
+
+#[cfg(test)]
+mod route_port_tests {
+    use super::route_port;
+
+    fn ports(list: &[(&str, u16)]) -> Vec<(String, u16)> {
+        list.iter().map(|(n, p)| (n.to_string(), *p)).collect()
+    }
+
+    #[test]
+    fn catalog_service_routes_to_its_web_port() {
+        let rabbit = ports(&[("amqp", 5672), ("management", 15672)]);
+        assert_eq!(
+            route_port(&rabbit, true),
+            Some(("management".into(), 15672))
+        );
+        let clickhouse = ports(&[("native", 9000), ("http", 8123)]);
+        assert_eq!(route_port(&clickhouse, true), Some(("http".into(), 8123)));
+        let gitea = ports(&[("primary", 3000), ("ssh", 22)]);
+        assert_eq!(route_port(&gitea, true), Some(("primary".into(), 3000)));
+    }
+
+    #[test]
+    fn other_services_skip_management_and_metrics_ports() {
+        let app = ports(&[("management", 9000), ("primary", 8080)]);
+        assert_eq!(route_port(&app, false), Some(("primary".into(), 8080)));
+        let only = ports(&[("metrics", 9100)]);
+        assert_eq!(route_port(&only, false), Some(("metrics".into(), 9100)));
+        assert_eq!(route_port(&[], false), None);
+    }
 }

@@ -9,6 +9,16 @@ Update a running panel from **Settings → Updates**.
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-20
+
+### Fixed
+- The domain of a RabbitMQ service now opens its management UI. It used to
+  route to the AMQP port, so the domain answered with an error. RabbitMQ
+  services created earlier get the right route when Pier starts after the
+  update; nothing has to be done by hand.
+- The Ports list on a service page shows the domain next to the port the domain
+  actually routes to, instead of always next to the first port.
+
 ## [1.8.0] - 2026-12-19
 
 ### Security
@@ -399,7 +409,8 @@ Update a running panel from **Settings → Updates**.
 
 First versioned release.
 
-[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.8.1...HEAD
+[1.8.1]: https://github.com/joveptesg/Pier/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/joveptesg/Pier/compare/v1.7.8...v1.8.0
 [1.7.8]: https://github.com/joveptesg/Pier/compare/v1.7.7...v1.7.8
 [1.7.7]: https://github.com/joveptesg/Pier/compare/v1.7.6...v1.7.7

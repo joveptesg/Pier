@@ -639,6 +639,35 @@ async fn main() -> Result<()> {
                 }
             }
 
+            // Domains of RabbitMQ used to route to its AMQP port instead of the
+            // management UI. Rewrite their routes once Pier knows better; a
+            // route already right is left as it is.
+            let rabbits: Vec<String> = proxy_state
+                .db
+                .lock()
+                .ok()
+                .and_then(|db| {
+                    let mut stmt = db
+                        .prepare(
+                            "SELECT DISTINCT s.id FROM services s JOIN domains d ON d.service_id = s.id
+                             WHERE s.catalog_id = 'rabbitmq' AND d.is_active = 1",
+                        )
+                        .ok()?;
+                    let ids = stmt
+                        .query_map([], |row| row.get(0))
+                        .ok()?
+                        .filter_map(Result::ok)
+                        .collect();
+                    Some(ids)
+                })
+                .unwrap_or_default();
+            for id in rabbits {
+                if let Err(e) = api::domains::regenerate_for_service_routed(&proxy_state, &id).await
+                {
+                    tracing::warn!("Rewriting the RabbitMQ route of {id}: {e:?}");
+                }
+            }
+
             // Started only after the boot-time deploy so it never races it.
             proxy::watchdog::start(proxy_state.clone());
         });

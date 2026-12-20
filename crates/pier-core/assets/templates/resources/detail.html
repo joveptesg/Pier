@@ -2520,8 +2520,13 @@ function resourceDetail(id) {
         },
         domainsForPort(p, i) {
             if (p && p.compose_service) return this.domainsForService(p.compose_service);
-            // Single-service stack: anchor all domains on the first port row.
-            return i === 0 ? (this.domains || []) : [];
+            // Single-service stack: show the domains on the port they route to
+            // (RabbitMQ: management, not amqp); the first row as a fallback.
+            const route = this.resource.route_port;
+            const onRow = route != null && this.logicalPorts.some(r => r.container === route)
+                ? p.container === route
+                : i === 0;
+            return onRow ? (this.domains || []) : [];
         },
         get replicaCount() {
             return (this.scaleInfo?.replicas) || this.resource.replicas || 1;
