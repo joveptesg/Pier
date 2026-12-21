@@ -64,7 +64,7 @@ default = "18-alpine"
 # untagged pgvector builds are Debian 12 (glibc 2.36) and a switch would
 # change text collation under existing indexes.
 # The service stays a PostgreSQL service (Data tab, backups).
-aliases = { latest = "18", "18-pgvector" = "pgvector/pgvector:0.8.7-pg18-trixie", "19-pgvector" = "pgvector/pgvector:0.8.7-pg19-trixie" }
+aliases = { latest = "18", "18-pgvector" = "pgvector/pgvector:1.0.0-pg18-trixie", "19-pgvector" = "pgvector/pgvector:1.0.0-pg19-trixie" }
 
 [cluster]
 supported = true

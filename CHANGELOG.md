@@ -9,12 +9,35 @@ Update a running panel from **Settings → Updates**.
 
 ## [Unreleased]
 
+## [1.8.2] - 2026-12-22
+
+### Changed
+- Fresh installs, and the proxy Pier sets up on new remote servers, use
+  Traefik v3.8.3. A running proxy is updated from the panel as before.
+- Catalog versions refreshed: Elasticsearch and Kibana 9.6.0 (replaces 9.5.7),
+  ClickHouse 26.12 (replaces 26.11), Centrifugo v6.10.6, Qdrant 1.20.4,
+  Audiobookshelf 2.39.0, Terraria vanilla 1.4.6.2, Supabase Postgres
+  17.12.0.010. PostGIS can now be created on PostgreSQL 19 (`19-3.7`).
+- The pgvector versions of PostgreSQL (`18-pgvector`, `19-pgvector`) now use
+  pgvector 1.0.0. An existing pgvector database moves to it the next time its
+  service is recreated; then run `ALTER EXTENSION vector UPDATE;` in each
+  database that uses the extension. pgvector 1.0 turns on iterative index scans
+  for HNSW by default, which can change the speed of queries that filter by
+  distance.
+- Bundled dependencies updated; the BuildKit builder used by Auto-build is
+  v0.35.2 on new installs.
+
 ### Fixed
 - The live log stream on a service's Logs tab no longer shows every new line
   twice after the stream was paused and resumed or another stack service was
   picked. Refreshing used to hide it only until the next line arrived.
 - An env export to S3 storage no longer fails on a single dropped connection
   to the storage: the upload is retried, as database backups already were.
+
+### Security
+- Catalog versions with security fixes: Matrix Synapse v1.167.1, Portainer
+  2.45.6, Gotify 3.2, Grafana 13.4.0, Gitea 28.5. Updating existing services of
+  these kinds to the new version is recommended.
 
 ## [1.8.1] - 2026-12-20
 
@@ -416,7 +439,8 @@ Update a running panel from **Settings → Updates**.
 
 First versioned release.
 
-[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.8.1...HEAD
+[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.8.2...HEAD
+[1.8.2]: https://github.com/joveptesg/Pier/compare/v1.8.1...v1.8.2
 [1.8.1]: https://github.com/joveptesg/Pier/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/joveptesg/Pier/compare/v1.7.8...v1.8.0
 [1.7.8]: https://github.com/joveptesg/Pier/compare/v1.7.7...v1.7.8

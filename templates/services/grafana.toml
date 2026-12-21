@@ -38,8 +38,8 @@ retries = 5
 start_period = "30s"
 
 [versions]
-available = ["13.3.2"]
-default = "13.3.2"
+available = ["13.4.0"]
+default = "13.4.0"
 
 [ui.fields.name]
 type = "text"

@@ -334,7 +334,7 @@ pub fn generate_password(len: usize) -> String {
 
 /// The image a `[docker]` template deploys for these vars, honouring
 /// `[versions].aliases`: an alias naming a whole image
-/// (`pgvector/pgvector:0.8.7-pg18`) replaces the template image, a bare tag
+/// (`pgvector/pgvector:1.0.0-pg18`) replaces the template image, a bare tag
 /// (`18`) fills `{{version}}`. `None` for templates without `[docker]`.
 pub fn resolve_image(item: &CatalogItem, env_vars: &HashMap<String, String>) -> Option<String> {
     let docker = item.docker.as_ref()?;
@@ -827,13 +827,13 @@ mod compose_builder_tests {
     fn version_alias_can_name_a_whole_image() {
         let it = item("postgresql");
         assert!(yaml_with_version(&it, "18-pgvector")
-            .contains("    image: pgvector/pgvector:0.8.7-pg18-trixie\n"));
+            .contains("    image: pgvector/pgvector:1.0.0-pg18-trixie\n"));
         assert!(yaml_with_version(&it, "19-pgvector")
-            .contains("    image: pgvector/pgvector:0.8.7-pg19-trixie\n"));
+            .contains("    image: pgvector/pgvector:1.0.0-pg19-trixie\n"));
         let vars = HashMap::from([("version".to_string(), "18-pgvector".to_string())]);
         assert_eq!(
             resolve_image(&it, &vars).as_deref(),
-            Some("pgvector/pgvector:0.8.7-pg18-trixie")
+            Some("pgvector/pgvector:1.0.0-pg18-trixie")
         );
     }
 }

@@ -16,7 +16,7 @@ Because every Supabase feature is a Postgres extension or sidecar, your data sta
 """
 
 [docker]
-image = "supabase/postgres:17.12.0.006"
+image = "supabase/postgres:17.12.0.010"
 
 [ports.primary]
 internal = 5432

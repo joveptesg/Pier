@@ -30,8 +30,8 @@ mount = "/config"
 mount = "/metadata"
 
 [versions]
-available = ["2.38.0"]
-default = "2.38.0"
+available = ["2.39.0"]
+default = "2.39.0"
 
 [ui.fields.name]
 type = "text"
