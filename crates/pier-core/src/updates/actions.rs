@@ -168,8 +168,10 @@ pub async fn status(action: Action) -> Value {
 fn view(raw: &Value, age_secs: u64, unit_active: bool) -> Value {
     let written = text(raw, "state");
     let state = effective_state(&written, age_secs, unit_active);
-    // The message left behind is the step the run was cut off at.
-    let message = if state != "running" && written == "running" {
+    // Cut off at once, a run leaves its last step behind as the message;
+    // stopped in an orderly way, it says so itself.
+    let cut_off = state != "running" && written == "running";
+    let message = if cut_off || raw["interrupted"] == true {
         crate::i18n::te("errors.system.update_interrupted").into()
     } else {
         raw["message"].clone()
@@ -290,6 +292,13 @@ mod tests {
             crate::i18n::te("errors.system.update_interrupted")
         );
         assert_eq!(view(&raw, 61, true)["message"], "Installing packages");
+        // Stopped in an orderly way, the script had time to report it.
+        let stopped =
+            serde_json::json!({"state": "failed", "message": "cut off", "interrupted": true});
+        assert_eq!(
+            view(&stopped, 5, false)["message"],
+            crate::i18n::te("errors.system.update_interrupted")
+        );
         let failed = serde_json::json!({"state": "failed", "message": "apt failed"});
         assert_eq!(view(&failed, 61, false)["message"], "apt failed");
     }

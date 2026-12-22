@@ -9,6 +9,8 @@ Update a running panel from **Settings → Updates**.
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-22
+
 ### Added
 - The panel warns when Docker is older than 29.10: a banner on every page for
   the server the panel runs on, and a note on the server page for each remote
@@ -489,7 +491,8 @@ Update a running panel from **Settings → Updates**.
 
 First versioned release.
 
-[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.8.2...HEAD
+[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/joveptesg/Pier/compare/v1.8.2...v1.9.0
 [1.8.2]: https://github.com/joveptesg/Pier/compare/v1.8.1...v1.8.2
 [1.8.1]: https://github.com/joveptesg/Pier/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/joveptesg/Pier/compare/v1.7.8...v1.8.0

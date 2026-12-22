@@ -109,7 +109,10 @@ on_exit() {
     # where the operator reads what went wrong. Not waited for: pier is
     # ordered after Docker, which may never finish starting.
     [[ "$ACTION" == docker ]] && systemctl start --no-block pier >>"$LOG" 2>&1
-    [[ "$STATE" == running ]] && write_status failed "The update was interrupted, see the log"
+    if [[ "$STATE" == running ]]; then
+        EXTRA+=',"interrupted":true'
+        write_status failed "The update was interrupted, see the log"
+    fi
 }
 trap on_exit EXIT
 trap 'exit 1' TERM INT

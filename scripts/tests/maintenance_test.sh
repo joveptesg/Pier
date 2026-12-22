@@ -265,6 +265,20 @@ echo 'aaa web' >"$TMP/fake/running-after"
 run docker
 check "container that does not answer is named" yes "$([[ "$(state docker)" == *'"not_started":["db"]'* ]] && echo yes || echo no)"
 
+# Stopped by a reboot while apt is at work.
+setup
+: >"$TMP/fake/start-hangs"
+run docker &
+for _ in {1..50}; do
+    grep -q ' install ' "$TMP/calls" && break
+    sleep 0.1
+done
+pkill -TERM -f "$SCRIPT docker"
+: >"$TMP/fake/docker-stopped"
+wait
+check "stopped by a reboot: marked as interrupted" yes "$([[ "$(state docker)" == *'"interrupted":true'* ]] && echo yes || echo no)"
+check "stopped by a reboot: state is valid JSON" yes "$(python3 -m json.tool "$TMP/state/docker.json" >/dev/null 2>&1 && echo yes || echo no)"
+
 # ── Held Docker packages ─────────────────────────────────────────────────────
 setup
 printf 'containerd.io\ngit\n' >"$TMP/fake/holds"
