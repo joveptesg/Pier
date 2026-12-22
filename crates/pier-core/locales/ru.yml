@@ -2104,6 +2104,7 @@ settings_updates:
   never_checked: "Ещё не проверялось"
   update_btn: "Обновить"
   details_btn: "Подробнее"
+  dismiss: "Скрыть"
   pier_note: "BuildKit и railpack обновляются вместе с Pier"
   traefik_note: "Во время обновления сайты недоступны несколько секунд"
   docker_note: "Во время обновления перезапустятся все контейнеры"

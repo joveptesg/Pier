@@ -1995,6 +1995,7 @@ settings_updates:
   never_checked: "尚未检查"
   update_btn: "更新"
   details_btn: "详情"
+  dismiss: "关闭"
   pier_note: "BuildKit 和 railpack 会随 Pier 一起更新"
   traefik_note: "更新期间网站会有几秒钟无法访问"
   docker_note: "更新期间所有容器都会重启"

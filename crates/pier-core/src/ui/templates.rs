@@ -187,7 +187,7 @@ mod tests {
             ),
             (
                 "settings/updates.html",
-                "Manage Pier version and update preferences",
+                "Versions of Pier and what it runs on",
             ),
             (
                 "account/security.html",

@@ -173,8 +173,18 @@ wait_for_docker() {
 
 is_running() { [[ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" == true ]]; }
 
+# Lines "id name" of stopped containers with the restart policy "always".
+# Docker starts those by itself whenever the daemon restarts.
+stopped_always() {
+    local id name
+    while read -r id name; do
+        [[ "$(docker inspect -f '{{.HostConfig.RestartPolicy.Name}}' "$id" 2>/dev/null)" == always ]] \
+            && echo "$id $name"
+    done < <(docker ps -a --no-trunc --filter status=exited --format '{{.ID}} {{.Names}}' 2>>"$LOG")
+}
+
 update_docker() {
-    local from pkg pkgs=() running id name failed="" rc
+    local from pkg pkgs=() running stopped names id name failed="" rc
     write_status running "Refreshing package lists"
     refresh_lists || log "apt-get update reported errors; continuing with the lists available"
 
@@ -185,6 +195,10 @@ update_docker() {
         [[ "$(dpkg-query -W -f='${db:Status-Status}' "$pkg" 2>/dev/null)" == installed ]] && pkgs+=("$pkg")
     done
     running=$(docker ps --no-trunc --format '{{.ID}} {{.Names}}' 2>>"$LOG")
+    stopped=$(stopped_always)
+    names=$(awk '{ print $2 }' <<<"$running" | xargs)
+    # Logged up front: if Docker does not come back, nothing else knows them.
+    log "running before: ${names}"
 
     write_status running "Installing Docker, containers are restarting"
     log "docker ${from}, installing: ${pkgs[*]}"
@@ -194,10 +208,21 @@ update_docker() {
 
     write_status running "Waiting for Docker"
     systemctl start docker >>"$LOG" 2>&1
-    wait_for_docker || finish failed "Docker did not start after the update"
+    if ! wait_for_docker; then
+        [[ -n "$names" ]] && failed="\"${names// /\",\"}\""
+        EXTRA=",\"from\":\"${from}\",\"to\":\"$(docker_version)\",\"not_started\":[${failed}]"
+        finish failed "Docker did not start after the update"
+    fi
+
+    # Ones stopped earlier stay stopped.
+    while read -r id name; do
+        [[ -n "$id" ]] && is_running "$id" || continue
+        log "stopping ${name} again, it was stopped before the update"
+        docker stop "$id" >>"$LOG" 2>&1 </dev/null
+    done <<<"$stopped"
 
     # Docker brings back containers with a restart policy itself; start the
-    # rest of those that ran before. Ones stopped earlier stay stopped.
+    # rest of those that ran before.
     while read -r id name; do
         [[ -n "$id" ]] || continue
         # Gone together with the daemon (docker run --rm).

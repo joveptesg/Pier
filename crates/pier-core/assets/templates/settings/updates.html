@@ -96,6 +96,12 @@
                 </div>
             </div>
 
+            <!-- An earlier run whose failure nobody has dismissed yet -->
+            <div x-show="lastRun" x-cloak class="flex items-center justify-between gap-4">
+                <p class="text-xs text-gray-500" x-text="lastRun"></p>
+                <button @click="dismissLastRun()" class="text-xs text-blue-600 dark:text-blue-400 hover:underline shrink-0">{{ t('settings_updates.dismiss') }}</button>
+            </div>
+
             <!-- Containers a Docker update could not bring back -->
             <div x-show="notStarted.length" x-cloak class="bg-amber-50 dark:bg-amber-500/5 border border-amber-200 dark:border-amber-500/20 rounded-lg p-4">
                 <p class="text-xs text-amber-800 dark:text-amber-400 break-words" x-text="notStartedText()"></p>
@@ -333,6 +339,7 @@ const UPDATES_TEXT = {
     runTimeout: {{ t('settings_updates.run_timeout') | tojson }},
     reconnecting: {{ t('settings_updates.progress_reconnecting') | tojson }},
     failed: {{ t('settings_updates.update_failed_fallback') | tojson }},
+    system: {{ t('settings_updates.system') | tojson }},
 };
 
 function updatesPage() {
@@ -367,6 +374,9 @@ function updatesPage() {
         // Names of containers that did not come back after a Docker update.
         notStarted: [],
         completeDesc: '',
+        // Label of an earlier failed run shown after a reload, and its id.
+        lastRun: '',
+        lastRunId: '',
 
         // Update install — one at a time, whichever component it is.
         updating: false,
@@ -499,7 +509,7 @@ function updatesPage() {
             const r = this.row(key);
             if (r.error) return UPDATES_TEXT.rowCheckFailed.replace('%{error}', () => r.error);
             if (r.note === 'held') return UPDATES_TEXT.held;
-            if (r.note === 'not_managed') return UPDATES_TEXT.notManaged;
+            if (r.note === 'not_managed') return this.snap.os_supported ? UPDATES_TEXT.notManaged : UPDATES_TEXT.osUnsupported;
             if (key === 'pier' && this.updateAvailable && !r.available) {
                 return UPDATES_TEXT.newBuild.replace('%{build}', this.formatTime(this.latestBuild));
             }
@@ -554,8 +564,11 @@ function updatesPage() {
         async checkForUpdates() {
             this.checking = true;
             this.updateComplete = false;
-            this.updateError = '';
-            this.notStarted = [];
+            // An earlier failure stays until it is dismissed.
+            if (!this.lastRun) {
+                this.updateError = '';
+                this.notStarted = [];
+            }
             await Promise.all([this.checkPierBuild(), this.checkComponents()]);
             this.checking = false;
         },
@@ -602,6 +615,7 @@ function updatesPage() {
             this.updateLog = '';
             this.updateComplete = false;
             this.notStarted = [];
+            this.lastRun = '';
             this.progressMessage = message;
             this.progressDetail = '';
             this.progressPercent = 20;
@@ -676,18 +690,49 @@ function updatesPage() {
             }
         },
 
-        // Pick up an update that was running when the page was opened.
+        // Pick up an update that was running when the page was opened, or show
+        // the last one if it failed: a Docker update can take away the domain
+        // the panel was open on, so its outcome is often read on a new page.
         async resume() {
+            const runs = [];
             for (const action of ['docker', 'os-security', 'os-all']) {
                 try {
                     const r = await fetch('/api/v1/system/updates/' + action + '/status').then(r => r.json());
-                    if (r.state === 'running' && !this.updating) {
-                        this.startRun(action === 'docker' ? UPDATES_TEXT.runDocker : UPDATES_TEXT.runOs);
-                        this.follow(action, null);
-                        return;
-                    }
+                    if (r.started_at) runs.push({ action, ...r });
                 } catch { /* shown by the other requests */ }
             }
+            if (this.updating) return;
+            const running = runs.find(r => r.state === 'running');
+            if (running) {
+                this.startRun(running.action === 'docker' ? UPDATES_TEXT.runDocker : UPDATES_TEXT.runOs);
+                this.follow(running.action, null);
+                return;
+            }
+            // Both system actions install packages: the later one replaces the
+            // outcome of the earlier.
+            const newest = rs => rs.sort((a, b) => b.started_at.localeCompare(a.started_at))[0];
+            const last = newest([
+                newest(runs.filter(r => r.action === 'docker')),
+                newest(runs.filter(r => r.action !== 'docker')),
+            ].filter(r => r && (r.state === 'failed' || (r.not_started || []).length)));
+            if (!last) return;
+            const id = last.action + ' ' + last.started_at;
+            if (localStorage.getItem('updates-dismissed') === id) return;
+            this.lastRunId = id;
+            this.lastRun = (last.action === 'docker' ? 'Docker' : UPDATES_TEXT.system) + ', ' + this.formatTime(last.started_at);
+            this.notStarted = last.not_started || [];
+            if (last.state === 'failed') {
+                this.updateError = last.message || UPDATES_TEXT.failed;
+                this.updateLog = last.log_tail || '';
+            }
+        },
+
+        dismissLastRun() {
+            localStorage.setItem('updates-dismissed', this.lastRunId);
+            this.lastRun = '';
+            this.updateError = '';
+            this.updateLog = '';
+            this.notStarted = [];
         },
 
         // Follow the root maintenance script. A Docker update takes Traefik

@@ -624,7 +624,7 @@ fn refuse_if_disabled() -> AppResult<()> {
     Ok(())
 }
 
-async fn refuse_if_busy() -> AppResult<()> {
+pub(crate) async fn refuse_if_busy() -> AppResult<()> {
     if actions::busy().await {
         return Err(AppError::Conflict(crate::i18n::te(
             "errors.system.update_in_progress",

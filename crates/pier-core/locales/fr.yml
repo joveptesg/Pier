@@ -2037,6 +2037,7 @@ settings_updates:
   never_checked: "Pas encore vérifié"
   update_btn: "Mettre à jour"
   details_btn: "Détails"
+  dismiss: "Masquer"
   pier_note: "BuildKit et railpack sont mis à jour en même temps que Pier"
   traefik_note: "Les sites sont indisponibles quelques secondes pendant la mise à jour"
   docker_note: "Tous les conteneurs redémarrent pendant la mise à jour"

@@ -390,6 +390,8 @@ pub(crate) fn version_is_newer(a: &str, b: &str) -> bool {
 /// moment the old container stops; were the work tied to the handler, axum
 /// would drop it there and leave the node with no proxy at all.
 pub async fn update(State(state): State<SharedState>) -> AppResult<impl IntoResponse> {
+    // A Docker update restarts Traefik too; the two must not overlap.
+    crate::api::system::refuse_if_busy().await?;
     let latest = fetch_latest_traefik_version().await.map_err(|e| {
         AppError::BadRequest(crate::i18n::te_args(
             "errors.proxy.fetch_latest_version_failed",

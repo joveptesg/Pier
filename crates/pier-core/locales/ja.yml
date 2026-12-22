@@ -2003,6 +2003,7 @@ settings_updates:
   never_checked: "まだ確認していません"
   update_btn: "更新"
   details_btn: "詳細"
+  dismiss: "非表示"
   pier_note: "BuildKit と railpack は Pier と一緒に更新されます"
   traefik_note: "更新中は数秒間サイトにアクセスできなくなります"
   docker_note: "更新中にすべてのコンテナが再起動します"

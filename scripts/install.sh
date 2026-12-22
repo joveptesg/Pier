@@ -150,7 +150,8 @@ esac
 
 install_railpack() { # release tag
     local tag="$1" tmp bin
-    tmp=$(mktemp -d)
+    # Not in /tmp: the new binary is run below, and /tmp may be noexec.
+    tmp=$(mktemp -d /usr/local/lib/railpack.XXXXXX)
     # railpack ships a versioned musl tarball (the old flat
     # railpack-linux-amd64 asset name 404s on current releases).
     if curl -fsSL --connect-timeout 10 --max-time 180 --retry 3 --retry-all-errors -o "${tmp}/railpack.tgz" \

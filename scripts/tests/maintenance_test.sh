@@ -75,20 +75,31 @@ case "$*" in
     *) cat "$FAKE/docker-version" ;;
 esac
 STUB
-    # Containers: "id name" lines in $FAKE/running; everything known is in $FAKE/known.
+    # Containers: "id name" lines in $FAKE/running; everything known is in
+    # $FAKE/known, ids with the restart policy "always" in $FAKE/always.
     cat >"$TMP/bin/docker" <<'STUB'
 #!/usr/bin/env bash
 echo "docker $*" >>"$CALLS"
 case "$1" in
     info) [[ ! -e "$FAKE/docker-down" ]] ;;
-    ps) cat "$FAKE/running" ;;
+    ps)
+        if [[ " $* " == *" -a "* ]]; then
+            grep -vxFf "$FAKE/running" "$FAKE/known" || true
+        else
+            cat "$FAKE/running"
+        fi ;;
     inspect)
         id="${*: -1}"
         grep -q "^$id " "$FAKE/known" || exit 1
+        if [[ "$*" == *RestartPolicy* ]]; then
+            grep -qx "$id" "$FAKE/always" 2>/dev/null && echo always || echo unless-stopped
+            exit 0
+        fi
         grep -q "^$id " "$FAKE/running" && echo true || echo false ;;
     start)
         [[ ! -e "$FAKE/start-fails" ]] || exit 1
         grep "^$2 " "$FAKE/known" >>"$FAKE/running" ;;
+    stop) sed -i "/^$2 /d" "$FAKE/running" ;;
 esac
 STUB
     cat >"$TMP/bin/systemctl" <<'STUB'
@@ -138,10 +149,22 @@ printf 'aaa web\n' >"$TMP/fake/known"
 run docker
 check "docker: a removed container is not reported" yes "$([[ "$(state docker)" == *'"not_started":[]'* ]] && echo yes || echo no)"
 
+# Docker itself starts a stopped container with the policy "always" when the
+# daemon restarts.
+setup
+echo ccc >"$TMP/fake/always"
+cp "$TMP/fake/known" "$TMP/fake/running-after"
+run docker
+check "docker: stopped container with restart=always is stopped again" yes "$(has "$TMP/calls" 'docker stop ccc')"
+check "docker: containers that ran are not stopped" no "$(grep -E '^docker stop' "$TMP/calls" | grep -qE 'aaa|bbb' && echo yes || echo no)"
+check "docker: success after stopping it again" yes "$(is_state docker success)"
+
 setup
 : >"$TMP/fake/docker-down"
 run docker
 check "docker down: failed state" yes "$(is_state docker failed)"
+check "docker down: containers that ran are named" yes "$([[ "$(state docker)" == *'"not_started":["web","db"]'* ]] && echo yes || echo no)"
+check "docker down: they are in the log too" yes "$(has "$TMP/state/docker.log" 'running before: web db')"
 check "docker down: panel is still started" yes "$(has "$TMP/calls" 'systemctl start pier')"
 
 setup
