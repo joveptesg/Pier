@@ -190,6 +190,7 @@ systemctl enable --now pier
                 </span>
             </div>
             <div class="flex justify-between text-sm"><span class="text-gray-500">{{ t('servers_detail.docker_version') }}</span><span class="text-gray-700 dark:text-gray-200" x-text="docker.version || server.docker_version || '--'"></span></div>
+            <div x-show="dockerOutdated(docker.api_version)" x-cloak class="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-lg px-3 py-2 text-xs text-amber-700 dark:text-amber-300">{{ t('servers_detail.docker_outdated') }}</div>
             <div class="flex justify-between text-sm">
                 <span class="text-gray-500">{{ t('servers_detail.containers') }}</span>
                 <span class="text-gray-700 dark:text-gray-200">
@@ -279,7 +280,7 @@ systemctl enable --now pier
                 <tbody>
                     <template x-for="c in containers" :key="c.id || c.name">
                         <tr class="border-b border-gray-100 dark:border-gray-800/30 hover:bg-gray-50 dark:hover:bg-gray-800/30">
-                            <td class="px-5 py-2.5 font-mono text-xs text-gray-700 dark:text-gray-200" x-text="(c.name || '').replace(/^\\//, '')"></td>
+                            <td class="px-5 py-2.5 font-mono text-xs text-gray-700 dark:text-gray-200" x-text="(c.name || '').replace(/^\//, '')"></td>
                             <td class="px-5 py-2.5 font-mono text-xs text-gray-500" x-text="c.image || '--'"></td>
                             <td class="px-5 py-2.5">
                                 <span class="inline-flex items-center gap-1.5 text-xs"
@@ -665,6 +666,13 @@ function serverDetail(serverId) {
             if (!code || code.length !== 2) return '';
             const base = 0x1F1E6 - 65;
             return String.fromCodePoint(code.charCodeAt(0) + base, code.charCodeAt(1) + base);
+        },
+
+        // Docker older than 29.10 (Engine API 1.57), which a future Pier
+        // release will require.
+        dockerOutdated(api) {
+            const m = /^(\d+)\.(\d+)$/.exec(api || '');
+            return !!m && (Number(m[1]) < 1 || (Number(m[1]) === 1 && Number(m[2]) < 57));
         },
 
         formatUptime(s) {

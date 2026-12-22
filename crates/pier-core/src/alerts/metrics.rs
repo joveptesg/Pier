@@ -29,7 +29,7 @@ pub async fn fetch(
 }
 
 fn fetch_local_host_metric(metric: &str) -> Option<f64> {
-    let mut sys = System::new_all();
+    let mut sys = System::new_all().expect("sysinfo supports this OS");
     sys.refresh_all();
 
     match metric {
@@ -48,7 +48,8 @@ fn fetch_local_host_metric(metric: &str) -> Option<f64> {
             }
         }
         "disk" => {
-            let disks = sysinfo::Disks::new_with_refreshed_list();
+            let disks =
+                sysinfo::Disks::new_with_refreshed_list().expect("sysinfo supports this OS");
             let worst = disks
                 .iter()
                 .filter(|d| d.total_space() > 0)

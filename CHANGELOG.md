@@ -9,6 +9,25 @@ Update a running panel from **Settings → Updates**.
 
 ## [Unreleased]
 
+### Added
+- The panel warns when Docker is older than 29.10: a banner on every page for
+  the server the panel runs on, and a note on the server page for each remote
+  server. Pier still works with older Docker, but a future update will require
+  Docker 29.10 or newer.
+
+### Changed
+- HTTPS requests the panel makes (update checks, Git providers, notifications,
+  the npm registry proxy) now trust the server's system certificate store
+  instead of a list built into Pier. A certificate authority added to that
+  store, such as a company CA, is now trusted. The installer sets up the
+  `ca-certificates` package this needs.
+- Bundled libraries moved to new major versions, among them the Docker client,
+  the template engine, the HTTP client and the two-factor (TOTP) library.
+
+### Fixed
+- The container list on a server's page shows container names again; the
+  Name column had been empty since 1.3.0.
+
 ## [1.8.2] - 2026-12-22
 
 ### Changed

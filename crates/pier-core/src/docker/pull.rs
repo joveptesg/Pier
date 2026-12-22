@@ -464,7 +464,9 @@ fn credentials_for(auth: &ComposeAuth, image: &str) -> Option<DockerCredentials>
 
 fn docker_client(config: &PierConfig) -> Option<Docker> {
     match &config.docker_host {
-        Some(host) => Docker::connect_with_http(host, 120, bollard::API_DEFAULT_VERSION).ok(),
+        Some(host) => {
+            Docker::connect_with_http(host, 120, super::version_check::PINNED_API_VERSION).ok()
+        }
         None => Docker::connect_with_local_defaults().ok(),
     }
 }
@@ -547,7 +549,15 @@ pub(crate) async fn prepull(
 
     let mut all_ok = true;
     for target in &targets {
-        if !target.always && docker.inspect_image(&target.image).await.is_ok() {
+        if !target.always
+            && docker
+                .inspect_image(
+                    &target.image,
+                    None::<bollard::query_parameters::InspectImageOptions>,
+                )
+                .await
+                .is_ok()
+        {
             continue;
         }
         emit(format!("Pulling {}", target.image));

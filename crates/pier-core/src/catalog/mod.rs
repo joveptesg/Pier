@@ -606,6 +606,26 @@ mod compose_builder_tests {
     /// redis-cli exits 0 even when the server rejects the credentials. This
     /// renders every catalog template and fails on any leftover, so the next
     /// field someone forgets is caught at build time rather than in production.
+    /// Template forms show `[ui.fields.*]` in the order the TOML file lists
+    /// them; toml only keeps that order with its `preserve_order` feature.
+    #[test]
+    fn ui_fields_keep_file_order() {
+        let ui: UiConfig = toml::from_str(
+            r#"
+[fields.zeta]
+type = "text"
+label = "Zeta"
+
+[fields.alpha]
+type = "text"
+label = "Alpha"
+"#,
+        )
+        .unwrap();
+        let keys: Vec<&str> = ui.fields.keys().map(String::as_str).collect();
+        assert_eq!(keys, ["zeta", "alpha"]);
+    }
+
     #[test]
     fn no_template_leaks_placeholders_into_compose() {
         let mut leaks: Vec<String> = Vec::new();

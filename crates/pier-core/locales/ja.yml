@@ -50,6 +50,7 @@ layout:
   deploy_in_progress: 進行中
   # Deploy badge count: "N deployment(s)". JS picks singular/plural by count.
   deployments_other: "%{count}件のデプロイ"
+  docker_outdated: "このサーバーの Docker %{version} は 29.10 より古いバージョンです。今後の Pier の更新では Docker 29.10 以降が必要になるため、事前に Docker を更新してください。"
 
 # Login + two-factor screen (login.html).
 login:
@@ -458,6 +459,7 @@ servers_detail:
   location_and_docker: "ロケーションとDocker"
   location: ロケーション
   docker_version: Dockerバージョン
+  docker_outdated: "このサーバーの Docker は 29.10 より古いバージョンです。今後の Pier の更新では Docker 29.10 以降が必要になるため、事前にこのサーバーの Docker を更新してください。"
   containers: コンテナ
   running: 実行中
   total: 合計

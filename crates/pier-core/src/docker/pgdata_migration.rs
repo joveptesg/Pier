@@ -34,7 +34,7 @@
 //! Nothing here deletes the original volume. After a successful migration the
 //! old anonymous volume is still on disk and is the operator's rollback.
 
-use bollard::models::{MountPoint, MountPointTypeEnum};
+use bollard::models::MountPoint;
 
 /// Subdirectory of the named volume that the repaired cluster moves into.
 /// Deliberately not `data` (collides with the 16/17 image `VOLUME`) and not
@@ -162,7 +162,7 @@ pub fn diagnose(
     let mut named: Option<NamedVolume> = None;
 
     for m in mounts {
-        if m.typ != Some(MountPointTypeEnum::VOLUME) {
+        if m.typ.as_deref() != Some("volume") {
             continue;
         }
         let (Some(name), Some(dest)) = (m.name.as_deref(), m.destination.as_deref()) else {
@@ -268,7 +268,7 @@ mod tests {
 
     fn vol(name: &str, dest: &str) -> MountPoint {
         MountPoint {
-            typ: Some(MountPointTypeEnum::VOLUME),
+            typ: Some("volume".to_string()),
             name: Some(name.to_string()),
             destination: Some(dest.to_string()),
             rw: Some(true),
@@ -278,7 +278,7 @@ mod tests {
 
     fn bind(dest: &str) -> MountPoint {
         MountPoint {
-            typ: Some(MountPointTypeEnum::BIND),
+            typ: Some("bind".to_string()),
             name: Some(String::new()),
             destination: Some(dest.to_string()),
             rw: Some(true),

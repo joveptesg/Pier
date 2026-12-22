@@ -18,7 +18,7 @@ use std::collections::HashMap;
 use axum::extract::{Path, State};
 use axum::response::IntoResponse;
 use axum::Json;
-use bollard::models::{ContainerCreateBody, HostConfig, Mount, MountTypeEnum};
+use bollard::models::{ContainerCreateBody, HostConfig, Mount, MountType};
 use bollard::query_parameters::{
     CreateContainerOptions, ListContainersOptions, RemoveContainerOptions, WaitContainerOptions,
 };
@@ -129,7 +129,10 @@ async fn inspect_and_diagnose(
     // is the common case for services created before this repair existed.
     let image_env = state
         .docker
-        .inspect_image(&image)
+        .inspect_image(
+            &image,
+            None::<bollard::query_parameters::InspectImageOptions>,
+        )
         .await
         .ok()
         .and_then(|i| i.config.and_then(|c| c.env))
@@ -234,14 +237,14 @@ async fn run_copy_container(
                 Mount {
                     source: Some(plan.source_volume.clone()),
                     target: Some(SRC_MOUNT.to_string()),
-                    typ: Some(MountTypeEnum::VOLUME),
+                    typ: Some(MountType::VOLUME),
                     read_only: Some(true),
                     ..Default::default()
                 },
                 Mount {
                     source: Some(plan.target_volume.clone()),
                     target: Some(DST_MOUNT.to_string()),
-                    typ: Some(MountTypeEnum::VOLUME),
+                    typ: Some(MountType::VOLUME),
                     ..Default::default()
                 },
             ]),

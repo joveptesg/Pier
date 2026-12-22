@@ -396,7 +396,14 @@ pub async fn pull_image_if_needed(
 ) -> Result<()> {
     use futures_util::StreamExt;
 
-    if docker.inspect_image(image).await.is_ok() {
+    if docker
+        .inspect_image(
+            image,
+            None::<bollard::query_parameters::InspectImageOptions>,
+        )
+        .await
+        .is_ok()
+    {
         return Ok(());
     }
 
@@ -441,7 +448,14 @@ fn is_rate_limit_error(msg: &str) -> bool {
 pub async fn pull_traefik_image(docker: &Docker, version: &str) -> Result<()> {
     let canonical = traefik_image(version);
 
-    if docker.inspect_image(&canonical).await.is_ok() {
+    if docker
+        .inspect_image(
+            &canonical,
+            None::<bollard::query_parameters::InspectImageOptions>,
+        )
+        .await
+        .is_ok()
+    {
         return Ok(());
     }
 

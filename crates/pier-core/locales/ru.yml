@@ -52,6 +52,7 @@ layout:
   deployments_few: "%{count} деплоя"
   deployments_many: "%{count} деплоев"
   deployments_other: "%{count} деплоя"
+  docker_outdated: "Docker %{version} на этом сервере старше 29.10. Одно из следующих обновлений Pier потребует Docker 29.10 или новее, поэтому обновите Docker заранее."
 
 # Login + two-factor screen (login.html).
 login:
@@ -484,6 +485,7 @@ servers_detail:
   location_and_docker: "Расположение и Docker"
   location: Расположение
   docker_version: Версия Docker
+  docker_outdated: "Docker на этом сервере старше 29.10. Одно из следующих обновлений Pier потребует Docker 29.10 или новее, поэтому обновите Docker на этом сервере заранее."
   containers: Контейнеры
   running: запущено
   total: всего

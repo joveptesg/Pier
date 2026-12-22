@@ -19,13 +19,13 @@ tokio = { version = "1.50", features = ["full"] }
 
 # HTTP / API
 axum = { version = "0.8.8", features = ["ws", "multipart"] }
-axum-server = { version = "0.8", features = ["tls-rustls"] }
+axum-server = { version = "0.9", features = ["tls-rustls"] }
 tower = "0.5.3"
-tower-http = { version = "0.6.8", features = ["cors", "fs", "trace", "compression-gzip"] }
+tower-http = { version = "0.7.1", features = ["cors", "fs", "trace", "compression-gzip"] }
 tower_governor = "0.8"
 
 # Docker
-bollard = "0.20.1"
+bollard = "0.22.0"
 
 # Database
 rusqlite = { version = "0.44", features = ["bundled", "backup"] }
@@ -46,7 +46,9 @@ redis = { version = "1.2", default-features = false, features = ["tokio-comp"] }
 # Serialization
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.149"
-toml = "0.8"
+# `preserve_order`: catalog `[ui.fields.*]` tables deserialize into an IndexMap
+# and the panel renders them in file order. Without it toml sorts keys.
+toml = { version = "1.2", features = ["preserve_order"] }
 
 # Error handling
 anyhow = "1.0.102"
@@ -57,10 +59,10 @@ tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.22", features = ["env-filter", "json"] }
 
 # System metrics
-sysinfo = "0.38.3"
+sysinfo = "0.40.5"
 
 # Templates & UI
-minijinja = { version = "2.19", features = ["loader", "json"] }
+minijinja = { version = "3.1", features = ["json", "serde"] }
 rust-embed = { version = "8.11", features = ["compression"] }
 
 # i18n — admin panel localization. English is the source locale; translations
@@ -73,8 +75,8 @@ accept-language = "3.1"
 # Auth & Crypto
 bcrypt = "0.19"
 rand = "0.10"
-base64 = "0.22"
-aes-gcm = "0.10"
+base64 = "0.23"
+aes-gcm = "0.11"
 # Key derivation for password-protected server transfer bundles
 argon2 = { version = "0.6", default-features = false, features = ["alloc"] }
 zxcvbn = "3.1"
@@ -90,25 +92,25 @@ tokio-stream = "0.1"
 tokio-util = { version = "0.7", features = ["io"] }
 
 # HTTP Client
-reqwest = { version = "0.12", features = ["json", "rustls-tls", "cookies", "stream"], default-features = false }
+reqwest = { version = "0.13", features = ["json", "rustls", "cookies", "stream", "query"], default-features = false }
 
 # S3
 aws-sdk-s3 = "1.82"
 aws-credential-types = "1.2"
 
 # Cron
-cron = "0.15"
+cron = "0.17"
 
 # JWT
-jsonwebtoken = { version = "10", features = ["aws_lc_rs"] }
+jsonwebtoken = { version = "12", features = ["aws_lc_rs"] }
 
 # URL handling
 url = "2.5"
 urlencoding = "2.1"
 
 # Crypto (webhook signature verification)
-hmac = "0.12"
-sha2 = "0.10"
+hmac = "0.13"
+sha2 = "0.11"
 hex = "0.4"
 
 # Constant-time comparison. Every secret a caller supplies must be compared
@@ -146,13 +148,14 @@ chrono-tz = "0.10"
 lettre = { version = "0.11", default-features = false, features = ["tokio1-rustls-tls", "smtp-transport", "builder", "hostname"] }
 
 # 2FA (TOTP) — generates and validates RFC 6238 codes for second-factor login.
-# `otpauth` feature enables the issuer/account-aware constructor and `get_url()`
-# helper we use to build authenticator-app URIs.
-totp-rs = { version = "5.7", features = ["otpauth"] }
+# `otpauth` feature enables the issuer/account-aware builder and `to_url()`
+# helper we use to build authenticator-app URIs. Default features are off to
+# drop the 5.x `migration` shims.
+totp-rs = { version = "6.0", default-features = false, features = ["std", "otpauth"] }
 
 # QR code rendering (SVG, no image deps) — used to render the otpauth:// URL
 # during 2FA enrollment so the operator can scan with an authenticator app.
-qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+qrcode = { version = "0.15", default-features = false, features = ["svg"] }
 
 # Markdown → HTML for npm package README rendering in the UI.
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }

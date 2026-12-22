@@ -126,7 +126,7 @@ static CPU_USAGE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::n
 fn spawn_cpu_sampler() {
     use std::sync::atomic::Ordering;
     tokio::spawn(async move {
-        let mut sys = sysinfo::System::new_all();
+        let mut sys = sysinfo::System::new_all().expect("sysinfo supports this OS");
         sys.refresh_cpu_usage();
         tokio::time::sleep(sysinfo::MINIMUM_CPU_UPDATE_INTERVAL).await;
         loop {
@@ -145,7 +145,7 @@ fn current_cpu_usage() -> f32 {
 async fn metrics(State(state): State<SharedState>, headers: HeaderMap) -> impl IntoResponse {
     require_auth!(headers, state);
 
-    let mut sys = sysinfo::System::new_all();
+    let mut sys = sysinfo::System::new_all().expect("sysinfo supports this OS");
     sys.refresh_all();
 
     // From the persistent background sampler — a single sample from this fresh
@@ -160,6 +160,7 @@ async fn metrics(State(state): State<SharedState>, headers: HeaderMap) -> impl I
     };
 
     let disks: Vec<serde_json::Value> = sysinfo::Disks::new_with_refreshed_list()
+        .expect("sysinfo supports this OS")
         .iter()
         .map(|d| {
             serde_json::json!({
@@ -194,7 +195,7 @@ async fn metrics(State(state): State<SharedState>, headers: HeaderMap) -> impl I
         "memory_percent": format!("{mem_pct:.1}"),
         "hostname": sysinfo::System::host_name().unwrap_or_default(),
         "os": format!("{} {}", sysinfo::System::name().unwrap_or_default(), sysinfo::System::os_version().unwrap_or_default()),
-        "uptime": sysinfo::System::uptime(),
+        "uptime": sysinfo::System::uptime().unwrap_or_default(),
         "disks": disks,
         "docker": docker_info,
         "containers": containers,

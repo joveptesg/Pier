@@ -137,7 +137,9 @@ async fn main() -> Result<()> {
 
     // Connect to Docker
     let docker = match &config.docker_host {
-        Some(host) => Docker::connect_with_http(host, 120, bollard::API_DEFAULT_VERSION)?,
+        Some(host) => {
+            Docker::connect_with_http(host, 120, docker::version_check::PINNED_API_VERSION)?
+        }
         None => Docker::connect_with_local_defaults()?,
     };
 
@@ -306,6 +308,10 @@ async fn main() -> Result<()> {
     sysmetrics::spawn_sampler();
     tracing::info!("CPU sampler started");
 
+    // Hourly check of the local Docker's API version: the panel warns while
+    // it is older than Docker 29.10, which a future Pier release will require.
+    docker::version_check::spawn_check(state.docker.clone());
+
     // Daily BuildKit cache prune (Railpack auto-build only). The buildkit
     // container ships its own `buildctl`, so we exec into it — no extra
     // host binary required. Bounds disk usage at ~10 GB / 7 days; tolerates
@@ -456,8 +462,8 @@ async fn main() -> Result<()> {
                     }
 
                     if local_count == 0 {
-                        let hostname =
-                            sysinfo::System::host_name().unwrap_or_else(|| "localhost".to_string());
+                        let hostname = sysinfo::System::host_name()
+                            .unwrap_or_else(|_| "localhost".to_string());
                         let _ = db.execute(
                             "INSERT INTO servers (id, name, host, port, agent_token, status, is_local, kind, os_info)
                              VALUES ('local', ?1, ?2, 0, '', 'online', 1, 'local', ?3)",

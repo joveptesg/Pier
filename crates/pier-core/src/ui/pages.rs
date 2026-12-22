@@ -371,6 +371,7 @@ pub async fn system_logs(
         }
     }
 
+    let default_unit = units.first().copied().unwrap_or("pier");
     render(
         &state,
         "settings/logs.html",
@@ -378,7 +379,7 @@ pub async fn system_logs(
             user => user.username,
             page => "logs",
             units => units,
-            default_unit => units.first().copied().unwrap_or("pier"),
+            default_unit => default_unit,
         },
     )
 }
@@ -454,7 +455,7 @@ pub async fn packages_list(
         minijinja::context! {
             user => user.username,
             page => "packages",
-            packages => packages,
+            packages => minijinja::value::Serde(packages),
         },
     )
 }
@@ -571,8 +572,8 @@ pub async fn package_detail(
         minijinja::context! {
             user => user.username,
             page => "packages",
-            package => summary,
-            versions => versions,
+            package => minijinja::value::Serde(summary),
+            versions => minijinja::value::Serde(versions),
             manifest_only_count => manifest_only_count,
             dist_tags => dist_tags,
             readme_html => readme_html,
@@ -759,7 +760,7 @@ pub async fn resources_create(
     // Node/Python/Rust compile will OOM. Reading sysinfo here is cheap on
     // a one-off page render (memory subsystem only, no CPU sampling).
     let host_total_ram_gb: u64 = {
-        let mut sys = sysinfo::System::new();
+        let mut sys = sysinfo::System::new().expect("sysinfo supports this OS");
         sys.refresh_memory();
         // total_memory() returns bytes on current sysinfo; divide to GB.
         sys.total_memory() / (1024 * 1024 * 1024)

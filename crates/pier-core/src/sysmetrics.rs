@@ -40,7 +40,7 @@ pub fn spawn_sampler() {
         async move {
             // First sample. `new_all()` populates the CPU list and takes the
             // initial reading; the very next refresh yields a usable delta.
-            let mut sys = System::new_all();
+            let mut sys = System::new_all().expect("sysinfo supports this OS");
             sys.refresh_cpu_usage();
             tokio::time::sleep(sysinfo::MINIMUM_CPU_UPDATE_INTERVAL).await;
 

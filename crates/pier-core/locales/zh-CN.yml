@@ -48,6 +48,7 @@ layout:
   deploy_in_progress: 进行中
   # Deploy badge count: "N deployment(s)". JS picks singular/plural by count.
   deployments_other: "%{count} 次部署"
+  docker_outdated: "此服务器上的 Docker %{version} 早于 29.10。后续的 Pier 更新将要求 Docker 29.10 或更高版本，请提前更新 Docker。"
 
 # Login + two-factor screen (login.html).
 login:
@@ -455,6 +456,7 @@ servers_detail:
   location_and_docker: "位置与 Docker"
   location: 位置
   docker_version: Docker 版本
+  docker_outdated: "此服务器上的 Docker 早于 29.10。后续的 Pier 更新将要求 Docker 29.10 或更高版本，请提前更新此服务器上的 Docker。"
   containers: 容器
   running: 运行中
   total: 总计

@@ -42,6 +42,13 @@ pub fn init_templates() -> Environment<'static> {
     env.add_function("pf", crate::i18n::plural_forms_js);
     env.add_function("state_labels_js", crate::i18n::state_labels_js);
 
+    // `{{ outdated_docker_version() }}` — the local Docker version while it is
+    // older than 29.10, for the warning banner in `base.html`.
+    env.add_function(
+        "outdated_docker_version",
+        crate::docker::version_check::outdated_docker_version,
+    );
+
     tracing::info!("Loaded {} templates", TemplateAssets::iter().count());
     env
 }

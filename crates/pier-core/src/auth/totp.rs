@@ -10,47 +10,48 @@
 use anyhow::{anyhow, Result};
 use rand::RngExt;
 use sha2::{Digest, Sha256};
-use totp_rs::{Algorithm, Secret, TOTP};
+use totp_rs::{Algorithm, Builder, Secret, Totp};
 
 /// Issuer string shown by authenticator apps (Google Authenticator, Aegis…).
 /// Kept generic — every Pier instance carries the same label.
 pub const TOTP_ISSUER: &str = "Pier";
 
 /// Generate a fresh, base32-encoded 20-byte secret. RFC 4226 §4 recommends
-/// at least 128 bits of entropy; 160 matches `totp-rs::Secret::generate_secret()`.
+/// at least 128 bits of entropy; 160 matches `totp-rs::Secret::generate()`.
 pub fn generate_secret() -> String {
     let bytes: [u8; 20] = rand::rng().random();
-    Secret::Raw(bytes.to_vec()).to_encoded().to_string()
+    Secret::from(bytes).to_base32()
 }
 
-/// Build a `TOTP` configured to Pier defaults.
-fn totp_for(account: &str, b32_secret: &str) -> Result<TOTP> {
-    let raw = Secret::Encoded(b32_secret.to_string())
-        .to_bytes()
-        .map_err(|e| anyhow!("invalid TOTP secret: {e:?}"))?;
-    TOTP::new(
-        Algorithm::SHA1,
-        6,  // digits — what every consumer-grade app expects
-        1,  // skew steps — accept the previous + next code (handles clock drift)
-        30, // time step in seconds
-        raw,
-        Some(TOTP_ISSUER.into()),
-        account.to_string(),
-    )
-    .map_err(|e| anyhow!("build TOTP: {e:?}"))
+/// Build a `Totp` configured to Pier defaults.
+fn totp_for(account: &str, b32_secret: &str) -> Result<Totp> {
+    let secret =
+        Secret::try_from_base32(b32_secret).map_err(|e| anyhow!("invalid TOTP secret: {e:?}"))?;
+    Builder::new()
+        .with_algorithm(Algorithm::SHA1)
+        .with_digits(6) // what every consumer-grade app expects
+        .with_skew(1) // accept the previous + next code (handles clock drift)
+        .with_step_duration(30) // time step in seconds
+        .with_secret(secret)
+        .with_issuer(Some(TOTP_ISSUER))
+        .with_account_name(account)
+        .build()
+        .map_err(|e| anyhow!("build TOTP: {e:?}"))
 }
 
 /// Render the `otpauth://totp/Pier:<account>?secret=…&issuer=Pier` URI that
 /// authenticator apps consume. Suitable for QR encoding or manual entry.
 pub fn otpauth_url(account: &str, b32_secret: &str) -> Result<String> {
-    Ok(totp_for(account, b32_secret)?.get_url())
+    totp_for(account, b32_secret)?
+        .to_url()
+        .map_err(|e| anyhow!("TOTP url: {e:?}"))
 }
 
 /// Validate a 6-digit code against the secret. Honours the ±1 step window
 /// configured in `totp_for`.
 pub fn check(b32_secret: &str, account: &str, code: &str) -> Result<bool> {
     let totp = totp_for(account, b32_secret)?;
-    Ok(totp.check_current(code).unwrap_or(false))
+    Ok(totp.check_current(code).is_some())
 }
 
 // ── Recovery codes ──────────────────────────────────────────────

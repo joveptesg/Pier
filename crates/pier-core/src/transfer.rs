@@ -101,7 +101,7 @@ pub fn seal(
     let aad = associated_data(&sealed);
     let ct = cipher
         .encrypt(
-            Nonce::from_slice(&nonce),
+            &Nonce::from(nonce),
             Payload {
                 msg: plain,
                 aad: &aad,
@@ -130,9 +130,7 @@ pub fn open(sealed: &Sealed, password: &str) -> Result<Vec<u8>, OpenError> {
     }
     let salt = B64.decode(&k.salt).map_err(|_| invalid("salt"))?;
     let nonce = B64.decode(&sealed.nonce).map_err(|_| invalid("nonce"))?;
-    if nonce.len() != 12 {
-        return Err(invalid("nonce"));
-    }
+    let nonce = Nonce::try_from(nonce.as_slice()).map_err(|_| invalid("nonce"))?;
     let ct = B64
         .decode(&sealed.ciphertext)
         .map_err(|_| invalid("ciphertext"))?;
@@ -141,7 +139,7 @@ pub fn open(sealed: &Sealed, password: &str) -> Result<Vec<u8>, OpenError> {
     let cipher = Aes256Gcm::new_from_slice(&key).map_err(|e| invalid(&e.to_string()))?;
     cipher
         .decrypt(
-            Nonce::from_slice(&nonce),
+            &nonce,
             Payload {
                 msg: &ct,
                 aad: &associated_data(sealed),

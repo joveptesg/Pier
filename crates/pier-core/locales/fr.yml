@@ -51,6 +51,7 @@ layout:
   # Deploy badge count: "N deployment(s)". JS picks singular/plural by count.
   deployments_one: "%{count} déploiement"
   deployments_other: "%{count} déploiements"
+  docker_outdated: "Docker %{version} sur ce serveur est antérieur à la 29.10. Une prochaine mise à jour de Pier exigera Docker 29.10 ou plus récent : mettez Docker à jour d’ici là."
 
 # Login + two-factor screen (login.html).
 login:
@@ -467,6 +468,7 @@ servers_detail:
   location_and_docker: "Emplacement et Docker"
   location: Emplacement
   docker_version: Version de Docker
+  docker_outdated: "Docker sur ce serveur est antérieur à la 29.10. Une prochaine mise à jour de Pier exigera Docker 29.10 ou plus récent : mettez à jour Docker sur ce serveur d’ici là."
   containers: Conteneurs
   running: en cours
   total: au total

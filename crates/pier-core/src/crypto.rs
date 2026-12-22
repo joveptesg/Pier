@@ -101,10 +101,10 @@ fn decode_key(b64: &str) -> Option<[u8; 32]> {
 pub fn encrypt(plaintext: &str, key: &[u8; 32]) -> Result<String, String> {
     let cipher = Aes256Gcm::new_from_slice(key).map_err(|e| e.to_string())?;
     let nonce_bytes: [u8; 12] = rand::random();
-    let nonce = Nonce::from_slice(&nonce_bytes);
+    let nonce = Nonce::from(nonce_bytes);
 
     let ciphertext = cipher
-        .encrypt(nonce, plaintext.as_bytes())
+        .encrypt(&nonce, plaintext.as_bytes())
         .map_err(|e| e.to_string())?;
 
     Ok(format!(
@@ -129,15 +129,13 @@ pub fn decrypt(data: &str, key: &[u8; 32]) -> Result<String, String> {
     let nonce_bytes = B64.decode(parts[1]).map_err(|e| e.to_string())?;
     let ciphertext = B64.decode(parts[2]).map_err(|e| e.to_string())?;
 
-    if nonce_bytes.len() != 12 {
-        return Err("Invalid nonce length".to_string());
-    }
+    let nonce =
+        Nonce::try_from(nonce_bytes.as_slice()).map_err(|_| "Invalid nonce length".to_string())?;
 
     let cipher = Aes256Gcm::new_from_slice(key).map_err(|e| e.to_string())?;
-    let nonce = Nonce::from_slice(&nonce_bytes);
 
     let plaintext = cipher
-        .decrypt(nonce, ciphertext.as_ref())
+        .decrypt(&nonce, ciphertext.as_ref())
         .map_err(|e| e.to_string())?;
 
     String::from_utf8(plaintext).map_err(|e| e.to_string())

@@ -320,7 +320,7 @@ pub async fn get_canvas(State(state): State<SharedState>) -> AppResult<impl Into
 
     // System metrics. CPU comes from the persistent background sampler — a
     // single sample from this fresh `System` would always read 0.0%.
-    let sys = sysinfo::System::new_all();
+    let sys = sysinfo::System::new_all().expect("sysinfo supports this OS");
     let cpu_percent = crate::sysmetrics::current();
     let mem_total = sys.total_memory();
     let mem_used = sys.used_memory();

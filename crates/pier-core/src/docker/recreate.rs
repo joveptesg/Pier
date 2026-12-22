@@ -22,8 +22,8 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use anyhow::Result;
 use bollard::models::{
-    ContainerCreateBody, EndpointSettings, HostConfig, Mount, MountPoint, MountPointTypeEnum,
-    MountTypeEnum, NetworkConnectRequest, PortBinding,
+    ContainerCreateBody, EndpointSettings, HostConfig, Mount, MountPoint, MountType,
+    NetworkConnectRequest, PortBinding,
 };
 use bollard::query_parameters::{CreateContainerOptions, ListContainersOptions};
 
@@ -596,7 +596,7 @@ fn preserve_volume_mounts(
     }
 
     for mp in inspect_mounts.into_iter().flatten() {
-        if mp.typ != Some(MountPointTypeEnum::VOLUME) {
+        if mp.typ.as_deref() != Some("volume") {
             continue;
         }
         // Anonymous volumes carry a generated 64-hex name; named ones carry
@@ -614,7 +614,7 @@ fn preserve_volume_mounts(
         out.push(Mount {
             target: Some(dest.clone()),
             source: Some(name.clone()),
-            typ: Some(MountTypeEnum::VOLUME),
+            typ: Some(MountType::VOLUME),
             read_only: Some(mp.rw == Some(false)),
             ..Default::default()
         });
@@ -1352,9 +1352,9 @@ mod tests {
         assert!(!b.contains_key("3054/tcp"), "max-bot's port leaked: {b:?}");
     }
 
-    fn mount_point(typ: MountPointTypeEnum, name: &str, dest: &str, rw: bool) -> MountPoint {
+    fn mount_point(typ: &str, name: &str, dest: &str, rw: bool) -> MountPoint {
         MountPoint {
-            typ: Some(typ),
+            typ: Some(typ.to_string()),
             name: Some(name.to_string()),
             destination: Some(dest.to_string()),
             rw: Some(rw),
@@ -1366,7 +1366,7 @@ mod tests {
         Mount {
             source: Some(source.to_string()),
             target: Some(target.to_string()),
-            typ: Some(MountTypeEnum::VOLUME),
+            typ: Some(MountType::VOLUME),
             ..Default::default()
         }
     }
@@ -1378,18 +1378,8 @@ mod tests {
     fn preserve_volume_mounts_carries_anonymous_volume() {
         const ANON: &str = "5b80769d153726ed25e232bfb46166a013b9339c406888c0d84836c8d46274ba";
         let inspect = vec![
-            mount_point(
-                MountPointTypeEnum::VOLUME,
-                "pier-postgis_data",
-                "/var/lib/postgresql",
-                true,
-            ),
-            mount_point(
-                MountPointTypeEnum::VOLUME,
-                ANON,
-                "/var/lib/postgresql/data",
-                true,
-            ),
+            mount_point("volume", "pier-postgis_data", "/var/lib/postgresql", true),
+            mount_point("volume", ANON, "/var/lib/postgresql/data", true),
         ];
         // HostConfig knows only about the named volume — this asymmetry is the bug.
         let hc_mounts = vec![named_mount("pier-postgis_data", "/var/lib/postgresql")];
@@ -1402,7 +1392,7 @@ mod tests {
             .find(|m| m.target.as_deref() == Some("/var/lib/postgresql/data"))
             .expect("anonymous PGDATA volume must be carried over");
         assert_eq!(anon.source.as_deref(), Some(ANON));
-        assert_eq!(anon.typ, Some(MountTypeEnum::VOLUME));
+        assert_eq!(anon.typ, Some(MountType::VOLUME));
         assert_eq!(out.len(), 2, "named volume must be kept too: {out:?}");
     }
 
@@ -1410,12 +1400,7 @@ mod tests {
     fn preserve_volume_mounts_does_not_duplicate_existing_target() {
         // Same volume seen from both sides — must appear exactly once, or
         // Docker rejects the create with "duplicate mount point".
-        let inspect = vec![mount_point(
-            MountPointTypeEnum::VOLUME,
-            "redis-data",
-            "/data",
-            true,
-        )];
+        let inspect = vec![mount_point("volume", "redis-data", "/data", true)];
         let hc_mounts = vec![named_mount("redis-data", "/data")];
 
         let out = preserve_volume_mounts(None, Some(&hc_mounts), Some(&inspect)).unwrap();
@@ -1427,12 +1412,7 @@ mod tests {
         // Bind mounts live in HostConfig.Binds, not Mounts. A volume inspect
         // entry on the same destination must not be added on top.
         let binds = vec!["/opt/pier/data/certs:/certs:ro".to_string()];
-        let inspect = vec![mount_point(
-            MountPointTypeEnum::VOLUME,
-            "some-vol",
-            "/certs",
-            true,
-        )];
+        let inspect = vec![mount_point("volume", "some-vol", "/certs", true)];
 
         let out = preserve_volume_mounts(Some(&binds), None, Some(&inspect));
         assert!(
@@ -1446,20 +1426,15 @@ mod tests {
         // Bind and tmpfs entries in inspect.Mounts are already covered by
         // Binds/Tmpfs on HostConfig; re-declaring them would double-mount.
         let inspect = vec![
-            mount_point(MountPointTypeEnum::BIND, "", "/var/run/docker.sock", true),
-            mount_point(MountPointTypeEnum::TMPFS, "", "/tmp", true),
+            mount_point("bind", "", "/var/run/docker.sock", true),
+            mount_point("tmpfs", "", "/tmp", true),
         ];
         assert!(preserve_volume_mounts(None, None, Some(&inspect)).is_none());
     }
 
     #[test]
     fn preserve_volume_mounts_propagates_read_only_flag() {
-        let inspect = vec![mount_point(
-            MountPointTypeEnum::VOLUME,
-            "ro-vol",
-            "/ro",
-            false,
-        )];
+        let inspect = vec![mount_point("volume", "ro-vol", "/ro", false)];
         let out = preserve_volume_mounts(None, None, Some(&inspect)).unwrap();
         assert_eq!(out[0].read_only, Some(true));
     }

@@ -9,7 +9,7 @@ use crate::state::SharedState;
 
 /// GET /api/v1/system/metrics
 pub async fn metrics() -> AppResult<impl IntoResponse> {
-    let mut sys = System::new_all();
+    let mut sys = System::new_all().expect("sysinfo supports this OS");
     sys.refresh_all();
 
     let total_memory = sys.total_memory();
@@ -19,6 +19,7 @@ pub async fn metrics() -> AppResult<impl IntoResponse> {
     let cpu_usage: f32 = crate::sysmetrics::current();
 
     let disks: Vec<serde_json::Value> = sysinfo::Disks::new_with_refreshed_list()
+        .expect("sysinfo supports this OS")
         .iter()
         .map(|d| {
             serde_json::json!({
@@ -36,7 +37,7 @@ pub async fn metrics() -> AppResult<impl IntoResponse> {
         "memory_total": total_memory,
         "memory_used": used_memory,
         "memory_percent": format!("{:.1}", (used_memory as f64 / total_memory.max(1) as f64) * 100.0),
-        "uptime": System::uptime(),
+        "uptime": System::uptime().unwrap_or_default(),
         "hostname": System::host_name().unwrap_or_default(),
         "os": System::long_os_version().unwrap_or_default(),
         "disks": disks,
