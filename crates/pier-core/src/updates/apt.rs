@@ -15,6 +15,26 @@ pub struct OsPackage {
     pub kernel: bool,
 }
 
+/// Docker's own packages, as Docker and the distributions name them.
+pub fn is_docker_package(name: &str) -> bool {
+    name.starts_with("docker") || name.starts_with("containerd") || name == "runc"
+}
+
+/// Packages whose installation was cut off, from `dpkg-query` lines
+/// `status package[:arch]`.
+pub fn unfinished_packages(statuses: &str) -> Vec<String> {
+    statuses
+        .lines()
+        .filter_map(|l| l.split_once(' '))
+        .filter(|(status, _)| {
+            ["unpacked", "half-", "triggers-"]
+                .iter()
+                .any(|s| status.starts_with(s))
+        })
+        .map(|(_, pkg)| pkg.split(':').next().unwrap_or(pkg).to_string())
+        .collect()
+}
+
 /// Installed and available version of one package.
 #[derive(Clone, Debug, PartialEq, serde::Serialize)]
 pub struct Candidate {
@@ -32,7 +52,7 @@ pub fn parse_upgrades(sim: &str) -> Vec<OsPackage> {
 fn parse_inst(line: &str) -> Option<OsPackage> {
     let (head, tail) = line.strip_prefix("Inst ")?.split_once('(')?;
     let (name, rest) = head.split_once(' ')?;
-    if name.starts_with("docker") || name.starts_with("containerd") || name == "runc" {
+    if is_docker_package(name) {
         return None;
     }
     let from_os = tail.split([' ', ',']).any(|origin| {
@@ -188,6 +208,18 @@ mod tests {
         let mut pkgs = [pkg("git")];
         mark_security(&mut pkgs, POLICY);
         assert!(!pkgs[0].security);
+    }
+
+    #[test]
+    fn cut_off_packages_are_found() {
+        let statuses = "installed bash\nhalf-configured docker-ce\nunpacked libc6:amd64\n\
+                        config-files linux-image-1\ntriggers-pending man-db\nhalf-installed runc\n\
+                        not-installed vim\n";
+        assert_eq!(
+            unfinished_packages(statuses),
+            ["docker-ce", "libc6", "man-db", "runc"]
+        );
+        assert!(unfinished_packages("installed bash\n").is_empty());
     }
 
     #[test]

@@ -156,35 +156,6 @@ async fn main() -> Result<()> {
         }
     };
 
-    // Read proxy settings before conn moves into Mutex.
-    // `proxy.acme_email` is intentionally NOT read here — we resolve it inside
-    // the auto-start task via `proxy::read_acme_email`, so a `/setup` that runs
-    // after Pier already started still propagates without a Pier restart.
-    let proxy_dashboard = conn
-        .query_row(
-            "SELECT value FROM settings WHERE key = 'proxy.dashboard'",
-            [],
-            |row| row.get::<_, String>(0),
-        )
-        .unwrap_or_else(|_| "false".to_string())
-        == "true";
-    let proxy_platform_domain = conn
-        .query_row(
-            "SELECT value FROM settings WHERE key = 'proxy.platform_domain'",
-            [],
-            |row| row.get::<_, String>(0),
-        )
-        .unwrap_or_default();
-    let proxy_traefik_version = conn
-        .query_row(
-            "SELECT value FROM settings WHERE key = 'proxy.traefik_version'",
-            [],
-            |row| row.get::<_, String>(0),
-        )
-        .ok()
-        .filter(|v: &String| !v.is_empty())
-        .unwrap_or_else(|| proxy::DEFAULT_TRAEFIK_VERSION.to_string());
-
     // Initialize templates
     let templates = ui::templates::init_templates();
 
@@ -384,7 +355,7 @@ async fn main() -> Result<()> {
     }
 
     // Auto-start proxy (Traefik) in background
-    if docker_ok {
+    {
         let proxy_state = state.clone();
         let proxy_data_dir = config.data_dir.clone();
         let proxy_port = config.port;
@@ -501,6 +472,32 @@ async fn main() -> Result<()> {
                     Err(e) => tracing::warn!("Geolocation detection failed: {e}"),
                 }
             }
+
+            // Everything below needs Docker, which may come up after Pier or be
+            // fixed by the operator much later.
+            if !docker_ok {
+                docker::wait_ready(&proxy_state.docker, std::time::Duration::from_secs(5)).await;
+                tracing::info!("Docker is available now, starting the proxy");
+            }
+
+            // Read only now: the settings may have changed during the wait.
+            let setting = |key: &str| {
+                proxy_state
+                    .db
+                    .lock()
+                    .ok()
+                    .and_then(|db| {
+                        db.query_row("SELECT value FROM settings WHERE key = ?1", [key], |row| {
+                            row.get::<_, String>(0)
+                        })
+                        .ok()
+                    })
+                    .unwrap_or_default()
+            };
+            let proxy_dashboard = setting("proxy.dashboard") == "true";
+            let proxy_platform_domain = setting("proxy.platform_domain");
+            let proxy_traefik_version = api::proxy::read_traefik_version(&proxy_state)
+                .unwrap_or_else(|_| proxy::DEFAULT_TRAEFIK_VERSION.to_string());
 
             // Resolve ACME email at auto-start time (not at process start) so a
             // `/setup` that completes after Pier boots still gives Let's Encrypt

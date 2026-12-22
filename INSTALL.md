@@ -240,7 +240,7 @@ ls -l /usr/local/sbin/pier-update                         # must exist
 
 Updater status and log: `/var/lib/pier-updater/status.json`, `/var/lib/pier-updater/last.log`, `journalctl -u pier-updater`.
 
-**Docker and system packages** are updated from the same page (Ubuntu and Debian, Docker from Docker's package repository). A Docker update restarts every container. Status and logs: `/var/lib/pier-updater/{docker,os-security,os-all}.{json,log}`, `journalctl -u 'pier-maintenance@*'`.
+**Docker and system packages** are updated from the same page (Ubuntu and Debian, Docker from Docker's package repository). A Docker update restarts every container. Status and logs: `/var/lib/pier-updater/{docker,os-security,os-all}.{json,log}`. An update cut off by a reboot is finished by pressing the same button again.
 
 **Built from source (§5):** keep updating the same way:
 

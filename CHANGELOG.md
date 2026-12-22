@@ -22,8 +22,10 @@ Update a running panel from **Settings → Updates**.
   - System packages (Ubuntu and Debian) can be installed all at once or
     security updates only. The list shows what changes; containers are not
     restarted, and the page says when the server needs a reboot.
-  - A `docker-ce` package held with `apt-mark hold` is left alone, and
+  - Docker packages held with `apt-mark hold` are left alone, and
     `/etc/pier/self-update.disabled` turns all of these buttons off.
+  - An update cut off by a reboot is shown as such, and the same button
+    finishes it.
 
   Servers get the service behind the Docker and system buttons with their next
   Pier update.
@@ -45,7 +47,9 @@ Update a running panel from **Settings → Updates**.
   `PIER_SKIP_RAILPACK=0` turns it back on.
 - "Auto-check for updates" now works: Pier checks every six hours. Turned off,
   there is no background check and no number in the header.
-- The panel keeps running when Docker is stopped or fails to start.
+- The panel keeps running when Docker is stopped or fails to start. If Pier
+  starts before Docker, it sets up Traefik and container networks as soon as
+  Docker answers; until now that took a restart of Pier.
 
 ### Removed
 - The "Update Mode" setting (automatic, notify, manual). It was saved but never

@@ -2114,6 +2114,8 @@ settings_updates:
   os_unsupported: "Доступно только на Ubuntu и Debian"
   row_check_failed: "Не удалось проверить: %{error}"
   docker_held: "Пакет docker-ce закреплён на этом сервере (apt-mark hold)"
+  docker_unfinished: "Прошлое обновление Docker прервалось. Нажмите «Обновить», чтобы его завершить; все контейнеры перезапустятся."
+  os_unfinished: "Прошлая установка прервалась. Запустите установку ещё раз, чтобы её завершить."
   docker_not_managed: "Docker установлен не из репозитория Docker, обновляйте его тем же способом, каким ставили"
   reboot_required: "Перезагрузите сервер, чтобы завершить прошлые обновления"
   apt_age: "Списки пакетов обновлены %{hours} ч назад"
@@ -2136,8 +2138,10 @@ settings_updates:
   done_traefik: "Traefik обновлён."
   done_docker: "Docker обновлён."
   done_os: "Пакеты установлены. Часть служб возьмёт новые библиотеки только после перезагрузки сервера."
+  done_nothing: "Обновлений не было, устанавливать нечего."
   not_started: "Эти контейнеры не запустились, запустите их вручную: %{names}"
-  run_timeout: "Обновление не сообщило результат вовремя. Проверьте на сервере: journalctl -u pier-maintenance@%{action}"
+  run_not_started: "Обновление не запустилось. Проверьте на сервере: journalctl -u pier-maintenance@%{action}"
+  run_timeout: "Обновление не сообщило результат вовремя. Проверьте журнал на сервере: /var/lib/pier-updater/%{action}.log"
   maintenance_missing: "Для обновления Docker и пакетов системы из панели нужна служба, которой на этом сервере ещё нет. Запустите установщик один раз по SSH:"
 
 # Account security / 2FA (account/security.html).
@@ -2995,6 +2999,7 @@ errors:
     invalid_timezone: "Некорректный часовой пояс IANA: %{v}"
     self_update_disabled: "Обновление из панели на этом сервере отключено. Администратор устанавливает новые версии вручную."
     update_in_progress: "На этом сервере ещё идёт другое обновление. Повторите, когда оно закончится."
+    update_interrupted: "Обновление прервано, вероятно, сервер перезагрузился. Запустите его ещё раз, чтобы завершить."
     maintenance_not_installed: "На этом сервере ещё нет службы обслуживания. Запустите установщик один раз по SSH: curl -fsSL https://pier.team/install | sudo bash"
   pages:
     package_not_found: Пакет %{v} не найден

@@ -62,8 +62,8 @@
                 <p x-show="snap.reboot_required" x-cloak class="text-xs text-amber-600 dark:text-amber-400 mt-0.5 break-words" x-text="rebootText()"></p>
             </div>
             <div class="flex items-center gap-3 shrink-0">
-                <span x-show="data && snap.checked_at && snap.os_supported && !snap.os_error && !osPackages.length" x-cloak class="text-xs font-medium px-2 py-0.5 rounded-full bg-green-100 dark:bg-green-500/10 text-green-600 dark:text-green-400">{{ t('settings_updates.badge_up_to_date') }}</span>
-                <button @click="showOs = true" x-show="osPackages.length" x-cloak
+                <span x-show="data && snap.checked_at && snap.os_supported && !snap.os_error && !snap.os_unfinished && !osPackages.length" x-cloak class="text-xs font-medium px-2 py-0.5 rounded-full bg-green-100 dark:bg-green-500/10 text-green-600 dark:text-green-400">{{ t('settings_updates.badge_up_to_date') }}</span>
+                <button @click="showOs = true" x-show="osPackages.length || snap.os_unfinished" x-cloak
                         class="px-4 py-1.5 text-xs font-medium rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
                     {{ t('settings_updates.details_btn') }}
                 </button>
@@ -273,7 +273,8 @@
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white">{{ t('settings_updates.os_modal_title') }}</h3>
                 <p class="text-xs text-gray-500 mt-0.5" x-text="aptAgeText()"></p>
             </div>
-            <div class="max-h-96 overflow-auto border border-gray-200 dark:border-gray-800 rounded-lg">
+            <p x-show="snap.os_unfinished" class="text-sm text-amber-700 dark:text-amber-400">{{ t('settings_updates.os_unfinished') }}</p>
+            <div x-show="osPackages.length" class="max-h-96 overflow-auto border border-gray-200 dark:border-gray-800 rounded-lg">
                 <table class="w-full text-xs">
                     <thead class="sticky top-0 bg-gray-50 dark:bg-gray-800 text-gray-500 text-left">
                         <tr>
@@ -318,6 +319,8 @@ const UPDATES_TEXT = {
     neverChecked: {{ t('settings_updates.never_checked') | tojson }},
     rowCheckFailed: {{ t('settings_updates.row_check_failed') | tojson }},
     held: {{ t('settings_updates.docker_held') | tojson }},
+    dockerUnfinished: {{ t('settings_updates.docker_unfinished') | tojson }},
+    osUnfinished: {{ t('settings_updates.os_unfinished') | tojson }},
     notManaged: {{ t('settings_updates.docker_not_managed') | tojson }},
     newBuild: {{ t('settings_updates.new_build_available') | tojson }},
     osCounts: {{ t('settings_updates.os_counts') | tojson }},
@@ -335,7 +338,9 @@ const UPDATES_TEXT = {
     doneTraefik: {{ t('settings_updates.done_traefik') | tojson }},
     doneDocker: {{ t('settings_updates.done_docker') | tojson }},
     doneOs: {{ t('settings_updates.done_os') | tojson }},
+    doneNothing: {{ t('settings_updates.done_nothing') | tojson }},
     donePier: {{ t('settings_updates.update_complete_desc') | tojson }},
+    runNotStarted: {{ t('settings_updates.run_not_started') | tojson }},
     runTimeout: {{ t('settings_updates.run_timeout') | tojson }},
     reconnecting: {{ t('settings_updates.progress_reconnecting') | tojson }},
     failed: {{ t('settings_updates.update_failed_fallback') | tojson }},
@@ -502,13 +507,14 @@ function updatesPage() {
         versionText(key) {
             const r = this.row(key);
             if (!r.current) return '—';
-            return r.available && r.latest ? r.current + ' → ' + r.latest : r.current;
+            return r.available && r.latest && r.latest !== r.current ? r.current + ' → ' + r.latest : r.current;
         },
 
         rowNote(key) {
             const r = this.row(key);
             if (r.error) return UPDATES_TEXT.rowCheckFailed.replace('%{error}', () => r.error);
             if (r.note === 'held') return UPDATES_TEXT.held;
+            if (r.note === 'unfinished') return UPDATES_TEXT.dockerUnfinished;
             if (r.note === 'not_managed') return this.snap.os_supported ? UPDATES_TEXT.notManaged : UPDATES_TEXT.osUnsupported;
             if (key === 'pier' && this.updateAvailable && !r.available) {
                 return UPDATES_TEXT.newBuild.replace('%{build}', this.formatTime(this.latestBuild));
@@ -520,6 +526,7 @@ function updatesPage() {
             const s = this.snap;
             if (!s.checked_at) return UPDATES_TEXT.neverChecked;
             if (!s.os_supported) return UPDATES_TEXT.osUnsupported;
+            if (s.os_unfinished) return UPDATES_TEXT.osUnfinished;
             if (s.os_error) return UPDATES_TEXT.rowCheckFailed.replace('%{error}', () => s.os_error);
             if (!this.osPackages.length) return UPDATES_TEXT.osNone;
             return UPDATES_TEXT.osCounts
@@ -756,7 +763,10 @@ function updatesPage() {
                 if ((r.started_at || '') === before) {
                     // The script reports at once; a minute of silence means it
                     // never started.
-                    if (Date.now() - started > 60000) break;
+                    if (Date.now() - started > 60000) {
+                        this.finishRun(UPDATES_TEXT.runNotStarted.replace('%{action}', action));
+                        return;
+                    }
                     continue;
                 }
                 if (r.state === 'running') {
@@ -765,6 +775,7 @@ function updatesPage() {
                     continue;
                 }
                 this.notStarted = r.not_started || [];
+                if (r.changed === false) this.completeDesc = UPDATES_TEXT.doneNothing;
                 this.finishRun(r.state === 'success' ? '' : (r.message || UPDATES_TEXT.failed), r.state === 'success' ? '' : r.log_tail);
                 // The server checks the versions again after every run.
                 for (let i = 0; i < 30 && this.snap.checked_at === checkedBefore; i++) {

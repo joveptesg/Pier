@@ -2052,6 +2052,8 @@ settings_updates:
   os_unsupported: "Available only on Ubuntu and Debian"
   row_check_failed: "Could not check: %{error}"
   docker_held: "The docker-ce package is held on this server (apt-mark hold)"
+  docker_unfinished: "The last Docker update was cut off. Press Update to finish it; all containers restart."
+  os_unfinished: "The last installation was cut off. Install the updates again to finish it."
   docker_not_managed: "Docker was not installed from Docker's package repository; update it the same way it was installed"
   reboot_required: "Restart the server to finish earlier updates"
   apt_age: "Package lists refreshed %{hours} h ago"
@@ -2074,8 +2076,10 @@ settings_updates:
   done_traefik: "Traefik has been updated."
   done_docker: "Docker has been updated."
   done_os: "The packages are installed. Some services pick up the new libraries only after the server restarts."
+  done_nothing: "There was nothing to install."
   not_started: "These containers did not start; start them by hand: %{names}"
-  run_timeout: "The update did not report a result in time. Check the server: journalctl -u pier-maintenance@%{action}"
+  run_not_started: "The update did not start. Check the server: journalctl -u pier-maintenance@%{action}"
+  run_timeout: "The update did not report a result in time. Check the log on the server: /var/lib/pier-updater/%{action}.log"
   maintenance_missing: "Updating Docker and system packages from the panel needs a service this server does not have yet. Run the installer once over SSH:"
 
 # Account security / 2FA (account/security.html).
@@ -2914,6 +2918,7 @@ errors:
     invalid_timezone: "Invalid IANA timezone: %{v}"
     self_update_disabled: "Updates from the panel are turned off on this server. The administrator installs new versions by hand."
     update_in_progress: "Another update is still running on this server. Try again when it finishes."
+    update_interrupted: "The update was cut off, probably because the server restarted. Run it again to finish it."
     maintenance_not_installed: "This server does not have the maintenance service yet. Run the installer once over SSH: curl -fsSL https://pier.team/install | sudo bash"
   pages:
     package_not_found: package %{v}

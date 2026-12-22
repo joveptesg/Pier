@@ -161,14 +161,38 @@ pub async fn status(action: Action) -> Value {
     let state = text(&raw, "state");
     // Ask systemd only when its answer matters.
     let active = state == "running" && any_running(&[action.service()]).await;
+    view(&raw, age, active)
+}
+
+/// What the panel shows for the status `raw` last written `age_secs` ago.
+fn view(raw: &Value, age_secs: u64, unit_active: bool) -> Value {
+    let written = text(raw, "state");
+    let state = effective_state(&written, age_secs, unit_active);
+    // The message left behind is the step the run was cut off at.
+    let message = if state != "running" && written == "running" {
+        crate::i18n::te("errors.system.update_interrupted").into()
+    } else {
+        raw["message"].clone()
+    };
     serde_json::json!({
-        "state": effective_state(&state, age, active),
-        "message": raw["message"],
+        "state": state,
+        "message": message,
         "started_at": raw["started_at"],
         "from": raw["from"],
         "to": raw["to"],
+        "changed": raw["changed"],
         "not_started": raw["not_started"],
     })
+}
+
+/// True when the last Docker update did not get to starting the containers
+/// again: the script leaves their list behind. It ignores a list this old too.
+pub fn docker_cut_off() -> bool {
+    std::fs::metadata(format!("{STATE_DIR}/docker-ran"))
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.elapsed().ok())
+        .is_some_and(|age| age < Duration::from_secs(24 * 3600))
 }
 
 /// The script's log, readable by the pier group.
@@ -255,5 +279,25 @@ mod tests {
         assert_eq!(effective_state("success", 4000, false), "success");
         assert_eq!(effective_state("failed", 4000, false), "failed");
         assert_eq!(effective_state("", 0, false), "idle");
+    }
+
+    /// A run cut off by a reboot must not show its last step as the error.
+    #[test]
+    fn interrupted_run_says_so() {
+        let raw = serde_json::json!({"state": "running", "message": "Installing packages"});
+        assert_eq!(
+            view(&raw, 61, false)["message"],
+            crate::i18n::te("errors.system.update_interrupted")
+        );
+        assert_eq!(view(&raw, 61, true)["message"], "Installing packages");
+        let failed = serde_json::json!({"state": "failed", "message": "apt failed"});
+        assert_eq!(view(&failed, 61, false)["message"], "apt failed");
+    }
+
+    /// The panel tells "nothing to install" from an installation.
+    #[test]
+    fn unchanged_run_is_reported() {
+        let raw = serde_json::json!({"state": "success", "changed": false});
+        assert_eq!(view(&raw, 0, false)["changed"], false);
     }
 }

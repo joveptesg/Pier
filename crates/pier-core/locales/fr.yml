@@ -2047,6 +2047,8 @@ settings_updates:
   os_unsupported: "Disponible uniquement sur Ubuntu et Debian"
   row_check_failed: "Vérification impossible : %{error}"
   docker_held: "Le paquet docker-ce est bloqué sur ce serveur (apt-mark hold)"
+  docker_unfinished: "La dernière mise à jour de Docker a été interrompue. Cliquez sur « Mettre à jour » pour la terminer ; tous les conteneurs redémarrent."
+  os_unfinished: "La dernière installation a été interrompue. Relancez l’installation des mises à jour pour la terminer."
   docker_not_managed: "Docker n’a pas été installé depuis le dépôt de paquets de Docker ; mettez-le à jour de la même façon qu’il a été installé"
   reboot_required: "Redémarrez le serveur pour terminer des mises à jour précédentes"
   apt_age: "Listes de paquets actualisées il y a %{hours} h"
@@ -2069,8 +2071,10 @@ settings_updates:
   done_traefik: "Traefik a été mis à jour."
   done_docker: "Docker a été mis à jour."
   done_os: "Les paquets sont installés. Certains services n’utilisent les nouvelles bibliothèques qu’après un redémarrage du serveur."
+  done_nothing: "Il n’y avait rien à installer."
   not_started: "Ces conteneurs n’ont pas démarré ; démarrez-les manuellement : %{names}"
-  run_timeout: "La mise à jour n’a pas communiqué de résultat à temps. Vérifiez sur le serveur : journalctl -u pier-maintenance@%{action}"
+  run_not_started: "La mise à jour n’a pas démarré. Vérifiez sur le serveur : journalctl -u pier-maintenance@%{action}"
+  run_timeout: "La mise à jour n’a pas communiqué de résultat à temps. Consultez le journal sur le serveur : /var/lib/pier-updater/%{action}.log"
   maintenance_missing: "La mise à jour de Docker et des paquets système depuis le panneau nécessite un service que ce serveur n’a pas encore. Exécutez l’installateur une fois en SSH :"
 
 # Account security / 2FA (account/security.html).
@@ -2922,6 +2926,7 @@ errors:
     invalid_timezone: "Fuseau horaire IANA invalide : %{v}"
     self_update_disabled: "Les mises à jour depuis le panneau sont désactivées sur ce serveur. L’administrateur installe les nouvelles versions manuellement."
     update_in_progress: "Une autre mise à jour est encore en cours sur ce serveur. Réessayez quand elle sera terminée."
+    update_interrupted: "La mise à jour a été interrompue, probablement par un redémarrage du serveur. Relancez-la pour la terminer."
     maintenance_not_installed: "Ce serveur n’a pas encore le service de maintenance. Exécutez l’installateur une fois en SSH : curl -fsSL https://pier.team/install | sudo bash"
   pages:
     package_not_found: Paquet %{v} introuvable

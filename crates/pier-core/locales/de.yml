@@ -2046,6 +2046,8 @@ settings_updates:
   os_unsupported: "Nur unter Ubuntu und Debian verfügbar"
   row_check_failed: "Prüfung fehlgeschlagen: %{error}"
   docker_held: "Das Paket docker-ce ist auf diesem Server zurückgehalten (apt-mark hold)"
+  docker_unfinished: "Das letzte Docker-Update wurde unterbrochen. Klicke auf „Aktualisieren“, um es abzuschließen; alle Container starten neu."
+  os_unfinished: "Die letzte Installation wurde unterbrochen. Installiere die Updates erneut, um sie abzuschließen."
   docker_not_managed: "Docker wurde nicht aus dem Docker-Paketrepository installiert; aktualisiere es so, wie es installiert wurde"
   reboot_required: "Starte den Server neu, um frühere Updates abzuschließen"
   apt_age: "Paketlisten vor %{hours} Std. aktualisiert"
@@ -2068,8 +2070,10 @@ settings_updates:
   done_traefik: "Traefik wurde aktualisiert."
   done_docker: "Docker wurde aktualisiert."
   done_os: "Die Pakete sind installiert. Einige Dienste verwenden die neuen Bibliotheken erst nach einem Neustart des Servers."
+  done_nothing: "Es gab nichts zu installieren."
   not_started: "Diese Container sind nicht gestartet; starte sie von Hand: %{names}"
-  run_timeout: "Das Update hat nicht rechtzeitig ein Ergebnis gemeldet. Prüfe den Server: journalctl -u pier-maintenance@%{action}"
+  run_not_started: "Das Update wurde nicht gestartet. Prüfe den Server: journalctl -u pier-maintenance@%{action}"
+  run_timeout: "Das Update hat nicht rechtzeitig ein Ergebnis gemeldet. Prüfe das Protokoll auf dem Server: /var/lib/pier-updater/%{action}.log"
   maintenance_missing: "Um Docker und Systempakete über das Panel zu aktualisieren, ist ein Dienst nötig, den dieser Server noch nicht hat. Führe das Installationsprogramm einmal per SSH aus:"
 
 # Account security / 2FA (account/security.html).
@@ -2966,6 +2970,7 @@ errors:
     invalid_timezone: "Ungültige IANA-Zeitzone: %{v}"
     self_update_disabled: "Updates über das Panel sind auf diesem Server deaktiviert. Neue Versionen installiert der Administrator von Hand."
     update_in_progress: "Auf diesem Server läuft noch ein anderes Update. Versuche es erneut, sobald es fertig ist."
+    update_interrupted: "Das Update wurde unterbrochen, wahrscheinlich durch einen Neustart des Servers. Starte es erneut, um es abzuschließen."
     maintenance_not_installed: "Dieser Server hat den Wartungsdienst noch nicht. Führe das Installationsprogramm einmal per SSH aus: curl -fsSL https://pier.team/install | sudo bash"
   pages:
     package_not_found: Paket %{v} nicht gefunden

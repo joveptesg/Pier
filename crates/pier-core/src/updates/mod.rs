@@ -30,7 +30,8 @@ pub struct Row {
     pub available: bool,
     /// Why the latest version is unknown.
     pub error: Option<String>,
-    /// `held` or `not_managed`: why there is nothing to press.
+    /// `held` or `not_managed`: why there is nothing to press; `unfinished`:
+    /// the last update was cut off and has to be run again.
     pub note: Option<&'static str>,
 }
 
@@ -44,6 +45,8 @@ pub struct Snapshot {
     pub os_supported: bool,
     pub os: Vec<OsPackage>,
     pub os_error: Option<String>,
+    /// An installation of system packages was cut off, for example by a reboot.
+    pub os_unfinished: bool,
     pub reboot_required: bool,
     pub reboot_packages: Vec<String>,
     pub apt_age_hours: Option<u64>,
@@ -58,15 +61,15 @@ pub struct Badge {
 }
 
 /// Count components, not packages. Ordinary OS updates appear almost daily and
-/// would keep the badge lit, so the OS counts only for security updates or a
-/// pending reboot.
+/// would keep the badge lit, so the OS counts only for security updates, a
+/// pending reboot or an installation that was cut off.
 pub fn badge(s: &Snapshot) -> Badge {
     let security = s.os.iter().any(|p| p.security);
     let rows = [
         s.pier.available,
         s.traefik.available,
         s.docker.available,
-        security || s.reboot_required,
+        security || s.reboot_required || s.os_unfinished,
     ];
     Badge {
         count: rows.into_iter().filter(|r| *r).count() as u32,
@@ -130,10 +133,17 @@ pub async fn refresh_lists() {
 
 /// Collect all versions and store them. Sources fail independently.
 pub async fn refresh(state: &SharedState) {
+    let (docker_unfinished, os_unfinished): (Vec<_>, Vec<_>) = collect_unfinished()
+        .await
+        .into_iter()
+        .partition(|p| apt::is_docker_package(p));
     let (pier, traefik, docker, os) = tokio::join!(
         latest_release("joveptesg/pier"),
         latest_release("traefik/traefik"),
-        collect_docker(state),
+        collect_docker(
+            state,
+            !docker_unfinished.is_empty() || actions::docker_cut_off()
+        ),
         collect_os(),
     );
     let traefik_current = crate::api::proxy::read_traefik_version(state)
@@ -150,6 +160,7 @@ pub async fn refresh(state: &SharedState) {
     reboot_packages.sort();
     reboot_packages.dedup();
 
+    let os_unfinished = system_unfinished(&os_unfinished, &docker_unfinished, &docker);
     let snapshot = Snapshot {
         checked_at: Some(chrono::Utc::now().to_rfc3339()),
         pier: release_row(env!("CARGO_PKG_VERSION"), pier),
@@ -158,6 +169,7 @@ pub async fn refresh(state: &SharedState) {
         os_supported: apt_supported(),
         os,
         os_error,
+        os_unfinished,
         reboot_required: std::path::Path::new("/var/run/reboot-required").exists(),
         reboot_packages,
         apt_age_hours: apt_age_hours(),
@@ -192,10 +204,10 @@ pub async fn latest_release(repo: &str) -> Result<String, String> {
         .ok_or_else(|| "no tag_name in GitHub response".into())
 }
 
-async fn collect_docker(state: &SharedState) -> Row {
+async fn collect_docker(state: &SharedState, unfinished: bool) -> Row {
     let running = crate::docker::version_check::check(&state.docker).await;
     if !apt_supported() {
-        return docker_row("", "", running);
+        return docker_row("", "", false, running);
     }
     let policy = match run("apt-cache", &["policy", "docker-ce"]).await {
         Ok(policy) => policy,
@@ -208,7 +220,28 @@ async fn collect_docker(state: &SharedState) -> Row {
         }
     };
     let holds = run("apt-mark", &["showhold"]).await.unwrap_or_default();
-    docker_row(&policy, &holds, running)
+    docker_row(&policy, &holds, unfinished, running)
+}
+
+/// Packages whose installation was cut off. One that is still going on looks
+/// the same, but holds dpkg's lock.
+async fn collect_unfinished() -> Vec<String> {
+    if !apt_supported() {
+        return Vec::new();
+    }
+    let format = "-f=${db:Status-Status} ${binary:Package}\n";
+    let statuses = run("dpkg-query", &["-W", format]).await.unwrap_or_default();
+    let pkgs = apt::unfinished_packages(&statuses);
+    if !pkgs.is_empty() {
+        let inode = run("stat", &["-c", "%i", "/var/lib/dpkg/lock-frontend"])
+            .await
+            .unwrap_or_default();
+        let locks = std::fs::read_to_string("/proc/locks").unwrap_or_default();
+        if is_locked(&locks, inode.trim()) {
+            return Vec::new();
+        }
+    }
+    pkgs
 }
 
 async fn collect_os() -> Result<Vec<OsPackage>, String> {
@@ -260,7 +293,7 @@ async fn run(cmd: &str, args: &[&str]) -> Result<String, String> {
 
 /// Docker's row from `apt-cache policy docker-ce` and `apt-mark showhold`.
 /// `running` is the daemon's version, shown when apt does not manage Docker.
-fn docker_row(policy: &str, holds: &str, running: Option<String>) -> Row {
+fn docker_row(policy: &str, holds: &str, unfinished: bool, running: Option<String>) -> Row {
     let Some(c) = apt::parse_policy(policy, "docker-ce") else {
         return Row {
             current: running,
@@ -269,13 +302,33 @@ fn docker_row(policy: &str, holds: &str, running: Option<String>) -> Row {
         };
     };
     let held = holds.lines().any(|p| p.trim() == "docker-ce");
+    let note = match (unfinished, held) {
+        (true, _) => Some("unfinished"),
+        (false, true) => Some("held"),
+        (false, false) => None,
+    };
     Row {
         current: Some(apt::upstream_version(&c.installed).into()),
         latest: Some(apt::upstream_version(&c.candidate).into()),
-        available: !held && c.installed != c.candidate,
+        available: unfinished || (!held && c.installed != c.candidate),
         error: None,
-        note: held.then_some("held"),
+        note,
     }
+}
+
+/// Docker from the distribution has no button of its own, so the system row
+/// reports its unfinished packages as well.
+fn system_unfinished(os: &[String], docker_pkgs: &[String], docker: &Row) -> bool {
+    !os.is_empty() || (!docker_pkgs.is_empty() && docker.note == Some("not_managed"))
+}
+
+/// Whether `/proc/locks` lists a lock on the file with this inode.
+fn is_locked(proc_locks: &str, inode: &str) -> bool {
+    // `1: POSIX  ADVISORY  WRITE 812 fd:01:393311 0 EOF`
+    proc_locks
+        .lines()
+        .filter_map(|l| l.split_whitespace().nth(5))
+        .any(|file| file.rsplit(':').next() == Some(inode))
 }
 
 /// Row for a component released on GitHub.
@@ -399,7 +452,7 @@ mod tests {
 
     #[test]
     fn docker_row_reports_the_apt_candidate() {
-        let r = docker_row(POLICY, "", Some("29.10.0".into()));
+        let r = docker_row(POLICY, "", false, Some("29.10.0".into()));
         assert_eq!(r.current.as_deref(), Some("29.10.0"));
         assert_eq!(r.latest.as_deref(), Some("29.10.2"));
         assert!(r.available);
@@ -408,14 +461,54 @@ mod tests {
 
     #[test]
     fn held_docker_is_not_offered() {
-        let r = docker_row(POLICY, "git\ndocker-ce\n", None);
+        let r = docker_row(POLICY, "git\ndocker-ce\n", false, None);
         assert!(!r.available);
         assert_eq!(r.note, Some("held"));
     }
 
     #[test]
+    fn cut_off_docker_update_is_offered_again() {
+        // Nothing newer to install, and held: it still has to be finished.
+        let policy = POLICY.replace("29.10.2", "29.10.0");
+        let r = docker_row(&policy, "docker-ce\n", true, None);
+        assert!(r.available);
+        assert_eq!(r.note, Some("unfinished"));
+    }
+
+    #[test]
+    fn cut_off_system_update_lights_the_badge() {
+        let s = Snapshot {
+            os_unfinished: true,
+            ..Snapshot::default()
+        };
+        assert_eq!(badge(&s).count, 1);
+    }
+
+    #[test]
+    fn cut_off_docker_io_is_shown_with_the_system() {
+        let docker_io = ["docker.io".to_string()];
+        let not_managed = docker_row("", "", true, None);
+        assert!(system_unfinished(&[], &docker_io, &not_managed));
+        // Docker's own packages have their own button.
+        let managed = docker_row(POLICY, "", true, None);
+        assert!(!system_unfinished(&[], &docker_io, &managed));
+        assert!(system_unfinished(&["curl".into()], &[], &managed));
+        assert!(!system_unfinished(&[], &[], &not_managed));
+    }
+
+    #[test]
+    fn a_running_dpkg_is_not_a_cut_off_one() {
+        let locks = "1: POSIX  ADVISORY  WRITE 812 fd:01:393311 0 EOF\n\
+                     2: FLOCK  ADVISORY  WRITE 900 00:19:1044 0 EOF\n";
+        assert!(is_locked(locks, "393311"));
+        assert!(!is_locked(locks, "3311"));
+        assert!(!is_locked(locks, "812"));
+        assert!(!is_locked("", "393311"));
+    }
+
+    #[test]
     fn docker_from_another_source_is_not_managed() {
-        let r = docker_row("", "", Some("28.2.2".into()));
+        let r = docker_row("", "", false, Some("28.2.2".into()));
         assert_eq!(r.current.as_deref(), Some("28.2.2"));
         assert!(!r.available);
         assert_eq!(r.note, Some("not_managed"));

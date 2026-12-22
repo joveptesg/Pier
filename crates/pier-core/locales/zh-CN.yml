@@ -2005,6 +2005,8 @@ settings_updates:
   os_unsupported: "仅适用于 Ubuntu 和 Debian"
   row_check_failed: "无法检查：%{error}"
   docker_held: "此服务器上的 docker-ce 软件包已被锁定（apt-mark hold）"
+  docker_unfinished: "上次 Docker 更新被中断。点击“更新”以完成更新；所有容器都会重启。"
+  os_unfinished: "上次安装被中断。请重新安装更新以完成安装。"
   docker_not_managed: "Docker 不是从 Docker 官方软件源安装的，请按原来的安装方式更新"
   reboot_required: "请重启服务器以完成之前的更新"
   apt_age: "软件包列表更新于 %{hours} 小时前"
@@ -2027,8 +2029,10 @@ settings_updates:
   done_traefik: "Traefik 已更新。"
   done_docker: "Docker 已更新。"
   done_os: "软件包已安装。部分服务要在服务器重启后才会使用新的库。"
+  done_nothing: "没有需要安装的内容。"
   not_started: "以下容器未能启动，请手动启动：%{names}"
-  run_timeout: "更新未在规定时间内报告结果。请在服务器上检查：journalctl -u pier-maintenance@%{action}"
+  run_not_started: "更新未启动。请在服务器上检查：journalctl -u pier-maintenance@%{action}"
+  run_timeout: "更新未在规定时间内报告结果。请查看服务器上的日志：/var/lib/pier-updater/%{action}.log"
   maintenance_missing: "从面板更新 Docker 和系统软件包需要此服务器尚未安装的服务。请通过 SSH 运行一次安装程序："
 
 account_security:
@@ -2860,6 +2864,7 @@ errors:
     invalid_timezone: "无效的 IANA 时区：%{v}"
     self_update_disabled: "此服务器已关闭面板更新。新版本由管理员手动安装。"
     update_in_progress: "此服务器上仍有其他更新正在进行。请在其完成后重试。"
+    update_interrupted: "更新被中断，可能是因为服务器重启了。请重新运行以完成更新。"
     maintenance_not_installed: "此服务器尚未安装维护服务。请通过 SSH 运行一次安装程序：curl -fsSL https://pier.team/install | sudo bash"
   pages:
     package_not_found: 包 %{v}

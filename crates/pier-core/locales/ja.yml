@@ -2013,6 +2013,8 @@ settings_updates:
   os_unsupported: "Ubuntu と Debian でのみ利用できます"
   row_check_failed: "確認できませんでした：%{error}"
   docker_held: "このサーバーでは docker-ce パッケージが固定されています（apt-mark hold）"
+  docker_unfinished: "前回の Docker の更新が中断されました。「更新」を押すと完了します。すべてのコンテナが再起動します。"
+  os_unfinished: "前回のインストールが中断されました。もう一度インストールすると完了します。"
   docker_not_managed: "Docker は Docker 公式のパッケージリポジトリからインストールされていません。インストール時と同じ方法で更新してください"
   reboot_required: "以前の更新を完了するにはサーバーを再起動してください"
   apt_age: "パッケージリストの更新：%{hours} 時間前"
@@ -2035,8 +2037,10 @@ settings_updates:
   done_traefik: "Traefik を更新しました。"
   done_docker: "Docker を更新しました。"
   done_os: "パッケージをインストールしました。一部のサービスは、サーバーの再起動後に新しいライブラリを使用します。"
+  done_nothing: "インストールするものはありませんでした。"
   not_started: "次のコンテナは起動しませんでした。手動で起動してください：%{names}"
-  run_timeout: "更新の結果が時間内に報告されませんでした。サーバーで確認してください：journalctl -u pier-maintenance@%{action}"
+  run_not_started: "更新が開始されませんでした。サーバーで確認してください：journalctl -u pier-maintenance@%{action}"
+  run_timeout: "更新の結果が時間内に報告されませんでした。サーバーのログを確認してください：/var/lib/pier-updater/%{action}.log"
   maintenance_missing: "パネルから Docker とシステムパッケージを更新するには、このサーバーにまだないサービスが必要です。SSH でインストーラーを一度実行してください："
 
 # Account security / 2FA (account/security.html).
@@ -2885,6 +2889,7 @@ errors:
     invalid_timezone: "無効なIANAタイムゾーンです：%{v}"
     self_update_disabled: "このサーバーでは、パネルからのアップデートは無効になっています。新しいバージョンは管理者が手動でインストールします。"
     update_in_progress: "このサーバーでは別の更新がまだ実行中です。完了してからもう一度お試しください。"
+    update_interrupted: "更新が中断されました。サーバーが再起動した可能性があります。もう一度実行すると完了します。"
     maintenance_not_installed: "このサーバーにはまだメンテナンスサービスがありません。SSH でインストーラーを一度実行してください: curl -fsSL https://pier.team/install | sudo bash"
   pages:
     package_not_found: パッケージ%{v}が見つかりません

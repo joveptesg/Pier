@@ -2047,6 +2047,8 @@ settings_updates:
   os_unsupported: "Disponível somente no Ubuntu e no Debian"
   row_check_failed: "Não foi possível verificar: %{error}"
   docker_held: "O pacote docker-ce está retido neste servidor (apt-mark hold)"
+  docker_unfinished: "A última atualização do Docker foi interrompida. Clique em Atualizar para concluí-la; todos os contêineres reiniciam."
+  os_unfinished: "A última instalação foi interrompida. Instale as atualizações novamente para concluí-la."
   docker_not_managed: "O Docker não foi instalado pelo repositório de pacotes do Docker; atualize-o da mesma forma que foi instalado"
   reboot_required: "Reinicie o servidor para concluir atualizações anteriores"
   apt_age: "Listas de pacotes atualizadas há %{hours} h"
@@ -2069,8 +2071,10 @@ settings_updates:
   done_traefik: "O Traefik foi atualizado."
   done_docker: "O Docker foi atualizado."
   done_os: "Os pacotes foram instalados. Alguns serviços só usarão as novas bibliotecas depois que o servidor reiniciar."
+  done_nothing: "Não havia nada para instalar."
   not_started: "Estes contêineres não iniciaram; inicie-os manualmente: %{names}"
-  run_timeout: "A atualização não informou o resultado a tempo. Verifique no servidor: journalctl -u pier-maintenance@%{action}"
+  run_not_started: "A atualização não foi iniciada. Verifique no servidor: journalctl -u pier-maintenance@%{action}"
+  run_timeout: "A atualização não informou o resultado a tempo. Verifique o log no servidor: /var/lib/pier-updater/%{action}.log"
   maintenance_missing: "Para atualizar o Docker e os pacotes do sistema pelo painel é preciso um serviço que este servidor ainda não tem. Execute o instalador uma vez por SSH:"
 
 # Account security / 2FA (account/security.html).
@@ -2922,6 +2926,7 @@ errors:
     invalid_timezone: "Fuso horário IANA inválido: %{v}"
     self_update_disabled: "As atualizações pelo painel estão desativadas neste servidor. O administrador instala novas versões manualmente."
     update_in_progress: "Outra atualização ainda está em andamento neste servidor. Tente novamente quando ela terminar."
+    update_interrupted: "A atualização foi interrompida, provavelmente porque o servidor reiniciou. Execute-a novamente para concluí-la."
     maintenance_not_installed: "Este servidor ainda não tem o serviço de manutenção. Execute o instalador uma vez por SSH: curl -fsSL https://pier.team/install | sudo bash"
   pages:
     package_not_found: Pacote %{v} não encontrado
