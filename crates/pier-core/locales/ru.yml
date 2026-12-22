@@ -2971,6 +2971,8 @@ errors:
   system:
     invalid_timezone: "Некорректный часовой пояс IANA: %{v}"
     self_update_disabled: "Обновление из панели на этом сервере отключено. Администратор устанавливает новые версии вручную."
+    update_in_progress: "На этом сервере ещё идёт другое обновление. Повторите, когда оно закончится."
+    maintenance_not_installed: "На этом сервере ещё нет службы обслуживания. Запустите установщик один раз по SSH: curl -fsSL https://pier.team/install | sudo bash"
   pages:
     package_not_found: Пакет %{v} не найден
     login_session_not_found: Сессия входа %{v} не найдена

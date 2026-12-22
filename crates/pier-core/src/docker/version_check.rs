@@ -49,27 +49,40 @@ pub fn spawn_check(docker: Docker) {
         let docker = docker.clone();
         async move {
             loop {
-                if let Ok(v) = docker.version().await {
-                    let outdated = v
-                        .api_version
-                        .as_deref()
-                        .is_some_and(api_outdated)
-                        .then(|| v.version.unwrap_or_default());
-                    if let Ok(mut slot) = OUTDATED_DOCKER.write() {
-                        *slot = outdated;
-                    }
-                }
+                check(&docker).await;
                 tokio::time::sleep(CHECK_INTERVAL).await;
             }
         }
     });
 }
 
-/// Template function: the local Docker version while it is older than 29.10,
-/// otherwise none.
+/// Ask the daemon for its version now and update the warning. Returns the
+/// version, `None` when Docker does not answer.
+pub async fn check(docker: &Docker) -> Option<String> {
+    let v = tokio::time::timeout(Duration::from_secs(10), docker.version())
+        .await
+        .ok()?
+        .ok()?;
+    let version = v.version.unwrap_or_default();
+    let outdated = v
+        .api_version
+        .as_deref()
+        .is_some_and(api_outdated)
+        .then(|| version.clone());
+    if let Ok(mut slot) = OUTDATED_DOCKER.write() {
+        *slot = outdated;
+    }
+    Some(version)
+}
+
+/// The local Docker version while it is older than 29.10.
+pub fn outdated() -> Option<String> {
+    OUTDATED_DOCKER.read().ok().and_then(|v| v.clone())
+}
+
+/// Template function: [`outdated`].
 pub fn outdated_docker_version() -> minijinja::Value {
-    let version = OUTDATED_DOCKER.read().ok().and_then(|v| v.clone());
-    minijinja::Value::from(version)
+    minijinja::Value::from(outdated())
 }
 
 #[cfg(test)]

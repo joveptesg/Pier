@@ -2872,6 +2872,8 @@ errors:
   system:
     invalid_timezone: "Zona horaria IANA no válida: %{v}"
     self_update_disabled: "Las actualizaciones desde el panel están desactivadas en este servidor. El administrador instala las nuevas versiones manualmente."
+    update_in_progress: "Todavía hay otra actualización en curso en este servidor. Inténtalo de nuevo cuando termine."
+    maintenance_not_installed: "Este servidor aún no tiene el servicio de mantenimiento. Ejecuta el instalador una vez por SSH: curl -fsSL https://pier.team/install | sudo bash"
   pages:
     package_not_found: paquete %{v}
     login_session_not_found: sesión de inicio de sesión %{v}

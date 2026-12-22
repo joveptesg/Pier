@@ -2836,6 +2836,8 @@ errors:
   system:
     invalid_timezone: "无效的 IANA 时区：%{v}"
     self_update_disabled: "此服务器已关闭面板更新。新版本由管理员手动安装。"
+    update_in_progress: "此服务器上仍有其他更新正在进行。请在其完成后重试。"
+    maintenance_not_installed: "此服务器尚未安装维护服务。请通过 SSH 运行一次安装程序：curl -fsSL https://pier.team/install | sudo bash"
   pages:
     package_not_found: 包 %{v}
     login_session_not_found: 登录会话 %{v}

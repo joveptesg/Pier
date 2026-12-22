@@ -2898,6 +2898,8 @@ errors:
   system:
     invalid_timezone: "Fuso horário IANA inválido: %{v}"
     self_update_disabled: "As atualizações pelo painel estão desativadas neste servidor. O administrador instala novas versões manualmente."
+    update_in_progress: "Outra atualização ainda está em andamento neste servidor. Tente novamente quando ela terminar."
+    maintenance_not_installed: "Este servidor ainda não tem o serviço de manutenção. Execute o instalador uma vez por SSH: curl -fsSL https://pier.team/install | sudo bash"
   pages:
     package_not_found: Pacote %{v} não encontrado
     login_session_not_found: Sessão de login %{v} não encontrada

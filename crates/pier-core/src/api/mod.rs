@@ -737,6 +737,13 @@ pub fn api_router(state: SharedState) -> Router<SharedState> {
         )
         .route("/system/update", post(system::update_now))
         .route("/system/update-status", get(system::update_status))
+        .route("/system/updates", get(system::updates_get))
+        .route("/system/updates/check", post(system::updates_check))
+        .route("/system/updates/{action}", post(system::updates_run))
+        .route(
+            "/system/updates/{action}/status",
+            get(system::updates_status),
+        )
         .route(
             "/system/update-settings",
             get(system::update_settings).put(system::save_update_settings),

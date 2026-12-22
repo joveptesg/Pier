@@ -314,7 +314,7 @@ pub async fn update_settings(
 }
 
 /// Read the configured Traefik version, falling back to the baked-in default.
-fn read_traefik_version(state: &SharedState) -> AppResult<String> {
+pub(crate) fn read_traefik_version(state: &SharedState) -> AppResult<String> {
     let db = state
         .db
         .lock()
@@ -351,24 +351,13 @@ pub async fn version(State(state): State<SharedState>) -> AppResult<impl IntoRes
 }
 
 async fn fetch_latest_traefik_version() -> anyhow::Result<String> {
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(10))
-        .user_agent("pier")
-        .build()?;
-    let resp: serde_json::Value = client
-        .get("https://api.github.com/repos/traefik/traefik/releases/latest")
-        .send()
-        .await?
-        .json()
-        .await?;
-    resp.get("tag_name")
-        .and_then(|v| v.as_str())
-        .map(|s| s.to_string())
-        .ok_or_else(|| anyhow::anyhow!("no tag_name in GitHub response"))
+    crate::updates::latest_release("traefik/traefik")
+        .await
+        .map_err(anyhow::Error::msg)
 }
 
 /// Rough semver comparison — both tags look like "v3.3" or "v3.4.1".
-fn version_is_newer(a: &str, b: &str) -> bool {
+pub(crate) fn version_is_newer(a: &str, b: &str) -> bool {
     let parse = |s: &str| -> Vec<u32> {
         s.trim_start_matches('v')
             .split('.')
@@ -408,9 +397,11 @@ pub async fn update(State(state): State<SharedState>) -> AppResult<impl IntoResp
         ))
     })?;
 
-    let version = tokio::spawn(run_update(state, latest))
+    let version = tokio::spawn(run_update(state.clone(), latest))
         .await
         .map_err(|e| anyhow::anyhow!("Traefik update task failed: {e}"))??;
+    // The header badge and the Updates page must not keep offering it.
+    tokio::spawn(async move { crate::updates::refresh(&state).await });
     Ok(Json(serde_json::json!({"ok": true, "version": version})))
 }
 

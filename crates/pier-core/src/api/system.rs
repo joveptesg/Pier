@@ -1,4 +1,4 @@
-use axum::extract::State;
+use axum::extract::{Path, State};
 use axum::response::IntoResponse;
 use axum::Json;
 use sysinfo::System;
@@ -6,6 +6,7 @@ use sysinfo::System;
 use crate::docker::cleanup::{parse_docker_size, parse_reclaimed};
 use crate::error::{AppError, AppResult};
 use crate::state::SharedState;
+use crate::updates::{self, actions, actions::Action};
 
 /// GET /api/v1/system/metrics
 pub async fn metrics() -> AppResult<impl IntoResponse> {
@@ -562,30 +563,8 @@ const BINARY_ASSET_NAME: &str = "pier-linux-amd64";
 
 /// GET /api/v1/system/update-settings
 pub async fn update_settings(State(state): State<SharedState>) -> AppResult<impl IntoResponse> {
-    let db = state
-        .db
-        .lock()
-        .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
-
-    let mode = db
-        .query_row(
-            "SELECT value FROM settings WHERE key = 'update.mode'",
-            [],
-            |row| row.get::<_, String>(0),
-        )
-        .unwrap_or_else(|_| "notify".to_string());
-    let auto_check = db
-        .query_row(
-            "SELECT value FROM settings WHERE key = 'update.auto_check'",
-            [],
-            |row| row.get::<_, String>(0),
-        )
-        .unwrap_or_else(|_| "true".to_string())
-        == "true";
-
     Ok(Json(serde_json::json!({
-        "mode": mode,
-        "auto_check": auto_check,
+        "auto_check": updates::auto_check(&state),
     })))
 }
 
@@ -599,14 +578,6 @@ pub async fn save_update_settings(
         .lock()
         .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
 
-    if let Some(mode) = body.get("mode").and_then(|v| v.as_str()) {
-        if matches!(mode, "auto" | "notify" | "manual") {
-            db.execute(
-                "INSERT OR REPLACE INTO settings (key, value) VALUES ('update.mode', ?1)",
-                [mode],
-            )?;
-        }
-    }
     if let Some(auto_check) = body.get("auto_check").and_then(|v| v.as_bool()) {
         db.execute(
             "INSERT OR REPLACE INTO settings (key, value) VALUES ('update.auto_check', ?1)",
@@ -641,6 +612,91 @@ const SELF_UPDATE_DISABLED_MARKER: &str = "/etc/pier/self-update.disabled";
 /// True when in-panel updates are turned off on this node.
 pub fn self_update_disabled() -> bool {
     std::path::Path::new(SELF_UPDATE_DISABLED_MARKER).exists()
+}
+
+fn refuse_if_disabled() -> AppResult<()> {
+    if self_update_disabled() {
+        tracing::warn!("update refused: {SELF_UPDATE_DISABLED_MARKER} exists");
+        return Err(AppError::Forbidden(crate::i18n::te(
+            "errors.system.self_update_disabled",
+        )));
+    }
+    Ok(())
+}
+
+async fn refuse_if_busy() -> AppResult<()> {
+    if actions::busy().await {
+        return Err(AppError::Conflict(crate::i18n::te(
+            "errors.system.update_in_progress",
+        )));
+    }
+    Ok(())
+}
+
+// ── Updates page: Pier, Traefik, Docker and the OS ──────────────────────────
+
+async fn updates_json(state: &SharedState) -> Json<serde_json::Value> {
+    let snapshot = updates::snapshot();
+    // Without the background check the snapshot may be weeks old, so the
+    // header must not repeat what it says.
+    let badge = if updates::auto_check(state) {
+        updates::badge(&snapshot)
+    } else {
+        updates::Badge::default()
+    };
+    Json(serde_json::json!({
+        "snapshot": snapshot,
+        "badge": badge,
+        "disabled": self_update_disabled(),
+        "actions_available": actions::available().await,
+    }))
+}
+
+/// GET /api/v1/system/updates — the last known versions.
+pub async fn updates_get(State(state): State<SharedState>) -> AppResult<impl IntoResponse> {
+    Ok(updates_json(&state).await)
+}
+
+/// POST /api/v1/system/updates/check — refresh package lists, check now.
+pub async fn updates_check(State(state): State<SharedState>) -> AppResult<impl IntoResponse> {
+    updates::refresh_lists().await;
+    updates::refresh(&state).await;
+    Ok(updates_json(&state).await)
+}
+
+/// POST /api/v1/system/updates/{action} — ask the root script to update
+/// Docker or OS packages.
+pub async fn updates_run(
+    State(state): State<SharedState>,
+    Path(action): Path<String>,
+) -> AppResult<impl IntoResponse> {
+    let action = parse_action(&action)?;
+    refuse_if_disabled()?;
+    if !actions::available().await {
+        return Err(AppError::BadRequest(crate::i18n::te(
+            "errors.system.maintenance_not_installed",
+        )));
+    }
+    refuse_if_busy().await?;
+    let before = actions::request_and_refresh(state, action)
+        .await
+        .map_err(|e| anyhow::anyhow!("Request {}: {e}", action.name()))?;
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "started_at_before": before,
+    })))
+}
+
+/// GET /api/v1/system/updates/{action}/status — progress of the last run.
+pub async fn updates_status(Path(action): Path<String>) -> AppResult<impl IntoResponse> {
+    let action = parse_action(&action)?;
+    let mut status = actions::status(action).await;
+    status["log_tail"] = tail_lines(&actions::log(action).await, 40).into();
+    Ok(Json(status))
+}
+
+fn parse_action(name: &str) -> AppResult<Action> {
+    Action::parse(name).ok_or_else(|| AppError::NotFound("update action".into()))
 }
 
 /// True when the root self-updater is installed and armed.
@@ -814,13 +870,9 @@ pub async fn update_check() -> AppResult<impl IntoResponse> {
 /// it, falls back to swapping the core binary through pier-net-helper.
 /// Refused with 403 while in-panel updates are turned off.
 pub async fn update_now() -> AppResult<impl IntoResponse> {
-    if self_update_disabled() {
-        tracing::warn!("update refused: {SELF_UPDATE_DISABLED_MARKER} exists");
-        return Err(AppError::Forbidden(crate::i18n::te(
-            "errors.system.self_update_disabled",
-        )));
-    }
+    refuse_if_disabled()?;
     if updater_active().await {
+        refuse_if_busy().await?;
         tokio::fs::write(UPDATE_REQUEST, chrono::Utc::now().to_rfc3339())
             .await
             .map_err(|e| anyhow::anyhow!("Request update: {e}"))?;

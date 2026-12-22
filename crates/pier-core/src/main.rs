@@ -30,6 +30,7 @@ mod timezone;
 mod tls;
 mod transfer;
 mod ui;
+mod updates;
 
 // Load the embedded translation catalog (`crates/pier-core/locales/*.yml`).
 // English is the source/fallback locale. Must live at the crate root so the
@@ -311,6 +312,9 @@ async fn main() -> Result<()> {
     // Hourly check of the local Docker's API version: the panel warns while
     // it is older than Docker 29.10, which a future Pier release will require.
     docker::version_check::spawn_check(state.docker.clone());
+
+    // New versions of Pier, Traefik, Docker and OS packages, every six hours.
+    updates::spawn_checker(state.clone());
 
     // Daily BuildKit cache prune (Railpack auto-build only). The buildkit
     // container ships its own `buildctl`, so we exec into it — no extra

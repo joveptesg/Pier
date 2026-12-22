@@ -2861,6 +2861,8 @@ errors:
   system:
     invalid_timezone: "無効なIANAタイムゾーンです：%{v}"
     self_update_disabled: "このサーバーでは、パネルからのアップデートは無効になっています。新しいバージョンは管理者が手動でインストールします。"
+    update_in_progress: "このサーバーでは別の更新がまだ実行中です。完了してからもう一度お試しください。"
+    maintenance_not_installed: "このサーバーにはまだメンテナンスサービスがありません。SSH でインストーラーを一度実行してください: curl -fsSL https://pier.team/install | sudo bash"
   pages:
     package_not_found: パッケージ%{v}が見つかりません
     login_session_not_found: ログインセッション%{v}が見つかりません
