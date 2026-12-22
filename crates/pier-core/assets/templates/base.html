@@ -318,8 +318,10 @@
         <!-- Main Content -->
         <main class="flex-1 overflow-y-auto bg-gray-100 dark:bg-gray-950 relative">
             {% if outdated_docker_version() %}
-            <!-- Local Docker older than 29.10: a future Pier release will require it. -->
-            <div class="px-6 pt-4">
+            <!-- Local Docker older than 29.10: a future Pier release will require it.
+                 Goes away without a reload once Docker has been updated. -->
+            <div class="px-6 pt-4" x-data="{ outdated: true }" x-show="outdated"
+                 @updates-changed.window="if ($event.detail.snapshot.checked_at) outdated = $event.detail.snapshot.docker_outdated">
                 <div class="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-lg px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
                     {{ t('layout.docker_outdated', version=outdated_docker_version()) }}
                     <a href="/updates" x-data="{ admin: false }" @updates-changed.window="admin = true" x-show="admin" x-cloak

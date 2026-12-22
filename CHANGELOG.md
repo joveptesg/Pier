@@ -9,6 +9,10 @@ Update a running panel from **Settings → Updates**.
 
 ## [Unreleased]
 
+### Fixed
+- The "Docker is older than 29.10" banner goes away as soon as Docker has been
+  updated from the panel; it used to stay until the page was reloaded.
+
 ## [1.9.0] - 2026-12-22
 
 ### Added
