@@ -14,6 +14,22 @@ Update a running panel from **Settings → Updates**.
   the server the panel runs on, and a note on the server page for each remote
   server. Pier still works with older Docker, but a future update will require
   Docker 29.10 or newer.
+- **Settings → Updates** now shows Traefik, Docker and system packages next to
+  Pier, for the server the panel runs on, and updates each with a button:
+  - Docker is updated from its own package repository. All containers restart,
+    so the panel says so and asks first; those that ran before are started
+    again, those that were stopped stay stopped.
+  - System packages (Ubuntu and Debian) can be installed all at once or
+    security updates only. The list shows what changes; containers are not
+    restarted, and the page says when the server needs a reboot.
+  - A `docker-ce` package held with `apt-mark hold` is left alone, and
+    `/etc/pier/self-update.disabled` turns all of these buttons off.
+
+  Servers get the service behind the Docker and system buttons with their next
+  Pier update.
+- Administrators see the number of waiting updates in the header, next to the
+  version. It counts Pier, Traefik, Docker, and the system when it has security
+  updates or needs a reboot.
 
 ### Changed
 - HTTPS requests the panel makes (update checks, Git providers, notifications,
@@ -23,6 +39,17 @@ Update a running panel from **Settings → Updates**.
   `ca-certificates` package this needs.
 - Bundled libraries moved to new major versions, among them the Docker client,
   the template engine, the HTTP client and the two-factor (TOTP) library.
+- Updating Pier also updates BuildKit and railpack, which until now stayed at
+  the version of the first install. The build cache and the memory limit are
+  kept. `PIER_SKIP_RAILPACK=1` is now remembered for later updates;
+  `PIER_SKIP_RAILPACK=0` turns it back on.
+- "Auto-check for updates" now works: Pier checks every six hours. Turned off,
+  there is no background check and no number in the header.
+- The panel keeps running when Docker is stopped or fails to start.
+
+### Removed
+- The "Update Mode" setting (automatic, notify, manual). It was saved but never
+  had any effect; updates are installed only when you press the button.
 
 ### Fixed
 - The container list on a server's page shows container names again; the

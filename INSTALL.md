@@ -228,7 +228,7 @@ Credentials are stored in Pier's database (encrypted), per-project or global. Th
 
 ## Updating Pier
 
-**Installed with the one-liner (1.4.3+):** update from the panel — *Settings → Updates → Check for Updates → Update & Restart*. A root service (`pier-updater`) re-runs the official installer, which refreshes the binaries (`pier`, `pier-net-helper`, `pier-agent`) and their systemd units, then restarts Pier. `.env` and `/opt/pier/data` are preserved.
+**Installed with the one-liner (1.4.3+):** update from the panel — *Settings → Updates*, the *Update* button in the Pier row. A root service (`pier-updater`) re-runs the official installer, which refreshes the binaries (`pier`, `pier-net-helper`, `pier-agent`), their systemd units, BuildKit and railpack, then restarts Pier. `.env` and `/opt/pier/data` are preserved.
 
 Servers installed before 1.4.3 need one manual run of the installer to get the updater (until then the panel shows a banner):
 
@@ -240,6 +240,8 @@ ls -l /usr/local/sbin/pier-update                         # must exist
 
 Updater status and log: `/var/lib/pier-updater/status.json`, `/var/lib/pier-updater/last.log`, `journalctl -u pier-updater`.
 
+**Docker and system packages** are updated from the same page (Ubuntu and Debian, Docker from Docker's package repository). A Docker update restarts every container. Status and logs: `/var/lib/pier-updater/{docker,os-security,os-all}.{json,log}`, `journalctl -u 'pier-maintenance@*'`.
+
 **Built from source (§5):** keep updating the same way:
 
 ```bash
@@ -250,7 +252,7 @@ sudo bash scripts/build-from-source.sh
 
 > A panel update installs the pre-built release binary over a source build. If you run a modified build, update from source only and turn panel updates off (below).
 
-**Turning panel updates off** — for a source build or a fork you manage by hand. *Check for Updates* keeps working; installing from the panel is refused, and the panel says so.
+**Turning panel updates off** — for a source build or a fork you manage by hand. *Check for Updates* keeps working; installing from that page is turned off, and the panel says so.
 
 ```bash
 # while installing or upgrading
