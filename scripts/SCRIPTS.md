@@ -10,6 +10,9 @@
 | `pier.service` | Systemd unit file |
 | `pier-update.sh` | Самообновление из панели: ставится в `/usr/local/sbin/pier-update`, запускается от root через `pier-updater.service`/`.path` и повторяет путь `bootstrap.sh → install.sh` (без apt/Docker и без ufw) |
 | `pier-updater.service`, `pier-updater.path` | Юниты самообновления: `.path` следит за `/opt/pier/data/update-request`, который кладёт панель; статус и лог — `/var/lib/pier-updater/` |
+| `pier-maintenance.sh` | Обновление Docker и пакетов ОС из панели: ставится в `/usr/local/sbin/pier-maintenance`, запускается от root с фиксированным действием (`docker`, `os-security`, `os-all`, `apt-refresh`). Содержимое файла-запроса не читает |
+| `pier-maintenance@.service`, `pier-docker-update.path`, `pier-os-security.path`, `pier-os-all.path`, `pier-apt-refresh.path` | Юниты этих действий: у каждого свой файл-запрос в `/opt/pier/data/`; статус и лог — `/var/lib/pier-updater/<действие>.json` и `.log` |
+| `tests/maintenance_test.sh` | Тесты `pier-maintenance.sh` на подставных командах, root не нужен |
 | `pier.env.example` | Пример конфигурации |
 
 ---

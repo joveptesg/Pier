@@ -1,0 +1,24 @@
+Inst base-files [14ubuntu6.2] (14ubuntu6.3 Ubuntu:26.04/resolute-updates [amd64])
+Inst libapt-pkg7.0 [3.2.1ubuntu0.1] (3.2.2ubuntu0.1 Ubuntu:26.04/resolute-updates [amd64])
+Inst apt [3.2.1ubuntu0.1] (3.2.2ubuntu0.1 Ubuntu:26.04/resolute-updates [amd64]) [apt-utils:amd64 ]
+Inst apt-utils [3.2.1ubuntu0.1] (3.2.2ubuntu0.1 Ubuntu:26.04/resolute-updates [amd64])
+Inst gpgv [2.4.8-4ubuntu3.1] (2.4.8-4ubuntu3.2 Ubuntu:26.04/resolute-updates [amd64])
+Inst docker-ce-cli [5:29.10.0-1~ubuntu.26.04~resolute] (5:29.10.2-1~ubuntu.26.04~resolute Docker CE:resolute [amd64])
+Inst containerd.io [2.4.2-4~ubuntu.26.04~resolute] (2.4.3-1~ubuntu.26.04~resolute Docker CE:resolute [amd64])
+Inst docker-ce [5:29.10.0-1~ubuntu.26.04~resolute] (5:29.10.2-1~ubuntu.26.04~resolute Docker CE:resolute [amd64])
+Inst distro-info [1.15] (1.15ubuntu0.1 Ubuntu:26.04/resolute-updates [amd64])
+Inst python3-distro-info [1.15] (1.15ubuntu0.1 Ubuntu:26.04/resolute-updates [all])
+Inst dirmngr [2.4.8-4ubuntu3.1] (2.4.8-4ubuntu3.2 Ubuntu:26.04/resolute-updates [amd64]) [gnupg:amd64 ]
+Inst gpg-agent [2.4.8-4ubuntu3.1] (2.4.8-4ubuntu3.2 Ubuntu:26.04/resolute-updates [amd64]) [gnupg:amd64 ]
+Inst gpg [2.4.8-4ubuntu3.1] (2.4.8-4ubuntu3.2 Ubuntu:26.04/resolute-updates [amd64]) [gnupg:amd64 ]
+Inst gpgconf [2.4.8-4ubuntu3.1] (2.4.8-4ubuntu3.2 Ubuntu:26.04/resolute-updates [amd64]) [gnupg:amd64 gpgsm:amd64 ]
+Inst gnupg [2.4.8-4ubuntu3.1] (2.4.8-4ubuntu3.2 Ubuntu:26.04/resolute-updates [all]) [gpgsm:amd64 ]
+Inst gpgsm [2.4.8-4ubuntu3.1] (2.4.8-4ubuntu3.2 Ubuntu:26.04/resolute-updates [amd64])
+Inst libldap-common [2.6.10+dfsg-1ubuntu5] (2.6.13+dfsg-0ubuntu0.26.04.1 Ubuntu:26.04/resolute-updates [all])
+Inst libldap2 [2.6.10+dfsg-1ubuntu5] (2.6.13+dfsg-0ubuntu0.26.04.1 Ubuntu:26.04/resolute-updates [amd64])
+Inst docker-buildx-plugin [0.39.0-1~ubuntu.26.04~resolute] (0.39.1-1~ubuntu.26.04~resolute Docker CE:resolute [amd64])
+Inst docker-ce-rootless-extras [5:29.10.0-1~ubuntu.26.04~resolute] (5:29.10.2-1~ubuntu.26.04~resolute Docker CE:resolute [amd64])
+Inst docker-compose-plugin [5.7.1-1~ubuntu.26.04~resolute] (5.8.1-1~ubuntu.26.04~resolute Docker CE:resolute [amd64])
+Inst docker-model-plugin [1.2.9-1~ubuntu.26.04~resolute] (1.2.10-1~ubuntu.26.04~resolute Docker CE:resolute [amd64])
+Inst ubuntu-virt [1:10.2.1+ds-1ubuntu3.3] (1:10.2.1+ds-1ubuntu3.4 Ubuntu:26.04/resolute-updates [amd64])
+Inst qemu-guest-agent [1:10.2.1+ds-1ubuntu3.3] (1:10.2.1+ds-1ubuntu3.4 Ubuntu:26.04/resolute-updates [amd64])

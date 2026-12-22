@@ -1,0 +1,11 @@
+[Unit]
+Description=Watch for package list refresh requests from the panel
+
+# The panel (user pier) creates this file to ask for the action; its contents
+# are ignored. pier-maintenance removes it as its first step.
+[Path]
+PathExists=/opt/pier/data/apt-refresh-request
+Unit=pier-maintenance@apt-refresh.service
+
+[Install]
+WantedBy=multi-user.target

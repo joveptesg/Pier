@@ -1,0 +1,7 @@
+Inst dpkg [1.22.6ubuntu6.6] (1.22.6ubuntu6.7 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst login [1:4.13+dfsg1-4ubuntu3.2] (1:4.13+dfsg1-4ubuntu3.4 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst perl-base [5.38.2-3.2ubuntu0.7] (5.38.2-3.2ubuntu0.9 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst libssl3t64 [3.0.13-0ubuntu3] (3.0.13-0ubuntu3.18 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst passwd [1:4.13+dfsg1-4ubuntu3.2] (1:4.13+dfsg1-4ubuntu3.4 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst openssl [3.0.13-0ubuntu3] (3.0.13-0ubuntu3.18 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
+Inst foo [1] (2 LP-PPA-x:24.04/noble [amd64])

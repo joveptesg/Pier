@@ -1,7 +1,10 @@
 [Unit]
 Description=Pier PaaS
 After=network.target docker.service pier-net-helper.service
-Requires=docker.service
+# Wants=, not Requires=: with Requires= stopping Docker also stops the panel,
+# and an update that leaves Docker broken would take away the only place that
+# shows what went wrong. pier starts without Docker and says so.
+Wants=docker.service
 # Pull the privileged helper up with pier. Self-update and mesh ops go
 # through it, and a helper unit written by an older installer has no
 # [Install] section (systemctl reports it `static`), so without this nothing

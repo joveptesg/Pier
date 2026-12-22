@@ -1,0 +1,11 @@
+[Unit]
+Description=Watch for Docker update requests from the panel
+
+# The panel (user pier) creates this file to ask for the action; its contents
+# are ignored. pier-maintenance removes it as its first step.
+[Path]
+PathExists=/opt/pier/data/docker-update-request
+Unit=pier-maintenance@docker.service
+
+[Install]
+WantedBy=multi-user.target

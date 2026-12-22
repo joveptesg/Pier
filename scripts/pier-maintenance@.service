@@ -1,0 +1,14 @@
+[Unit]
+Description=Pier maintenance: %i (runs when the panel asks)
+Documentation=https://github.com/joveptesg/pier
+After=network-online.target
+Wants=network-online.target
+
+# Started only by the pier-*.path units, one per action. Not sandboxed on
+# purpose: it runs apt. The action comes from the unit name, never from the
+# request file: see /usr/local/sbin/pier-maintenance.
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/pier-maintenance %i
+# Long enough not to interrupt dpkg on a slow mirror.
+TimeoutStartSec=60min

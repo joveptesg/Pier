@@ -285,7 +285,9 @@ chmod +x "${WORK_DIR}/install.sh"
 # Group=pier one from issue #9) reaches this path without an install.sh bump.
 # Soft-fail: the inline fallback still covers a missing file.
 for _unit in pier.service pier-net-helper.service \
-        pier-updater.service pier-updater.path pier-update.sh; do
+        pier-updater.service pier-updater.path pier-update.sh \
+        pier-maintenance.sh pier-maintenance@.service pier-docker-update.path \
+        pier-os-security.path pier-os-all.path pier-apt-refresh.path; do
     _unit_url="https://raw.githubusercontent.com/${REPO}/${REF}/scripts/${_unit}"
     if ! fetch "$_unit_url" "${WORK_DIR}/${_unit}"; then
         rm -f "${WORK_DIR}/${_unit}"

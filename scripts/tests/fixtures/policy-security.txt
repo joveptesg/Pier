@@ -1,0 +1,34 @@
+openssl:
+  Installed: 3.0.13-0ubuntu3.4
+  Candidate: 3.0.13-0ubuntu3.6
+  Version table:
+     3.0.13-0ubuntu3.6 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+     3.0.13-0ubuntu3.5 500
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+ *** 3.0.13-0ubuntu3.4 100
+        100 /var/lib/dpkg/status
+git:
+  Installed: 1:2.43.0-1ubuntu7.2
+  Candidate: 1:2.43.0-1ubuntu7.3
+  Version table:
+     1:2.43.0-1ubuntu7.3 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+ *** 1:2.43.0-1ubuntu7.2 500
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+        100 /var/lib/dpkg/status
+docker-ce:
+  Installed: 5:29.10.0-1~ubuntu.26.04~resolute
+  Candidate: 5:29.10.2-1~ubuntu.26.04~resolute
+  Version table:
+     5:29.10.2-1~ubuntu.26.04~resolute 500
+        500 https://download.docker.com/linux/ubuntu resolute/stable amd64 Packages
+ *** 5:29.10.0-1~ubuntu.26.04~resolute 500
+        500 https://download.docker.com/linux/ubuntu resolute/stable amd64 Packages
+        100 /var/lib/dpkg/status
+docker.io:
+  Installed: (none)
+  Candidate: 28.2.2-0ubuntu1
+  Version table:
+     28.2.2-0ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages

@@ -455,6 +455,30 @@ else
     warn "Self-updater files not found next to install.sh — in-panel updates will replace the core binary only"
 fi
 
+# Docker and OS package updates from the panel, one path unit per action (see
+# pier-maintenance.sh). apt-only, like the script itself.
+MAINTENANCE_PATHS=(pier-docker-update pier-os-security pier-os-all pier-apt-refresh)
+if command -v apt-get &>/dev/null && [[ -f "${SCRIPT_DIR}/pier-maintenance.sh" \
+        && -f "${SCRIPT_DIR}/pier-maintenance@.service" ]]; then
+    install -m755 -o root -g root "${SCRIPT_DIR}/pier-maintenance.sh" /usr/local/sbin/pier-maintenance.new
+    mv -f /usr/local/sbin/pier-maintenance.new /usr/local/sbin/pier-maintenance
+    install -m644 "${SCRIPT_DIR}/pier-maintenance@.service" "/etc/systemd/system/pier-maintenance@.service"
+    install -d -m755 -o root -g root /var/lib/pier-updater
+    for _p in "${MAINTENANCE_PATHS[@]}"; do
+        if [[ -f "${SCRIPT_DIR}/${_p}.path" ]]; then
+            install -m644 "${SCRIPT_DIR}/${_p}.path" "/etc/systemd/system/${_p}.path"
+        fi
+    done
+    systemctl daemon-reload
+    for _p in "${MAINTENANCE_PATHS[@]}"; do
+        systemctl enable --now "${_p}.path" >/dev/null 2>&1 \
+            || warn "${_p}.path failed to start; that update is unavailable in the panel"
+    done
+    info "Installed Docker and OS updates from the panel"
+else
+    warn "Maintenance files not found next to install.sh — Docker and OS updates from the panel are unavailable"
+fi
+
 # ── Install binary ───────────────────────────────────────────────────────────
 
 info "Installing binary to ${PIER_BIN}"
@@ -562,7 +586,7 @@ else
 [Unit]
 Description=Pier PaaS
 After=network.target docker.service pier-net-helper.service
-Requires=docker.service
+Wants=docker.service
 # Pull the privileged helper up with pier. Self-update and mesh ops go
 # through it, and a helper unit written by an older installer has no
 # [Install] section (systemctl reports it `static`), so without this nothing
