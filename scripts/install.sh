@@ -129,51 +129,111 @@ info "All prerequisites OK: Docker $(docker --version | grep -oP '\d+\.\d+\.\d+'
 # Resource cap: the buildkit container is launched with --memory=$BUILDKIT_MEM
 # (default 4g) to keep multi-GB Node/Python/Rust builds from OOM-killing
 # the host. Override via PIER_BUILDKIT_MEMORY=... before re-running install.sh.
+#
+# Every run also brings both up to date: railpack to the latest release, the
+# buildkit container to BUILDKIT_IMAGE. Nothing here is fatal; whatever cannot
+# be updated keeps working in its old version.
+#
+# The PIER_SKIP_RAILPACK=1 choice is kept in a marker so that updates from the
+# panel, which run this script without the variable, respect it. =0 undoes it.
+BUILDKIT_IMAGE="moby/buildkit:v0.35.2"
+RAILPACK_MARKER=/etc/pier/railpack.disabled
+case "${PIER_SKIP_RAILPACK-unset}" in
+    unset) ;;
+    1)
+        install -d -m755 -o root -g root /etc/pier
+        echo "Pier: railpack and buildkit are not installed or updated. Delete this file to turn that back on." \
+            >"$RAILPACK_MARKER"
+        ;;
+    *) rm -f "$RAILPACK_MARKER" ;;
+esac
 
-if [[ "${PIER_SKIP_RAILPACK:-0}" != "1" ]]; then
-    if ! command -v railpack &>/dev/null; then
-        info "Installing railpack CLI (Railway's zero-config builder)..."
-        # Pull the latest release tag from GitHub then download the matching
-        # linux-amd64 binary. Failure is non-fatal — Pier still works for
-        # Dockerfile / Compose / Docker Image deploys, only the "Auto-build"
-        # catalog item will be unusable.
-        # `|| RAILPACK_TAG=""`: under `set -euo pipefail` a failed curl (GitHub
-        # unreachable / rate-limited) would otherwise abort the whole install.
-        RAILPACK_TAG=$(curl -fsSL --connect-timeout 10 --max-time 30 --retry 3 --retry-all-errors \
-                https://api.github.com/repos/railwayapp/railpack/releases/latest 2>/dev/null \
-            | grep -oP '"tag_name":\s*"\K[^"]+' | head -n1) || RAILPACK_TAG=""
-        if [[ -n "$RAILPACK_TAG" ]]; then
-            # railpack ships a versioned musl tarball (the old flat
-            # railpack-linux-amd64 asset name 404s on current releases).
-            if curl -fsSL --retry 5 --retry-all-errors -o /tmp/railpack.tgz \
-                "https://github.com/railwayapp/railpack/releases/download/${RAILPACK_TAG}/railpack-${RAILPACK_TAG}-x86_64-unknown-linux-musl.tar.gz" 2>/dev/null \
-                && tar xzf /tmp/railpack.tgz -C /tmp 2>/dev/null \
-                && install -m755 "$(find /tmp -maxdepth 2 -name railpack -type f | head -n1)" /usr/local/bin/railpack; then
-                info "Installed railpack $RAILPACK_TAG"
-            else
-                warn "Failed to download railpack binary — Auto-build will be unavailable"
-            fi
-        else
-            warn "Could not query GitHub for the latest railpack release — Auto-build will be unavailable"
-        fi
+install_railpack() { # release tag
+    local tag="$1" tmp bin
+    tmp=$(mktemp -d)
+    # railpack ships a versioned musl tarball (the old flat
+    # railpack-linux-amd64 asset name 404s on current releases).
+    if curl -fsSL --connect-timeout 10 --max-time 180 --retry 3 --retry-all-errors -o "${tmp}/railpack.tgz" \
+        "https://github.com/railwayapp/railpack/releases/download/${tag}/railpack-${tag}-x86_64-unknown-linux-musl.tar.gz" 2>/dev/null \
+        && tar xzf "${tmp}/railpack.tgz" -C "$tmp" 2>/dev/null \
+        && bin=$(find "$tmp" -maxdepth 2 -name railpack -type f | head -n1) \
+        && [[ -n "$bin" ]] && chmod 755 "$bin" && "$bin" --version >/dev/null 2>&1 \
+        && install -m755 "$bin" /usr/local/bin/railpack.new \
+        && mv -f /usr/local/bin/railpack.new /usr/local/bin/railpack; then
+        info "Installed railpack ${tag}"
     else
-        info "railpack already installed: $(railpack --version 2>/dev/null | head -n1)"
+        warn "Failed to download railpack ${tag}"
+    fi
+    rm -rf "${tmp:?}"
+}
+
+run_buildkit() { # image, memory, [cache volume]
+    docker run -d --name buildkit \
+        --privileged \
+        --restart=unless-stopped \
+        --memory="$2" \
+        --memory-swap="$2" \
+        ${3:+-v "$3:/var/lib/buildkit"} \
+        "$1" >/dev/null 2>&1
+}
+
+update_buildkit() {
+    local old memory volume
+    old=$(docker inspect -f '{{.Config.Image}}' buildkit)
+    if [[ "$old" == "$BUILDKIT_IMAGE" ]]; then
+        info "buildkit container is up to date"
+        return
+    fi
+    # An image the operator chose is theirs to update.
+    if [[ "$old" != moby/buildkit:* ]]; then
+        info "buildkit container runs ${old}, leaving it as is"
+        return
+    fi
+    if ! docker pull -q "$BUILDKIT_IMAGE" >/dev/null 2>&1; then
+        warn "Could not download ${BUILDKIT_IMAGE}; buildkit stays on ${old}"
+        return
+    fi
+    # Keep the memory limit and the build cache. The cache is an anonymous
+    # volume: `docker rm` without -v leaves it, and the new container mounts it
+    # by name.
+    memory="${PIER_BUILDKIT_MEMORY:-$(docker inspect -f '{{.HostConfig.Memory}}' buildkit)}"
+    volume=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/buildkit"}}{{.Name}}{{end}}{{end}}' buildkit)
+    docker rm -f buildkit >/dev/null 2>&1 || true
+    if run_buildkit "$BUILDKIT_IMAGE" "$memory" "$volume"; then
+        info "Updated buildkit: ${old} → ${BUILDKIT_IMAGE}"
+    else
+        docker rm -f buildkit >/dev/null 2>&1 || true
+        warn "${BUILDKIT_IMAGE} did not start, going back to ${old}"
+        run_buildkit "$old" "$memory" "$volume" \
+            || warn "Failed to start buildkit container — Auto-build will be unavailable until manual fix"
+    fi
+}
+
+if [[ ! -e "$RAILPACK_MARKER" ]]; then
+    # `|| RAILPACK_TAG=""`: under `set -euo pipefail` a failed curl (GitHub
+    # unreachable / rate-limited) would otherwise abort the whole install.
+    # Without railpack Pier still works for Dockerfile / Compose / Docker Image
+    # deploys, only the "Auto-build" catalog item is unusable.
+    RAILPACK_TAG=$(curl -fsSL --connect-timeout 10 --max-time 30 --retry 3 --retry-all-errors \
+            https://api.github.com/repos/railwayapp/railpack/releases/latest 2>/dev/null \
+        | grep -oP '"tag_name":\s*"\K[^"]+' | head -n1) || RAILPACK_TAG=""
+    RAILPACK_CURRENT=$(railpack --version 2>/dev/null | grep -oP '\d+\.\d+\.\d+' | head -n1) || RAILPACK_CURRENT=""
+    if [[ -z "$RAILPACK_TAG" ]]; then
+        warn "Could not query GitHub for the latest railpack release"
+    elif [[ "${RAILPACK_TAG#v}" == "$RAILPACK_CURRENT" ]]; then
+        info "railpack is up to date: ${RAILPACK_CURRENT}"
+    else
+        install_railpack "$RAILPACK_TAG"
     fi
 
-    if command -v railpack &>/dev/null; then
-        BUILDKIT_MEM="${PIER_BUILDKIT_MEMORY:-4g}"
-        if ! docker ps --format '{{.Names}}' | grep -q '^buildkit$'; then
-            info "Starting moby/buildkit container (memory cap: $BUILDKIT_MEM)..."
-            docker run -d --name buildkit \
-                --privileged \
-                --restart=unless-stopped \
-                --memory="$BUILDKIT_MEM" \
-                --memory-swap="$BUILDKIT_MEM" \
-                moby/buildkit:v0.35.2 >/dev/null 2>&1 \
-                || warn "Failed to start buildkit container — Auto-build will be unavailable until manual fix"
-        else
-            info "buildkit container already running"
-        fi
+    if ! command -v railpack &>/dev/null; then
+        warn "railpack is not installed — Auto-build will be unavailable"
+    elif docker inspect buildkit >/dev/null 2>&1; then
+        update_buildkit
+    else
+        info "Starting ${BUILDKIT_IMAGE} container (memory cap: ${PIER_BUILDKIT_MEMORY:-4g})..."
+        run_buildkit "$BUILDKIT_IMAGE" "${PIER_BUILDKIT_MEMORY:-4g}" \
+            || warn "Failed to start buildkit container — Auto-build will be unavailable until manual fix"
     fi
 fi
 
