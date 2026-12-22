@@ -16,6 +16,7 @@ common:
   loading: Loading...
   no_description: No description
   cancel: Cancel
+  close: "Close"
   copy: Copy
   optional: (optional)
   # Client-side toast / fetch messages emitted from shared scripts.
@@ -57,6 +58,8 @@ layout:
   deployments_one: "%{count} deployment"
   deployments_other: "%{count} deployments"
   docker_outdated: "Docker %{version} on this server is older than 29.10. A future Pier update will require Docker 29.10 or newer, so update Docker before then."
+  open_updates: "Open Updates"
+  updates_badge: "Updates: %{count}"
 
 # Login + two-factor screen (login.html).
 login:
@@ -1991,7 +1994,7 @@ settings_updates:
   self_update_disabled_desc: "The administrator manages this server by hand. Checking for new versions still works; install them over SSH. To turn panel updates back on, run on the server:"
   page_title: Updates
   heading: Updates
-  subheading: Manage Pier version and update preferences
+  subheading: "Versions of Pier and what it runs on"
   current_version: Current Version
   version_label: Version
   version_desc: Installed Pier version
@@ -1999,45 +2002,25 @@ settings_updates:
   build_date_desc: When this binary was compiled
   uptime_label: Uptime
   uptime_desc: Time since last restart
-  update_check: Update Check
-  latest_build: Latest Build
-  badge_update_available: Update available
   badge_up_to_date: Up to date
   checking: Checking...
   check_for_updates: Check for Updates
-  new_version_available: New version available
-  build_prefix: 'Build:'
-  download_size_prefix: 'Download size:'
-  install_update_label: Install Update
-  install_update_desc: Pier will restart automatically after update
-  update_and_restart: Update & Restart
   update_complete_title: Update complete
   update_complete_desc: Pier has been updated successfully.
   update_failed: Update failed
   check_failed_title: Check failed
   helper_unreachable_title: Privileged helper unreachable — updates will fail
   update_settings: Update Settings
-  update_mode_label: Update Mode
-  update_mode_desc: Choose how Pier handles available updates
-  mode_auto_label: Automatic
-  mode_auto_desc: Download and install updates automatically
-  mode_notify_label: Notify only
-  mode_notify_desc: Check for updates and notify, but don't install automatically
-  mode_manual_label: Manual
-  mode_manual_desc: Only check and install updates when triggered manually
   auto_check_label: Auto-check for updates
-  auto_check_desc: Periodically check for new versions in the background
+  auto_check_desc: "Check for new versions every six hours and show the number of updates in the header"
   settings_saved: Settings saved
   saving: Saving...
   save_settings: Save Settings
-  check_status_initial: 'Click "Check for Updates" to check'
   unknown: Unknown
-  unknown_lower: unknown
   unavailable: Unavailable
   load_settings_failed: Failed to load update settings
   check_failed_status: Check failed
   new_build_available: 'New build available: %{build}'
-  running_latest: You are running the latest version
   check_updates_failed: 'Failed to check for updates: %{error}'
   confirm_install: Pier will download the update and restart. Continue?
   progress_downloading: Downloading update...
@@ -2054,6 +2037,45 @@ settings_updates:
   reconnect_timeout: Pier may still be restarting. Try refreshing the page manually.
   save_settings_failed: Failed to save settings
   save_failed: 'Failed to save: %{error}'
+  components: "Components"
+  checked_at: "Checked %{time}"
+  never_checked: "Not checked yet"
+  update_btn: "Update"
+  details_btn: "Details"
+  pier_note: "BuildKit and railpack are updated together with Pier"
+  traefik_note: "Sites are unavailable for a few seconds during the update"
+  docker_note: "All containers restart during the update"
+  system: "System"
+  os_counts: "Updates: %{total}, security: %{security}"
+  os_none: "No updates"
+  os_unsupported: "Available only on Ubuntu and Debian"
+  row_check_failed: "Could not check: %{error}"
+  docker_held: "The docker-ce package is held on this server (apt-mark hold)"
+  docker_not_managed: "Docker was not installed from Docker's package repository; update it the same way it was installed"
+  reboot_required: "Restart the server to finish earlier updates"
+  apt_age: "Package lists refreshed %{hours} h ago"
+  docker_modal_title: "Update Docker to %{version}?"
+  docker_modal_warning: "All containers on this server restart. Sites and databases are unavailable for a minute or two."
+  docker_modal_running: "Containers running now: %{count}. Those stopped earlier stay stopped."
+  docker_release_notes: "Docker release notes"
+  os_modal_title: "System updates"
+  os_modal_note: "Containers are not restarted. Some services pick up the new libraries only after the server restarts."
+  os_col_package: "Package"
+  os_col_current: "Installed"
+  os_col_new: "New"
+  badge_security: "security"
+  badge_kernel: "after restart"
+  os_security_only: "Security only"
+  os_install_all: "Install all"
+  run_traefik: "Updating Traefik…"
+  run_docker: "Updating Docker…"
+  run_os: "Installing system packages…"
+  done_traefik: "Traefik has been updated."
+  done_docker: "Docker has been updated."
+  done_os: "The packages are installed. Some services pick up the new libraries only after the server restarts."
+  not_started: "These containers did not start; start them by hand: %{names}"
+  run_timeout: "The update did not report a result in time. Check the server: journalctl -u pier-maintenance@%{action}"
+  maintenance_missing: "Updating Docker and system packages from the panel needs a service this server does not have yet. Run the installer once over SSH:"
 
 # Account security / 2FA (account/security.html).
 account_security:

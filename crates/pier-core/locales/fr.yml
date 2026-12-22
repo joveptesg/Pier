@@ -10,6 +10,7 @@ common:
   loading: Chargement...
   no_description: Aucune description
   cancel: Annuler
+  close: "Fermer"
   copy: Copier
   optional: (facultatif)
   # Client-side toast / fetch messages emitted from shared scripts.
@@ -52,6 +53,8 @@ layout:
   deployments_one: "%{count} déploiement"
   deployments_other: "%{count} déploiements"
   docker_outdated: "Docker %{version} sur ce serveur est antérieur à la 29.10. Une prochaine mise à jour de Pier exigera Docker 29.10 ou plus récent : mettez Docker à jour d’ici là."
+  open_updates: "Ouvrir les mises à jour"
+  updates_badge: "Mises à jour : %{count}"
 
 # Login + two-factor screen (login.html).
 login:
@@ -1986,7 +1989,7 @@ settings_updates:
   self_update_disabled_desc: "L’administrateur gère ce serveur manuellement. La recherche de nouvelles versions fonctionne toujours ; installez-les via SSH. Pour réactiver les mises à jour depuis le panneau, exécutez sur le serveur :"
   page_title: Mises à jour
   heading: Mises à jour
-  subheading: Gérez la version de Pier et les préférences de mise à jour
+  subheading: "Versions de Pier et de ce sur quoi il fonctionne"
   current_version: Version actuelle
   version_label: Version
   version_desc: Version de Pier installée
@@ -1994,45 +1997,25 @@ settings_updates:
   build_date_desc: Date de compilation de ce binaire
   uptime_label: Disponibilité
   uptime_desc: Temps écoulé depuis le dernier redémarrage
-  update_check: Vérification des mises à jour
-  latest_build: Dernier build
-  badge_update_available: Mise à jour disponible
   badge_up_to_date: À jour
   checking: Vérification...
   check_for_updates: Rechercher des mises à jour
-  new_version_available: Nouvelle version disponible
-  build_prefix: 'Build :'
-  download_size_prefix: 'Taille du téléchargement :'
-  install_update_label: Installer la mise à jour
-  install_update_desc: Pier redémarrera automatiquement après la mise à jour
-  update_and_restart: Mettre à jour et redémarrer
   update_complete_title: Mise à jour terminée
   update_complete_desc: Pier a été mis à jour avec succès.
   update_failed: Échec de la mise à jour
   check_failed_title: Échec de la vérification
   helper_unreachable_title: Helper privilégié injoignable — les mises à jour échoueront
   update_settings: Paramètres de mise à jour
-  update_mode_label: Mode de mise à jour
-  update_mode_desc: Choisissez comment Pier gère les mises à jour disponibles
-  mode_auto_label: Automatique
-  mode_auto_desc: Télécharger et installer les mises à jour automatiquement
-  mode_notify_label: Notifier seulement
-  mode_notify_desc: Rechercher les mises à jour et notifier, sans installer automatiquement
-  mode_manual_label: Manuel
-  mode_manual_desc: Rechercher et installer les mises à jour uniquement sur demande
   auto_check_label: Rechercher automatiquement les mises à jour
-  auto_check_desc: Vérifier régulièrement en arrière-plan si une nouvelle version existe
+  auto_check_desc: "Rechercher de nouvelles versions toutes les six heures et afficher le nombre de mises à jour dans l’en-tête"
   settings_saved: Paramètres enregistrés
   saving: Enregistrement...
   save_settings: Enregistrer
-  check_status_initial: 'Cliquez sur « Rechercher des mises à jour » pour vérifier'
   unknown: Inconnu
-  unknown_lower: inconnu
   unavailable: Indisponible
   load_settings_failed: Impossible de charger les paramètres de mise à jour
   check_failed_status: Échec de la vérification
   new_build_available: 'Nouveau build disponible : %{build}'
-  running_latest: Vous utilisez la dernière version
   check_updates_failed: 'Impossible de rechercher les mises à jour : %{error}'
   confirm_install: Pier va télécharger la mise à jour et redémarrer. Continuer ?
   progress_downloading: Téléchargement de la mise à jour...
@@ -2049,6 +2032,45 @@ settings_updates:
   reconnect_timeout: Pier est peut-être encore en train de redémarrer. Essayez d’actualiser la page manuellement.
   save_settings_failed: Impossible d’enregistrer les paramètres
   save_failed: 'Échec de l’enregistrement : %{error}'
+  components: "Composants"
+  checked_at: "Vérifié : %{time}"
+  never_checked: "Pas encore vérifié"
+  update_btn: "Mettre à jour"
+  details_btn: "Détails"
+  pier_note: "BuildKit et railpack sont mis à jour en même temps que Pier"
+  traefik_note: "Les sites sont indisponibles quelques secondes pendant la mise à jour"
+  docker_note: "Tous les conteneurs redémarrent pendant la mise à jour"
+  system: "Système"
+  os_counts: "Mises à jour : %{total}, dont sécurité : %{security}"
+  os_none: "Aucune mise à jour"
+  os_unsupported: "Disponible uniquement sur Ubuntu et Debian"
+  row_check_failed: "Vérification impossible : %{error}"
+  docker_held: "Le paquet docker-ce est bloqué sur ce serveur (apt-mark hold)"
+  docker_not_managed: "Docker n’a pas été installé depuis le dépôt de paquets de Docker ; mettez-le à jour de la même façon qu’il a été installé"
+  reboot_required: "Redémarrez le serveur pour terminer des mises à jour précédentes"
+  apt_age: "Listes de paquets actualisées il y a %{hours} h"
+  docker_modal_title: "Mettre Docker à jour vers %{version} ?"
+  docker_modal_warning: "Tous les conteneurs de ce serveur redémarrent. Les sites et les bases de données sont indisponibles pendant une ou deux minutes."
+  docker_modal_running: "Conteneurs en cours d’exécution : %{count}. Ceux déjà arrêtés le restent."
+  docker_release_notes: "Notes de version de Docker"
+  os_modal_title: "Mises à jour du système"
+  os_modal_note: "Les conteneurs ne redémarrent pas. Certains services n’utilisent les nouvelles bibliothèques qu’après un redémarrage du serveur."
+  os_col_package: "Paquet"
+  os_col_current: "Installée"
+  os_col_new: "Nouvelle"
+  badge_security: "sécurité"
+  badge_kernel: "après redémarrage"
+  os_security_only: "Sécurité uniquement"
+  os_install_all: "Tout installer"
+  run_traefik: "Mise à jour de Traefik…"
+  run_docker: "Mise à jour de Docker…"
+  run_os: "Installation des paquets système…"
+  done_traefik: "Traefik a été mis à jour."
+  done_docker: "Docker a été mis à jour."
+  done_os: "Les paquets sont installés. Certains services n’utilisent les nouvelles bibliothèques qu’après un redémarrage du serveur."
+  not_started: "Ces conteneurs n’ont pas démarré ; démarrez-les manuellement : %{names}"
+  run_timeout: "La mise à jour n’a pas communiqué de résultat à temps. Vérifiez sur le serveur : journalctl -u pier-maintenance@%{action}"
+  maintenance_missing: "La mise à jour de Docker et des paquets système depuis le panneau nécessite un service que ce serveur n’a pas encore. Exécutez l’installateur une fois en SSH :"
 
 # Account security / 2FA (account/security.html).
 account_security:

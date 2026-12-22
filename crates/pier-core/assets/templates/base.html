@@ -70,6 +70,12 @@
             </div>
         </div>
         <div class="flex items-center gap-3">
+            <!-- Updates waiting on this server. The endpoint is for administrators;
+                 everyone else gets a 403 and no badge. -->
+            <a href="/updates" x-data="updatesBadge()" @updates-changed.window="show($event.detail)" x-show="count" x-cloak
+               class="text-xs font-medium px-2 py-0.5 rounded-full transition-colors"
+               :class="urgent ? 'bg-amber-100 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-200 dark:hover:bg-amber-500/20' : 'bg-blue-100 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-500/20'"
+               x-text="label.replace('%{count}', count)"></a>
             <a href="https://pier.team" target="_blank" rel="noopener noreferrer"
                class="text-xs text-gray-400 dark:text-gray-600 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">v{{ version }}</a>
             <button @click="$dispatch('support-open')"
@@ -316,6 +322,8 @@
             <div class="px-6 pt-4">
                 <div class="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-lg px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
                     {{ t('layout.docker_outdated', version=outdated_docker_version()) }}
+                    <a href="/updates" x-data="{ admin: false }" @updates-changed.window="admin = true" x-show="admin" x-cloak
+                       class="font-medium underline">{{ t('layout.open_updates') }}</a>
                 </div>
             </div>
             {% endif %}
@@ -366,6 +374,24 @@
             window.dispatchEvent(new CustomEvent('toast', { detail: { message, type } }));
         }
 
+        function updatesBadge() {
+            return {
+                count: 0,
+                urgent: false,
+                label: {{ t('layout.updates_badge') | tojson }},
+                async init() {
+                    try {
+                        const res = await fetch('/api/v1/system/updates');
+                        if (!res.ok) return;
+                        window.dispatchEvent(new CustomEvent('updates-changed', { detail: await res.json() }));
+                    } catch { /* no badge */ }
+                },
+                show(data) {
+                    this.count = data.badge.count;
+                    this.urgent = data.badge.urgent;
+                },
+            };
+        }
         function generatePassword(len = 32) {
             const charset = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
             const arr = new Uint8Array(len);

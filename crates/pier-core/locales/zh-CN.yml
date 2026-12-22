@@ -9,6 +9,7 @@ common:
   loading: 加载中…
   no_description: 无描述
   cancel: 取消
+  close: "关闭"
   copy: 复制
   optional: （可选）
   # Client-side toast / fetch messages emitted from shared scripts.
@@ -49,6 +50,8 @@ layout:
   # Deploy badge count: "N deployment(s)". JS picks singular/plural by count.
   deployments_other: "%{count} 次部署"
   docker_outdated: "此服务器上的 Docker %{version} 早于 29.10。后续的 Pier 更新将要求 Docker 29.10 或更高版本，请提前更新 Docker。"
+  open_updates: "打开更新页面"
+  updates_badge: "更新：%{count}"
 
 # Login + two-factor screen (login.html).
 login:
@@ -1944,7 +1947,7 @@ settings_updates:
   self_update_disabled_desc: "此服务器由管理员手动管理。仍可检查新版本，但需通过 SSH 安装。要重新启用面板更新，请在服务器上运行："
   page_title: 更新
   heading: 更新
-  subheading: 管理 Pier 版本和更新偏好
+  subheading: "Pier 及其运行环境的版本"
   current_version: 当前版本
   version_label: 版本
   version_desc: 已安装的 Pier 版本
@@ -1952,45 +1955,25 @@ settings_updates:
   build_date_desc: 此二进制文件的编译时间
   uptime_label: 运行时长
   uptime_desc: 自上次重启以来的时间
-  update_check: 更新检查
-  latest_build: 最新构建
-  badge_update_available: 有可用更新
   badge_up_to_date: 已是最新
   checking: 检查中…
   check_for_updates: 检查更新
-  new_version_available: 有可用的新版本
-  build_prefix: '构建：'
-  download_size_prefix: '下载大小：'
-  install_update_label: 安装更新
-  install_update_desc: Pier 将在更新后自动重启
-  update_and_restart: 更新并重启
   update_complete_title: 更新完成
   update_complete_desc: Pier 已成功更新。
   update_failed: 更新失败
   check_failed_title: 检查失败
   helper_unreachable_title: 特权 helper 不可达 — 更新将失败
   update_settings: 更新设置
-  update_mode_label: 更新模式
-  update_mode_desc: 选择 Pier 处理可用更新的方式
-  mode_auto_label: 自动
-  mode_auto_desc: 自动下载并安装更新
-  mode_notify_label: 仅通知
-  mode_notify_desc: 检查更新并通知，但不自动安装
-  mode_manual_label: 手动
-  mode_manual_desc: 仅在手动触发时检查并安装更新
   auto_check_label: 自动检查更新
-  auto_check_desc: 在后台定期检查新版本
+  auto_check_desc: "每六小时检查一次新版本，并在页眉显示更新数量"
   settings_saved: 设置已保存
   saving: 保存中…
   save_settings: 保存设置
-  check_status_initial: '点击“检查更新”以进行检查'
   unknown: 未知
-  unknown_lower: 未知
   unavailable: 不可用
   load_settings_failed: 加载更新设置失败
   check_failed_status: 检查失败
   new_build_available: '有可用的新构建：%{build}'
-  running_latest: 你正在运行最新版本
   check_updates_failed: '检查更新失败：%{error}'
   confirm_install: Pier 将下载更新并重启。是否继续？
   progress_downloading: 正在下载更新…
@@ -2007,6 +1990,45 @@ settings_updates:
   reconnect_timeout: Pier 可能仍在重启。请尝试手动刷新页面。
   save_settings_failed: 保存设置失败
   save_failed: '保存失败：%{error}'
+  components: "组件"
+  checked_at: "检查时间：%{time}"
+  never_checked: "尚未检查"
+  update_btn: "更新"
+  details_btn: "详情"
+  pier_note: "BuildKit 和 railpack 会随 Pier 一起更新"
+  traefik_note: "更新期间网站会有几秒钟无法访问"
+  docker_note: "更新期间所有容器都会重启"
+  system: "系统"
+  os_counts: "更新：%{total}，其中安全更新：%{security}"
+  os_none: "没有更新"
+  os_unsupported: "仅适用于 Ubuntu 和 Debian"
+  row_check_failed: "无法检查：%{error}"
+  docker_held: "此服务器上的 docker-ce 软件包已被锁定（apt-mark hold）"
+  docker_not_managed: "Docker 不是从 Docker 官方软件源安装的，请按原来的安装方式更新"
+  reboot_required: "请重启服务器以完成之前的更新"
+  apt_age: "软件包列表更新于 %{hours} 小时前"
+  docker_modal_title: "将 Docker 更新到 %{version}？"
+  docker_modal_warning: "此服务器上的所有容器都会重启。网站和数据库将有一两分钟无法使用。"
+  docker_modal_running: "正在运行的容器：%{count}。之前已停止的容器保持停止。"
+  docker_release_notes: "Docker 发行说明"
+  os_modal_title: "系统更新"
+  os_modal_note: "容器不会重启。部分服务要在服务器重启后才会使用新的库。"
+  os_col_package: "软件包"
+  os_col_current: "当前版本"
+  os_col_new: "新版本"
+  badge_security: "安全"
+  badge_kernel: "重启后生效"
+  os_security_only: "仅安全更新"
+  os_install_all: "全部安装"
+  run_traefik: "正在更新 Traefik…"
+  run_docker: "正在更新 Docker…"
+  run_os: "正在安装系统软件包…"
+  done_traefik: "Traefik 已更新。"
+  done_docker: "Docker 已更新。"
+  done_os: "软件包已安装。部分服务要在服务器重启后才会使用新的库。"
+  not_started: "以下容器未能启动，请手动启动：%{names}"
+  run_timeout: "更新未在规定时间内报告结果。请在服务器上检查：journalctl -u pier-maintenance@%{action}"
+  maintenance_missing: "从面板更新 Docker 和系统软件包需要此服务器尚未安装的服务。请通过 SSH 运行一次安装程序："
 
 account_security:
   title: 安全

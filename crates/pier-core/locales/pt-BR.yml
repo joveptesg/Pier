@@ -10,6 +10,7 @@ common:
   loading: Carregando…
   no_description: Sem descrição
   cancel: Cancelar
+  close: "Fechar"
   copy: Copiar
   optional: (opcional)
   # Client-side toast / fetch messages emitted from shared scripts.
@@ -52,6 +53,8 @@ layout:
   deployments_one: "%{count} deploy"
   deployments_other: "%{count} deploys"
   docker_outdated: "O Docker %{version} neste servidor é anterior à 29.10. Uma próxima atualização do Pier exigirá o Docker 29.10 ou mais recente, então atualize o Docker antes disso."
+  open_updates: "Abrir atualizações"
+  updates_badge: "Atualizações: %{count}"
 
 # Login + two-factor screen (login.html).
 login:
@@ -1986,7 +1989,7 @@ settings_updates:
   self_update_disabled_desc: "O administrador gerencia este servidor manualmente. A verificação de novas versões continua funcionando; instale-as via SSH. Para reativar as atualizações pelo painel, execute no servidor:"
   page_title: Atualizações
   heading: Atualizações
-  subheading: Gerencie a versão do Pier e as preferências de atualização
+  subheading: "Versões do Pier e do que ele usa para funcionar"
   current_version: Versão atual
   version_label: Versão
   version_desc: Versão do Pier instalada
@@ -1994,45 +1997,25 @@ settings_updates:
   build_date_desc: Quando este binário foi compilado
   uptime_label: Uptime
   uptime_desc: Tempo desde a última reinicialização
-  update_check: Verificação de atualizações
-  latest_build: Build mais recente
-  badge_update_available: Atualização disponível
   badge_up_to_date: Atualizado
   checking: Verificando...
   check_for_updates: Verificar atualizações
-  new_version_available: Nova versão disponível
-  build_prefix: 'Build:'
-  download_size_prefix: 'Tamanho do download:'
-  install_update_label: Instalar atualização
-  install_update_desc: O Pier será reiniciado automaticamente após a atualização
-  update_and_restart: Atualizar e reiniciar
   update_complete_title: Atualização concluída
   update_complete_desc: O Pier foi atualizado com sucesso.
   update_failed: Falha na atualização
   check_failed_title: Falha na verificação
   helper_unreachable_title: Helper privilegiado inacessível — as atualizações vão falhar
   update_settings: Configurações de atualização
-  update_mode_label: Modo de atualização
-  update_mode_desc: Escolha como o Pier lida com as atualizações disponíveis
-  mode_auto_label: Automático
-  mode_auto_desc: Baixar e instalar atualizações automaticamente
-  mode_notify_label: Somente notificar
-  mode_notify_desc: Verificar atualizações e notificar, sem instalar automaticamente
-  mode_manual_label: Manual
-  mode_manual_desc: Verificar e instalar atualizações somente quando acionado manualmente
   auto_check_label: Verificar atualizações automaticamente
-  auto_check_desc: Verificar periodicamente novas versões em segundo plano
+  auto_check_desc: "Procurar novas versões a cada seis horas e mostrar o número de atualizações no cabeçalho"
   settings_saved: Configurações salvas
   saving: Salvando...
   save_settings: Salvar configurações
-  check_status_initial: 'Clique em “Verificar atualizações” para verificar'
   unknown: Desconhecido
-  unknown_lower: desconhecido
   unavailable: Indisponível
   load_settings_failed: Falha ao carregar as configurações de atualização
   check_failed_status: Falha na verificação
   new_build_available: 'Novo build disponível: %{build}'
-  running_latest: Você está usando a versão mais recente
   check_updates_failed: 'Falha ao verificar atualizações: %{error}'
   confirm_install: O Pier vai baixar a atualização e reiniciar. Continuar?
   progress_downloading: Baixando atualização...
@@ -2049,6 +2032,45 @@ settings_updates:
   reconnect_timeout: O Pier pode ainda estar reiniciando. Tente atualizar a página manualmente.
   save_settings_failed: Falha ao salvar as configurações
   save_failed: 'Falha ao salvar: %{error}'
+  components: "Componentes"
+  checked_at: "Verificado: %{time}"
+  never_checked: "Ainda não verificado"
+  update_btn: "Atualizar"
+  details_btn: "Detalhes"
+  pier_note: "O BuildKit e o railpack são atualizados junto com o Pier"
+  traefik_note: "Os sites ficam indisponíveis por alguns segundos durante a atualização"
+  docker_note: "Todos os contêineres reiniciam durante a atualização"
+  system: "Sistema"
+  os_counts: "Atualizações: %{total}, de segurança: %{security}"
+  os_none: "Nenhuma atualização"
+  os_unsupported: "Disponível somente no Ubuntu e no Debian"
+  row_check_failed: "Não foi possível verificar: %{error}"
+  docker_held: "O pacote docker-ce está retido neste servidor (apt-mark hold)"
+  docker_not_managed: "O Docker não foi instalado pelo repositório de pacotes do Docker; atualize-o da mesma forma que foi instalado"
+  reboot_required: "Reinicie o servidor para concluir atualizações anteriores"
+  apt_age: "Listas de pacotes atualizadas há %{hours} h"
+  docker_modal_title: "Atualizar o Docker para %{version}?"
+  docker_modal_warning: "Todos os contêineres deste servidor reiniciam. Sites e bancos de dados ficam indisponíveis por um ou dois minutos."
+  docker_modal_running: "Contêineres em execução: %{count}. Os que já estavam parados continuam parados."
+  docker_release_notes: "Notas de versão do Docker"
+  os_modal_title: "Atualizações do sistema"
+  os_modal_note: "Os contêineres não são reiniciados. Alguns serviços só usarão as novas bibliotecas depois que o servidor reiniciar."
+  os_col_package: "Pacote"
+  os_col_current: "Instalada"
+  os_col_new: "Nova"
+  badge_security: "segurança"
+  badge_kernel: "após reiniciar"
+  os_security_only: "Somente segurança"
+  os_install_all: "Instalar tudo"
+  run_traefik: "Atualizando o Traefik…"
+  run_docker: "Atualizando o Docker…"
+  run_os: "Instalando pacotes do sistema…"
+  done_traefik: "O Traefik foi atualizado."
+  done_docker: "O Docker foi atualizado."
+  done_os: "Os pacotes foram instalados. Alguns serviços só usarão as novas bibliotecas depois que o servidor reiniciar."
+  not_started: "Estes contêineres não iniciaram; inicie-os manualmente: %{names}"
+  run_timeout: "A atualização não informou o resultado a tempo. Verifique no servidor: journalctl -u pier-maintenance@%{action}"
+  maintenance_missing: "Para atualizar o Docker e os pacotes do sistema pelo painel é preciso um serviço que este servidor ainda não tem. Execute o instalador uma vez por SSH:"
 
 # Account security / 2FA (account/security.html).
 account_security:

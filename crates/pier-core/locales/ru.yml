@@ -10,6 +10,7 @@ common:
   loading: Загрузка…
   no_description: Без описания
   cancel: Отмена
+  close: "Закрыть"
   copy: Копировать
   optional: (необязательно)
   # Client-side toast / fetch messages emitted from shared scripts.
@@ -53,6 +54,8 @@ layout:
   deployments_many: "%{count} деплоев"
   deployments_other: "%{count} деплоя"
   docker_outdated: "Docker %{version} на этом сервере старше 29.10. Одно из следующих обновлений Pier потребует Docker 29.10 или новее, поэтому обновите Docker заранее."
+  open_updates: "Открыть обновления"
+  updates_badge: "Обновления: %{count}"
 
 # Login + two-factor screen (login.html).
 login:
@@ -2053,7 +2056,7 @@ settings_updates:
   self_update_disabled_desc: "Администратор управляет этим сервером вручную. Проверка новых версий по-прежнему работает; устанавливайте их по SSH. Чтобы снова включить обновления из панели, выполните на сервере:"
   page_title: Обновления
   heading: Обновления
-  subheading: Версия Pier и параметры обновления
+  subheading: "Версии Pier и того, на чём он работает"
   current_version: Текущая версия
   version_label: Версия
   version_desc: Установленная версия Pier
@@ -2061,45 +2064,25 @@ settings_updates:
   build_date_desc: Когда был скомпилирован этот бинарный файл
   uptime_label: Время работы
   uptime_desc: Время с последнего перезапуска
-  update_check: Проверка обновлений
-  latest_build: Последняя сборка
-  badge_update_available: Есть обновление
   badge_up_to_date: Актуальная версия
   checking: Проверка...
   check_for_updates: Проверить обновления
-  new_version_available: Доступна новая версия
-  build_prefix: 'Сборка:'
-  download_size_prefix: 'Размер загрузки:'
-  install_update_label: Установить обновление
-  install_update_desc: После обновления Pier перезапустится автоматически
-  update_and_restart: Обновить и перезапустить
   update_complete_title: Обновление завершено
   update_complete_desc: Pier успешно обновлён.
   update_failed: Ошибка обновления
   check_failed_title: Ошибка проверки
   helper_unreachable_title: Привилегированная служба недоступна — обновления не сработают
   update_settings: Параметры обновления
-  update_mode_label: Режим обновления
-  update_mode_desc: Выберите, как Pier обрабатывает доступные обновления
-  mode_auto_label: Автоматически
-  mode_auto_desc: Загружать и устанавливать обновления автоматически
-  mode_notify_label: Только уведомлять
-  mode_notify_desc: Проверять обновления и уведомлять, но не устанавливать автоматически
-  mode_manual_label: Вручную
-  mode_manual_desc: Проверять и устанавливать обновления только по запросу
   auto_check_label: Автопроверка обновлений
-  auto_check_desc: Периодически проверять новые версии в фоне
+  auto_check_desc: "Проверять новые версии каждые шесть часов и показывать число обновлений в шапке"
   settings_saved: Настройки сохранены
   saving: Сохранение...
   save_settings: Сохранить настройки
-  check_status_initial: 'Нажмите «Проверить обновления»'
   unknown: Неизвестно
-  unknown_lower: неизвестно
   unavailable: Недоступно
   load_settings_failed: Не удалось загрузить параметры обновления
   check_failed_status: Ошибка проверки
   new_build_available: 'Доступна новая сборка: %{build}'
-  running_latest: У вас последняя версия
   check_updates_failed: 'Не удалось проверить обновления: %{error}'
   confirm_install: Pier загрузит обновление и перезапустится. Продолжить?
   progress_downloading: Загрузка обновления...
@@ -2116,6 +2099,45 @@ settings_updates:
   reconnect_timeout: Возможно, Pier ещё перезапускается. Обновите страницу вручную.
   save_settings_failed: Не удалось сохранить настройки
   save_failed: 'Не удалось сохранить: %{error}'
+  components: "Компоненты"
+  checked_at: "Проверено %{time}"
+  never_checked: "Ещё не проверялось"
+  update_btn: "Обновить"
+  details_btn: "Подробнее"
+  pier_note: "BuildKit и railpack обновляются вместе с Pier"
+  traefik_note: "Во время обновления сайты недоступны несколько секунд"
+  docker_note: "Во время обновления перезапустятся все контейнеры"
+  system: "Система"
+  os_counts: "Обновлений: %{total}, по безопасности: %{security}"
+  os_none: "Обновлений нет"
+  os_unsupported: "Доступно только на Ubuntu и Debian"
+  row_check_failed: "Не удалось проверить: %{error}"
+  docker_held: "Пакет docker-ce закреплён на этом сервере (apt-mark hold)"
+  docker_not_managed: "Docker установлен не из репозитория Docker, обновляйте его тем же способом, каким ставили"
+  reboot_required: "Перезагрузите сервер, чтобы завершить прошлые обновления"
+  apt_age: "Списки пакетов обновлены %{hours} ч назад"
+  docker_modal_title: "Обновить Docker до %{version}?"
+  docker_modal_warning: "Все контейнеры на этом сервере перезапустятся. Сайты и базы данных будут недоступны минуту-две."
+  docker_modal_running: "Сейчас запущено контейнеров: %{count}. Остановленные ранее останутся остановленными."
+  docker_release_notes: "Описание изменений Docker"
+  os_modal_title: "Обновления системы"
+  os_modal_note: "Контейнеры не перезапускаются. Часть служб возьмёт новые библиотеки только после перезагрузки сервера."
+  os_col_package: "Пакет"
+  os_col_current: "Установлено"
+  os_col_new: "Новая версия"
+  badge_security: "безопасность"
+  badge_kernel: "после перезагрузки"
+  os_security_only: "Только безопасность"
+  os_install_all: "Установить все"
+  run_traefik: "Обновление Traefik…"
+  run_docker: "Обновление Docker…"
+  run_os: "Установка пакетов системы…"
+  done_traefik: "Traefik обновлён."
+  done_docker: "Docker обновлён."
+  done_os: "Пакеты установлены. Часть служб возьмёт новые библиотеки только после перезагрузки сервера."
+  not_started: "Эти контейнеры не запустились, запустите их вручную: %{names}"
+  run_timeout: "Обновление не сообщило результат вовремя. Проверьте на сервере: journalctl -u pier-maintenance@%{action}"
+  maintenance_missing: "Для обновления Docker и пакетов системы из панели нужна служба, которой на этом сервере ещё нет. Запустите установщик один раз по SSH:"
 
 # Account security / 2FA (account/security.html).
 account_security:

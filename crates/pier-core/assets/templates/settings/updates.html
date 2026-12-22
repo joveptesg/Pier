@@ -14,132 +14,104 @@
         </div>
     </div>
 
-    <!-- Current Version -->
+    <!-- Components -->
     <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800/50 rounded-xl p-5">
-        <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">{{ t('settings_updates.current_version') }}</h3>
-        <div class="space-y-4">
-            <div class="flex items-center justify-between py-2">
-                <div>
-                    <p class="text-sm text-gray-900 dark:text-white">{{ t('settings_updates.version_label') }}</p>
-                    <p class="text-xs text-gray-500 mt-0.5">{{ t('settings_updates.version_desc') }}</p>
-                </div>
-                <span class="text-sm font-mono text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-lg">{{ version }}</span>
-            </div>
-            <div class="border-t border-gray-100 dark:border-gray-800"></div>
-            <div class="flex items-center justify-between py-2">
-                <div>
-                    <p class="text-sm text-gray-900 dark:text-white">{{ t('settings_updates.build_date_label') }}</p>
-                    <p class="text-xs text-gray-500 mt-0.5">{{ t('settings_updates.build_date_desc') }}</p>
-                </div>
-                <span class="text-sm font-mono text-gray-600 dark:text-gray-400" x-text="buildDate"></span>
-            </div>
-            <div class="border-t border-gray-100 dark:border-gray-800"></div>
-            <div class="flex items-center justify-between py-2">
-                <div>
-                    <p class="text-sm text-gray-900 dark:text-white">{{ t('settings_updates.uptime_label') }}</p>
-                    <p class="text-xs text-gray-500 mt-0.5">{{ t('settings_updates.uptime_desc') }}</p>
-                </div>
-                <span class="text-sm font-mono text-gray-600 dark:text-gray-400" x-text="uptime"></span>
+        <div class="flex items-center justify-between gap-4 mb-2">
+            <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('settings_updates.components') }}</h3>
+            <div class="flex items-center gap-3">
+                <span class="text-xs text-gray-500" x-text="checkedText()"></span>
+                <button @click="checkForUpdates()" :disabled="checking || updating"
+                        class="px-3 py-1.5 text-xs font-medium rounded-lg transition-colors"
+                        :class="checking || updating ? 'bg-gray-200 dark:bg-gray-800 text-gray-400 cursor-wait' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'">
+                    <span x-show="checking" class="flex items-center gap-1.5">
+                        <svg class="w-3 h-3 spinner" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        {{ t('settings_updates.checking') }}
+                    </span>
+                    <span x-show="!checking">{{ t('settings_updates.check_for_updates') }}</span>
+                </button>
             </div>
         </div>
-    </div>
 
-    <!-- Update Check -->
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800/50 rounded-xl p-5">
-        <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">{{ t('settings_updates.update_check') }}</h3>
+        {% macro component(key, name, note, action, disabled) %}
+        <div class="flex items-center justify-between gap-4 py-3 border-b border-gray-100 dark:border-gray-800">
+            <div class="min-w-0">
+                <p class="text-sm text-gray-900 dark:text-white">{{ name }}</p>
+                <p class="text-xs text-gray-500 mt-0.5 break-words" x-text="rowNote('{{ key }}') || $el.dataset.note" data-note="{{ note }}"></p>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+                <span class="text-sm font-mono text-gray-600 dark:text-gray-400" x-text="versionText('{{ key }}')"></span>
+                <span x-show="upToDate('{{ key }}')" x-cloak class="text-xs font-medium px-2 py-0.5 rounded-full bg-green-100 dark:bg-green-500/10 text-green-600 dark:text-green-400">{{ t('settings_updates.badge_up_to_date') }}</span>
+                {% if not disabled %}
+                <button @click="{{ action }}" x-show="canUpdate('{{ key }}')" x-cloak :disabled="updating"
+                        class="px-4 py-1.5 text-xs font-medium rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-colors disabled:opacity-50">
+                    {{ t('settings_updates.update_btn') }}
+                </button>
+                {% endif %}
+            </div>
+        </div>
+        {% endmacro %}
+        {{ component('pier', 'Pier', t('settings_updates.pier_note'), 'installUpdate()', self_update_disabled) }}
+        {{ component('traefik', 'Traefik', t('settings_updates.traefik_note'), 'updateTraefik()', self_update_disabled) }}
+        {{ component('docker', 'Docker', t('settings_updates.docker_note'), 'openDocker()', self_update_disabled) }}
+
+        <!-- OS packages -->
+        <div class="flex items-center justify-between gap-4 py-3">
+            <div class="min-w-0">
+                <p class="text-sm text-gray-900 dark:text-white">{{ t('settings_updates.system') }}</p>
+                <p class="text-xs text-gray-500 mt-0.5 break-words" x-text="osText()"></p>
+                <p x-show="snap.reboot_required" x-cloak class="text-xs text-amber-600 dark:text-amber-400 mt-0.5 break-words" x-text="rebootText()"></p>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+                <span x-show="data && snap.checked_at && snap.os_supported && !snap.os_error && !osPackages.length" x-cloak class="text-xs font-medium px-2 py-0.5 rounded-full bg-green-100 dark:bg-green-500/10 text-green-600 dark:text-green-400">{{ t('settings_updates.badge_up_to_date') }}</span>
+                <button @click="showOs = true" x-show="osPackages.length" x-cloak
+                        class="px-4 py-1.5 text-xs font-medium rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+                    {{ t('settings_updates.details_btn') }}
+                </button>
+            </div>
+        </div>
+
         <div class="space-y-4">
-            <div class="flex items-center justify-between py-2">
-                <div>
-                    <p class="text-sm text-gray-900 dark:text-white">{{ t('settings_updates.latest_build') }}</p>
-                    <p class="text-xs text-gray-500 mt-0.5" x-text="checkStatus"></p>
+            <!-- Update Progress -->
+            <div x-show="updating" x-cloak class="space-y-3">
+                <div class="flex items-center gap-3">
+                    <svg class="w-5 h-5 text-blue-500 spinner shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                    <div class="flex-1">
+                        <p class="text-sm font-medium text-gray-900 dark:text-white" x-text="progressMessage"></p>
+                        <p class="text-xs text-gray-500 mt-0.5" x-text="progressDetail"></p>
+                    </div>
                 </div>
-                <div class="flex items-center gap-2">
-                    <span x-show="updateAvailable" x-cloak class="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400">{{ t('settings_updates.badge_update_available') }}</span>
-                    <span x-show="!updateAvailable && !checking && checked" x-cloak class="text-xs font-medium px-2 py-0.5 rounded-full bg-green-100 dark:bg-green-500/10 text-green-600 dark:text-green-400">{{ t('settings_updates.badge_up_to_date') }}</span>
-                    <button @click="checkForUpdates()" :disabled="checking"
-                            class="px-3 py-1.5 text-xs font-medium rounded-lg transition-colors"
-                            :class="checking ? 'bg-gray-200 dark:bg-gray-800 text-gray-400 cursor-wait' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'">
-                        <span x-show="checking" class="flex items-center gap-1.5">
-                            <svg class="w-3 h-3 spinner" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                            {{ t('settings_updates.checking') }}
-                        </span>
-                        <span x-show="!checking">{{ t('settings_updates.check_for_updates') }}</span>
-                    </button>
+                <div class="h-1.5 bg-gray-200 dark:bg-gray-800 rounded-full overflow-hidden">
+                    <div class="h-full bg-blue-500 rounded-full transition-all duration-500"
+                         :style="'width: ' + progressPercent + '%'"
+                         :class="progressPercent >= 100 ? '' : 'animate-pulse'"></div>
                 </div>
             </div>
 
-            <!-- Update available details -->
-            <template x-if="updateAvailable">
-                <div class="border-t border-gray-100 dark:border-gray-800 pt-4 space-y-4">
-                    <div class="bg-blue-50 dark:bg-blue-500/5 border border-blue-200 dark:border-blue-500/20 rounded-lg p-4">
-                        <div class="flex items-start gap-3">
-                            <svg class="w-5 h-5 text-blue-500 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/></svg>
-                            <div class="flex-1 min-w-0">
-                                <p class="text-sm font-medium text-blue-900 dark:text-blue-300">{{ t('settings_updates.new_version_available') }}</p>
-                                <div class="mt-2 space-y-1">
-                                    <p class="text-xs text-blue-700 dark:text-blue-400">
-                                        {{ t('settings_updates.build_prefix') }} <span class="font-mono" x-text="latestBuild"></span>
-                                    </p>
-                                    <p x-show="updateSize" class="text-xs text-blue-700 dark:text-blue-400">
-                                        {{ t('settings_updates.download_size_prefix') }} <span class="font-mono" x-text="formatBytes(updateSize)"></span>
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {% if not self_update_disabled %}
-                    <!-- Update Now button -->
-                    <div class="flex items-center justify-between" x-show="!updating && !updateComplete">
-                        <div>
-                            <p class="text-sm text-gray-900 dark:text-white">{{ t('settings_updates.install_update_label') }}</p>
-                            <p class="text-xs text-gray-500 mt-0.5">{{ t('settings_updates.install_update_desc') }}</p>
-                        </div>
-                        <button @click="installUpdate()" :disabled="updating"
-                                class="px-4 py-1.5 text-xs font-medium rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-colors">
-                            {{ t('settings_updates.update_and_restart') }}
-                        </button>
-                    </div>
-                    {% endif %}
-
-                    <!-- Update Progress -->
-                    <div x-show="updating" x-cloak class="space-y-3">
-                        <div class="flex items-center gap-3">
-                            <svg class="w-5 h-5 text-blue-500 spinner shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                            <div class="flex-1">
-                                <p class="text-sm font-medium text-gray-900 dark:text-white" x-text="progressMessage"></p>
-                                <p class="text-xs text-gray-500 mt-0.5" x-text="progressDetail"></p>
-                            </div>
-                        </div>
-                        <div class="h-1.5 bg-gray-200 dark:bg-gray-800 rounded-full overflow-hidden">
-                            <div class="h-full bg-blue-500 rounded-full transition-all duration-500"
-                                 :style="'width: ' + progressPercent + '%'"
-                                 :class="progressPercent >= 100 ? '' : 'animate-pulse'"></div>
-                        </div>
-                    </div>
-
-                    <!-- Update Complete -->
-                    <div x-show="updateComplete" x-cloak class="flex items-center gap-3 bg-green-50 dark:bg-green-500/5 border border-green-200 dark:border-green-500/20 rounded-lg p-4">
-                        <svg class="w-5 h-5 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <div>
-                            <p class="text-sm font-medium text-green-900 dark:text-green-300">{{ t('settings_updates.update_complete_title') }}</p>
-                            <p class="text-xs text-green-700 dark:text-green-400">{{ t('settings_updates.update_complete_desc') }}</p>
-                        </div>
-                    </div>
-
-                    <!-- Update Error -->
-                    <div x-show="updateError" x-cloak class="flex items-start gap-3 bg-red-50 dark:bg-red-500/5 border border-red-200 dark:border-red-500/20 rounded-lg p-4">
-                        <svg class="w-5 h-5 text-red-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <div class="min-w-0">
-                            <p class="text-sm font-medium text-red-900 dark:text-red-300">{{ t('settings_updates.update_failed') }}</p>
-                            <!-- whitespace-pre-line + break-words: server hints are multi-line and
-                                 carry a shell command the operator has to be able to read. -->
-                            <p class="text-xs text-red-700 dark:text-red-400 whitespace-pre-line break-words" x-text="updateError"></p>
-                            <pre x-show="updateLog" x-cloak class="mt-2 max-h-64 overflow-auto text-[11px] leading-snug bg-white/60 dark:bg-black/30 rounded p-2 text-red-800 dark:text-red-300 whitespace-pre-wrap break-words" x-text="updateLog"></pre>
-                        </div>
-                    </div>
+            <!-- Update Complete -->
+            <div x-show="updateComplete" x-cloak class="flex items-center gap-3 bg-green-50 dark:bg-green-500/5 border border-green-200 dark:border-green-500/20 rounded-lg p-4">
+                <svg class="w-5 h-5 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <div>
+                    <p class="text-sm font-medium text-green-900 dark:text-green-300">{{ t('settings_updates.update_complete_title') }}</p>
+                    <p class="text-xs text-green-700 dark:text-green-400" x-text="completeDesc"></p>
                 </div>
-            </template>
+            </div>
+
+            <!-- Containers a Docker update could not bring back -->
+            <div x-show="notStarted.length" x-cloak class="bg-amber-50 dark:bg-amber-500/5 border border-amber-200 dark:border-amber-500/20 rounded-lg p-4">
+                <p class="text-xs text-amber-800 dark:text-amber-400 break-words" x-text="notStartedText()"></p>
+            </div>
+
+            <!-- Update Error -->
+            <div x-show="updateError" x-cloak class="flex items-start gap-3 bg-red-50 dark:bg-red-500/5 border border-red-200 dark:border-red-500/20 rounded-lg p-4">
+                <svg class="w-5 h-5 text-red-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <div class="min-w-0">
+                    <p class="text-sm font-medium text-red-900 dark:text-red-300">{{ t('settings_updates.update_failed') }}</p>
+                    <!-- whitespace-pre-line + break-words: server hints are multi-line and
+                         carry a shell command the operator has to be able to read. -->
+                    <p class="text-xs text-red-700 dark:text-red-400 whitespace-pre-line break-words" x-text="updateError"></p>
+                    <pre x-show="updateLog" x-cloak class="mt-2 max-h-64 overflow-auto text-[11px] leading-snug bg-white/60 dark:bg-black/30 rounded p-2 text-red-800 dark:text-red-300 whitespace-pre-wrap break-words" x-text="updateLog"></pre>
+                </div>
+            </div>
 
             {% if self_update_disabled %}
             <!-- /etc/pier/self-update.disabled exists: the administrator manages
@@ -170,6 +142,14 @@
                 </div>
             </div>
 
+            <!-- The updater is there but the maintenance units are not. -->
+            <div x-show="data && snap.os_supported && !data.actions_available && updaterActive === true" x-cloak class="border-t border-gray-100 dark:border-gray-800 pt-4">
+                <div class="bg-blue-50 dark:bg-blue-500/5 border border-blue-200 dark:border-blue-500/20 rounded-lg p-4">
+                    <p class="text-xs text-blue-800 dark:text-blue-400">{{ t('settings_updates.maintenance_missing') }}</p>
+                    <code class="block mt-2 text-xs bg-white dark:bg-gray-900 border border-blue-200 dark:border-blue-500/20 rounded px-2 py-1.5 text-gray-800 dark:text-gray-200 break-all select-all">curl -fsSL https://pier.team/install | sudo bash</code>
+                </div>
+            </div>
+
             <!-- Helper unreachable — self-update runs THROUGH pier-net-helper, so a
                  node in this state cannot update at all. Say so on "Check now"
                  instead of letting the operator discover it from a failed update. -->
@@ -197,47 +177,40 @@
         </div>
     </div>
 
+    <!-- Current Version -->
+    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800/50 rounded-xl p-5">
+        <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">{{ t('settings_updates.current_version') }}</h3>
+        <div class="space-y-4">
+            <div class="flex items-center justify-between py-2">
+                <div>
+                    <p class="text-sm text-gray-900 dark:text-white">{{ t('settings_updates.version_label') }}</p>
+                    <p class="text-xs text-gray-500 mt-0.5">{{ t('settings_updates.version_desc') }}</p>
+                </div>
+                <span class="text-sm font-mono text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-lg">{{ version }}</span>
+            </div>
+            <div class="border-t border-gray-100 dark:border-gray-800"></div>
+            <div class="flex items-center justify-between py-2">
+                <div>
+                    <p class="text-sm text-gray-900 dark:text-white">{{ t('settings_updates.build_date_label') }}</p>
+                    <p class="text-xs text-gray-500 mt-0.5">{{ t('settings_updates.build_date_desc') }}</p>
+                </div>
+                <span class="text-sm font-mono text-gray-600 dark:text-gray-400" x-text="buildDate"></span>
+            </div>
+            <div class="border-t border-gray-100 dark:border-gray-800"></div>
+            <div class="flex items-center justify-between py-2">
+                <div>
+                    <p class="text-sm text-gray-900 dark:text-white">{{ t('settings_updates.uptime_label') }}</p>
+                    <p class="text-xs text-gray-500 mt-0.5">{{ t('settings_updates.uptime_desc') }}</p>
+                </div>
+                <span class="text-sm font-mono text-gray-600 dark:text-gray-400" x-text="uptime"></span>
+            </div>
+        </div>
+    </div>
+
     <!-- Update Settings -->
     <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800/50 rounded-xl p-5">
         <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">{{ t('settings_updates.update_settings') }}</h3>
         <div class="space-y-4">
-            <!-- Update Mode -->
-            <div class="py-2">
-                <p class="text-sm text-gray-900 dark:text-white mb-1">{{ t('settings_updates.update_mode_label') }}</p>
-                <p class="text-xs text-gray-500 mb-3">{{ t('settings_updates.update_mode_desc') }}</p>
-                <div class="space-y-2">
-                    <label class="flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors"
-                           :class="settings.mode === 'auto' ? 'border-blue-300 dark:border-blue-500/40 bg-blue-50/50 dark:bg-blue-500/5' : 'border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50'">
-                        <input type="radio" name="update_mode" value="auto" x-model="settings.mode"
-                               class="mt-0.5 text-blue-600 focus:ring-blue-500">
-                        <div>
-                            <p class="text-sm font-medium text-gray-900 dark:text-white">{{ t('settings_updates.mode_auto_label') }}</p>
-                            <p class="text-xs text-gray-500 mt-0.5">{{ t('settings_updates.mode_auto_desc') }}</p>
-                        </div>
-                    </label>
-                    <label class="flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors"
-                           :class="settings.mode === 'notify' ? 'border-blue-300 dark:border-blue-500/40 bg-blue-50/50 dark:bg-blue-500/5' : 'border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50'">
-                        <input type="radio" name="update_mode" value="notify" x-model="settings.mode"
-                               class="mt-0.5 text-blue-600 focus:ring-blue-500">
-                        <div>
-                            <p class="text-sm font-medium text-gray-900 dark:text-white">{{ t('settings_updates.mode_notify_label') }}</p>
-                            <p class="text-xs text-gray-500 mt-0.5">{{ t('settings_updates.mode_notify_desc') }}</p>
-                        </div>
-                    </label>
-                    <label class="flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors"
-                           :class="settings.mode === 'manual' ? 'border-blue-300 dark:border-blue-500/40 bg-blue-50/50 dark:bg-blue-500/5' : 'border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50'">
-                        <input type="radio" name="update_mode" value="manual" x-model="settings.mode"
-                               class="mt-0.5 text-blue-600 focus:ring-blue-500">
-                        <div>
-                            <p class="text-sm font-medium text-gray-900 dark:text-white">{{ t('settings_updates.mode_manual_label') }}</p>
-                            <p class="text-xs text-gray-500 mt-0.5">{{ t('settings_updates.mode_manual_desc') }}</p>
-                        </div>
-                    </label>
-                </div>
-            </div>
-
-            <div class="border-t border-gray-100 dark:border-gray-800"></div>
-
             <!-- Auto-check toggle -->
             <div class="flex items-center justify-between py-2">
                 <div>
@@ -272,9 +245,96 @@
             </div>
         </div>
     </div>
+
+    <!-- Docker confirmation -->
+    <div x-show="showDocker" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50" style="top:0;left:0;margin:0" @click.self="showDocker = false" @keydown.escape.window="showDocker = false">
+        <div class="bg-white dark:bg-gray-900 rounded-xl shadow-xl w-full max-w-lg p-6 space-y-4">
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-white" x-text="dockerTitle()"></h3>
+            <p class="text-sm text-amber-700 dark:text-amber-400">{{ t('settings_updates.docker_modal_warning') }}</p>
+            <p class="text-sm text-gray-500" x-text="dockerRunningText()"></p>
+            <p class="text-sm"><a href="https://docs.docker.com/engine/release-notes/" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline">{{ t('settings_updates.docker_release_notes') }}</a></p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button @click="showDocker = false" class="px-4 py-2 text-sm text-gray-500">{{ t('common.cancel') }}</button>
+                <button @click="showDocker = false; runAction('docker')" class="px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700">{{ t('settings_updates.update_btn') }}</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- OS packages -->
+    <div x-show="showOs" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50" style="top:0;left:0;margin:0" @click.self="showOs = false" @keydown.escape.window="showOs = false">
+        <div class="bg-white dark:bg-gray-900 rounded-xl shadow-xl w-full max-w-3xl p-6 space-y-4">
+            <div>
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white">{{ t('settings_updates.os_modal_title') }}</h3>
+                <p class="text-xs text-gray-500 mt-0.5" x-text="aptAgeText()"></p>
+            </div>
+            <div class="max-h-96 overflow-auto border border-gray-200 dark:border-gray-800 rounded-lg">
+                <table class="w-full text-xs">
+                    <thead class="sticky top-0 bg-gray-50 dark:bg-gray-800 text-gray-500 text-left">
+                        <tr>
+                            <th class="px-3 py-2 font-medium">{{ t('settings_updates.os_col_package') }}</th>
+                            <th class="px-3 py-2 font-medium">{{ t('settings_updates.os_col_current') }}</th>
+                            <th class="px-3 py-2 font-medium">{{ t('settings_updates.os_col_new') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 dark:divide-gray-800 text-gray-700 dark:text-gray-300">
+                        <template x-for="p in osPackages" :key="p.name">
+                            <tr>
+                                <td class="px-3 py-2">
+                                    <span class="font-mono break-all" x-text="p.name"></span>
+                                    <span x-show="p.security" class="ml-1 font-medium px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400">{{ t('settings_updates.badge_security') }}</span>
+                                    <span x-show="p.kernel" class="ml-1 font-medium px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500">{{ t('settings_updates.badge_kernel') }}</span>
+                                </td>
+                                <td class="px-3 py-2 font-mono break-all" x-text="p.current || '—'"></td>
+                                <td class="px-3 py-2 font-mono break-all" x-text="p.new"></td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-xs text-gray-500">{{ t('settings_updates.os_modal_note') }}</p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button @click="showOs = false" class="px-4 py-2 text-sm text-gray-500">{{ t('common.close') }}</button>
+                {% if not self_update_disabled %}
+                <button @click="showOs = false; runAction('os-security')" x-show="data && data.actions_available" :disabled="updating || !securityCount"
+                        class="px-4 py-2 text-sm font-medium rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-50">{{ t('settings_updates.os_security_only') }}</button>
+                <button @click="showOs = false; runAction('os-all')" x-show="data && data.actions_available" :disabled="updating"
+                        class="px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50">{{ t('settings_updates.os_install_all') }}</button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
 </div>
 
 <script>
+// Texts of the components card, as JSON so quotes in a translation are safe.
+const UPDATES_TEXT = {
+    checkedAt: {{ t('settings_updates.checked_at') | tojson }},
+    neverChecked: {{ t('settings_updates.never_checked') | tojson }},
+    rowCheckFailed: {{ t('settings_updates.row_check_failed') | tojson }},
+    held: {{ t('settings_updates.docker_held') | tojson }},
+    notManaged: {{ t('settings_updates.docker_not_managed') | tojson }},
+    newBuild: {{ t('settings_updates.new_build_available') | tojson }},
+    osCounts: {{ t('settings_updates.os_counts') | tojson }},
+    osNone: {{ t('settings_updates.os_none') | tojson }},
+    osUnsupported: {{ t('settings_updates.os_unsupported') | tojson }},
+    reboot: {{ t('settings_updates.reboot_required') | tojson }},
+    aptAge: {{ t('settings_updates.apt_age') | tojson }},
+    dockerTitle: {{ t('settings_updates.docker_modal_title') | tojson }},
+    dockerRunning: {{ t('settings_updates.docker_modal_running') | tojson }},
+    notStarted: {{ t('settings_updates.not_started') | tojson }},
+    traefikConfirm: {{ t('proxy_settings.update_confirm') | tojson }},
+    runTraefik: {{ t('settings_updates.run_traefik') | tojson }},
+    runDocker: {{ t('settings_updates.run_docker') | tojson }},
+    runOs: {{ t('settings_updates.run_os') | tojson }},
+    doneTraefik: {{ t('settings_updates.done_traefik') | tojson }},
+    doneDocker: {{ t('settings_updates.done_docker') | tojson }},
+    doneOs: {{ t('settings_updates.done_os') | tojson }},
+    donePier: {{ t('settings_updates.update_complete_desc') | tojson }},
+    runTimeout: {{ t('settings_updates.run_timeout') | tojson }},
+    reconnecting: {{ t('settings_updates.progress_reconnecting') | tojson }},
+    failed: {{ t('settings_updates.update_failed_fallback') | tojson }},
+};
+
 function updatesPage() {
     return {
         // Version info
@@ -292,8 +352,6 @@ function updatesPage() {
         checked: false,
         updateAvailable: false,
         latestBuild: '',
-        updateSize: 0,
-        checkStatus: '{{ t('settings_updates.check_status_initial') }}',
         checkError: '',
         // Set from update-check's `helper` block; empty means nothing to warn about.
         helperWarning: '',
@@ -301,7 +359,16 @@ function updatesPage() {
         // go through the root self-updater and the helper isn't involved.
         updaterActive: null,
 
-        // Update install
+        // GET /system/updates; null until loaded.
+        data: null,
+        showDocker: false,
+        showOs: false,
+        dockerRunning: null,
+        // Names of containers that did not come back after a Docker update.
+        notStarted: [],
+        completeDesc: '',
+
+        // Update install — one at a time, whichever component it is.
         updating: false,
         updateComplete: false,
         updateError: '',
@@ -311,7 +378,7 @@ function updatesPage() {
         progressPercent: 0,
 
         // Settings
-        settings: { mode: 'notify', auto_check: true },
+        settings: { auto_check: true },
         savingSettings: false,
         settingsSaved: false,
         settingsError: '',
@@ -320,6 +387,9 @@ function updatesPage() {
         async init() {
             this.loadSystemInfo();
             this.loadSettings();
+            this.loadUpdates();
+            this.checkPierBuild();
+            this.resume();
             // Re-read on a slow beat so a restart from anywhere — the button
             // below, `install.sh` over ssh — shows up without a manual reload.
             // It also keeps uptime honest: the ticker below counts on from the
@@ -376,7 +446,6 @@ function updatesPage() {
         async loadSettings() {
             try {
                 const r = await fetch('/api/v1/system/update-settings').then(r => r.json());
-                this.settings.mode = r.mode || 'notify';
                 this.settings.auto_check = r.auto_check !== false;
                 this.settingsLoaded = true;
             } catch {
@@ -384,12 +453,128 @@ function updatesPage() {
             }
         },
 
+        get snap() { return (this.data && this.data.snapshot) || {}; },
+        get osPackages() { return this.snap.os || []; },
+        get securityCount() { return this.osPackages.filter(p => p.security).length; },
+
+        async loadUpdates() {
+            try {
+                const res = await fetch('/api/v1/system/updates');
+                if (!res.ok) throw new Error(res.status);
+                this.setData(await res.json());
+            } catch (e) {
+                this.checkError = '{{ t('settings_updates.check_updates_failed') }}'.replace('%{error}', e.message);
+            }
+        },
+
+        setData(data) {
+            this.data = data;
+            // The header badge shows the same data.
+            window.dispatchEvent(new CustomEvent('updates-changed', { detail: data }));
+        },
+
+        row(key) { return this.snap[key] || {}; },
+
+        // Pier also has builds without a new version number.
+        isAvailable(key) {
+            return !!this.row(key).available || (key === 'pier' && this.updateAvailable);
+        },
+
+        canUpdate(key) {
+            return this.isAvailable(key) && (key !== 'docker' || this.data.actions_available);
+        },
+
+        upToDate(key) {
+            const r = this.row(key);
+            return !!r.latest && !r.note && !this.isAvailable(key);
+        },
+
+        versionText(key) {
+            const r = this.row(key);
+            if (!r.current) return '—';
+            return r.available && r.latest ? r.current + ' → ' + r.latest : r.current;
+        },
+
+        rowNote(key) {
+            const r = this.row(key);
+            if (r.error) return UPDATES_TEXT.rowCheckFailed.replace('%{error}', () => r.error);
+            if (r.note === 'held') return UPDATES_TEXT.held;
+            if (r.note === 'not_managed') return UPDATES_TEXT.notManaged;
+            if (key === 'pier' && this.updateAvailable && !r.available) {
+                return UPDATES_TEXT.newBuild.replace('%{build}', this.formatTime(this.latestBuild));
+            }
+            return '';
+        },
+
+        osText() {
+            const s = this.snap;
+            if (!s.checked_at) return UPDATES_TEXT.neverChecked;
+            if (!s.os_supported) return UPDATES_TEXT.osUnsupported;
+            if (s.os_error) return UPDATES_TEXT.rowCheckFailed.replace('%{error}', () => s.os_error);
+            if (!this.osPackages.length) return UPDATES_TEXT.osNone;
+            return UPDATES_TEXT.osCounts
+                .replace('%{total}', this.osPackages.length)
+                .replace('%{security}', this.securityCount);
+        },
+
+        rebootText() {
+            const names = this.snap.reboot_packages || [];
+            return UPDATES_TEXT.reboot + (names.length ? ' (' + names.join(', ') + ')' : '');
+        },
+
+        aptAgeText() {
+            const h = this.snap.apt_age_hours;
+            return h === null || h === undefined ? '' : UPDATES_TEXT.aptAge.replace('%{hours}', h);
+        },
+
+        checkedText() {
+            if (!this.data) return '';
+            const at = this.snap.checked_at;
+            return at ? UPDATES_TEXT.checkedAt.replace('%{time}', this.formatTime(at)) : UPDATES_TEXT.neverChecked;
+        },
+
+        formatTime(iso) {
+            const d = new Date(iso);
+            return isNaN(d) ? iso : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+        },
+
+        dockerTitle() {
+            return UPDATES_TEXT.dockerTitle.replace('%{version}', this.row('docker').latest || '');
+        },
+
+        dockerRunningText() {
+            return UPDATES_TEXT.dockerRunning.replace('%{count}', this.dockerRunning === null ? '…' : this.dockerRunning);
+        },
+
+        notStartedText() {
+            return UPDATES_TEXT.notStarted.replace('%{names}', () => this.notStarted.join(', '));
+        },
+
+        // "Check for updates": every component, with fresh package lists.
         async checkForUpdates() {
             this.checking = true;
-            this.checkError = '';
-            this.updateError = '';
-            this.helperWarning = '';
             this.updateComplete = false;
+            this.updateError = '';
+            this.notStarted = [];
+            await Promise.all([this.checkPierBuild(), this.checkComponents()]);
+            this.checking = false;
+        },
+
+        async checkComponents() {
+            try {
+                const res = await fetch('/api/v1/system/updates/check', { method: 'POST' });
+                const r = await res.json().catch(() => ({}));
+                if (!res.ok || !r.snapshot) throw new Error(r.error || res.status);
+                this.setData(r);
+            } catch (e) {
+                this.checkError = '{{ t('settings_updates.check_updates_failed') }}'.replace('%{error}', e.message);
+            }
+        },
+
+        // A newer build of Pier, and what this server can update itself with.
+        async checkPierBuild() {
+            this.checkError = '';
+            this.helperWarning = '';
             try {
                 const res = await fetch('/api/v1/system/update-check');
                 const r = await res.json().catch(() => ({}));
@@ -401,32 +586,156 @@ function updatesPage() {
                 }
                 if (!res.ok || r.error) {
                     this.checkError = r.error || '{{ t('settings_updates.check_failed_status') }}';
-                    this.checkStatus = '{{ t('settings_updates.check_failed_status') }}';
                 } else {
                     this.updateAvailable = r.available || false;
                     this.latestBuild = r.latest_build || '';
-                    this.updateSize = r.size || 0;
-                    this.checkStatus = r.available
-                        ? '{{ t('settings_updates.new_build_available') }}'.replace('%{build}', r.latest_build || '{{ t('settings_updates.unknown_lower') }}')
-                        : '{{ t('settings_updates.running_latest') }}';
                 }
             } catch (e) {
                 this.checkError = '{{ t('settings_updates.check_updates_failed') }}'.replace('%{error}', e.message);
-                this.checkStatus = '{{ t('settings_updates.check_failed_status') }}';
             }
-            this.checking = false;
             this.checked = true;
         },
 
-        async installUpdate() {
-            if (!confirm('{{ t('settings_updates.confirm_install') }}')) return;
+        startRun(message) {
             this.updating = true;
             this.updateError = '';
             this.updateLog = '';
             this.updateComplete = false;
-            this.progressMessage = '{{ t('settings_updates.progress_downloading') }}';
-            this.progressDetail = '{{ t('settings_updates.progress_downloading_detail') }}';
+            this.notStarted = [];
+            this.progressMessage = message;
+            this.progressDetail = '';
             this.progressPercent = 20;
+        },
+
+        finishRun(error, log) {
+            this.updating = false;
+            this.updateError = error || '';
+            this.updateLog = log || '';
+            this.updateComplete = !error;
+        },
+
+        async updateTraefik() {
+            if (!confirm(UPDATES_TEXT.traefikConfirm)) return;
+            this.startRun(UPDATES_TEXT.runTraefik);
+            this.completeDesc = UPDATES_TEXT.doneTraefik;
+            let r;
+            try {
+                const res = await fetch('/api/v1/proxy/update', { method: 'POST' });
+                r = await res.json();
+                if (!res.ok || !r.ok) {
+                    this.finishRun(r.error || UPDATES_TEXT.failed);
+                    return;
+                }
+            } catch {
+                // The panel is usually reached through Traefik, so replacing it
+                // cuts this very request. The server finishes regardless.
+                this.progressDetail = UPDATES_TEXT.reconnecting;
+            }
+            // Done once the server's own check no longer offers the update.
+            const deadline = Date.now() + 120000;
+            while (Date.now() < deadline) {
+                await this.sleep(2000);
+                try {
+                    const res = await fetch('/api/v1/system/updates');
+                    if (!res.ok) continue;
+                    const data = await res.json();
+                    this.setData(data);
+                    if (!data.snapshot.traefik.available) {
+                        this.finishRun();
+                        return;
+                    }
+                } catch { /* still restarting */ }
+            }
+            // The server answered "ok"; only the check afterwards is missing.
+            this.finishRun(r ? '' : UPDATES_TEXT.failed);
+        },
+
+        async openDocker() {
+            this.dockerRunning = null;
+            this.showDocker = true;
+            try {
+                const r = await fetch('/api/v1/system/docker').then(r => r.json());
+                this.dockerRunning = r.containers_running ?? '?';
+            } catch {
+                this.dockerRunning = '?';
+            }
+        },
+
+        async runAction(action) {
+            this.startRun(action === 'docker' ? UPDATES_TEXT.runDocker : UPDATES_TEXT.runOs);
+            try {
+                const res = await fetch('/api/v1/system/updates/' + action, { method: 'POST' });
+                const r = await res.json().catch(() => ({}));
+                if (!res.ok || !r.ok) {
+                    this.finishRun(r.error || UPDATES_TEXT.failed);
+                    return;
+                }
+                this.follow(action, r.started_at_before);
+            } catch (e) {
+                this.finishRun('{{ t('settings_updates.update_request_failed') }}'.replace('%{error}', e.message));
+            }
+        },
+
+        // Pick up an update that was running when the page was opened.
+        async resume() {
+            for (const action of ['docker', 'os-security', 'os-all']) {
+                try {
+                    const r = await fetch('/api/v1/system/updates/' + action + '/status').then(r => r.json());
+                    if (r.state === 'running' && !this.updating) {
+                        this.startRun(action === 'docker' ? UPDATES_TEXT.runDocker : UPDATES_TEXT.runOs);
+                        this.follow(action, null);
+                        return;
+                    }
+                } catch { /* shown by the other requests */ }
+            }
+        },
+
+        // Follow the root maintenance script. A Docker update takes Traefik
+        // down with every other container, so failed fetches are expected;
+        // only the script's own status decides success or failure.
+        async follow(action, before) {
+            const started = Date.now();
+            const checkedBefore = this.snap.checked_at;
+            this.completeDesc = action === 'docker' ? UPDATES_TEXT.doneDocker : UPDATES_TEXT.doneOs;
+            while (Date.now() - started < 61 * 60 * 1000) {
+                await this.sleep(2000);
+                let r;
+                try {
+                    const res = await fetch('/api/v1/system/updates/' + action + '/status');
+                    if (!res.ok) continue;
+                    r = await res.json();
+                } catch {
+                    this.progressDetail = UPDATES_TEXT.reconnecting;
+                    continue;
+                }
+                if ((r.started_at || '') === before) {
+                    // The script reports at once; a minute of silence means it
+                    // never started.
+                    if (Date.now() - started > 60000) break;
+                    continue;
+                }
+                if (r.state === 'running') {
+                    this.progressDetail = r.message || '';
+                    this.progressPercent = Math.min(90, this.progressPercent + 1);
+                    continue;
+                }
+                this.notStarted = r.not_started || [];
+                this.finishRun(r.state === 'success' ? '' : (r.message || UPDATES_TEXT.failed), r.state === 'success' ? '' : r.log_tail);
+                // The server checks the versions again after every run.
+                for (let i = 0; i < 30 && this.snap.checked_at === checkedBefore; i++) {
+                    await this.sleep(2000);
+                    await this.loadUpdates();
+                }
+                return;
+            }
+            this.finishRun(UPDATES_TEXT.runTimeout.replace('%{action}', action));
+        },
+
+        async installUpdate() {
+            if (!confirm('{{ t('settings_updates.confirm_install') }}')) return;
+            this.startRun('{{ t('settings_updates.progress_downloading') }}');
+            this.completeDesc = UPDATES_TEXT.donePier;
+            this.progressDetail = '{{ t('settings_updates.progress_downloading_detail') }}';
 
             try {
                 // Read the status BEFORE the body: the API answers a refused
@@ -566,14 +875,6 @@ function updatesPage() {
                 this.settingsError = '{{ t('settings_updates.save_failed') }}'.replace('%{error}', e.message);
             }
             this.savingSettings = false;
-        },
-
-        formatBytes(b) {
-            if (!b) return '0 B';
-            const k = 1024;
-            const sizes = ['B', 'KB', 'MB', 'GB'];
-            const i = Math.floor(Math.log(b) / Math.log(k));
-            return (b / Math.pow(k, i)).toFixed(1) + ' ' + sizes[i];
         },
 
         formatUptime(seconds) {

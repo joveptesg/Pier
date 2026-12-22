@@ -10,6 +10,7 @@ common:
   loading: Wird geladen…
   no_description: Keine Beschreibung
   cancel: Abbrechen
+  close: "Schließen"
   copy: Kopieren
   optional: (optional)
   # Client-side toast / fetch messages emitted from shared scripts.
@@ -51,6 +52,8 @@ layout:
   deployments_one: "%{count} Deployment"
   deployments_other: "%{count} Deployments"
   docker_outdated: "Docker %{version} auf diesem Server ist älter als 29.10. Ein kommendes Pier-Update setzt Docker 29.10 oder neuer voraus, aktualisiere Docker also rechtzeitig."
+  open_updates: "Updates öffnen"
+  updates_badge: "Updates: %{count}"
 
 # Login + two-factor screen (login.html).
 login:
@@ -1985,7 +1988,7 @@ settings_updates:
   self_update_disabled_desc: "Der Administrator verwaltet diesen Server manuell. Die Suche nach neuen Versionen funktioniert weiterhin; installiere sie per SSH. Um Updates aus dem Panel wieder zu aktivieren, führe auf dem Server aus:"
   page_title: Updates
   heading: Updates
-  subheading: Pier-Version und Update-Einstellungen verwalten
+  subheading: "Versionen von Pier und seiner Umgebung"
   current_version: Aktuelle Version
   version_label: Version
   version_desc: Installierte Pier-Version
@@ -1993,45 +1996,25 @@ settings_updates:
   build_date_desc: Wann diese Binary kompiliert wurde
   uptime_label: Laufzeit
   uptime_desc: Zeit seit dem letzten Neustart
-  update_check: Update-Prüfung
-  latest_build: Neuester Build
-  badge_update_available: Update verfügbar
   badge_up_to_date: Aktuell
   checking: Wird geprüft…
   check_for_updates: Nach Updates suchen
-  new_version_available: Neue Version verfügbar
-  build_prefix: 'Build:'
-  download_size_prefix: 'Downloadgröße:'
-  install_update_label: Update installieren
-  install_update_desc: Pier startet nach dem Update automatisch neu
-  update_and_restart: Update & Neustart
   update_complete_title: Update abgeschlossen
   update_complete_desc: Pier wurde erfolgreich aktualisiert.
   update_failed: Update fehlgeschlagen
   check_failed_title: Prüfung fehlgeschlagen
   helper_unreachable_title: Privilegierter Helper nicht erreichbar — Updates werden fehlschlagen
   update_settings: Update-Einstellungen
-  update_mode_label: Update-Modus
-  update_mode_desc: Lege fest, wie Pier mit verfügbaren Updates umgeht
-  mode_auto_label: Automatisch
-  mode_auto_desc: Updates automatisch herunterladen und installieren
-  mode_notify_label: Nur benachrichtigen
-  mode_notify_desc: Nach Updates suchen und benachrichtigen, aber nicht automatisch installieren
-  mode_manual_label: Manuell
-  mode_manual_desc: Updates nur bei manuellem Auslösen suchen und installieren
   auto_check_label: Automatisch nach Updates suchen
-  auto_check_desc: Regelmäßig im Hintergrund nach neuen Versionen suchen
+  auto_check_desc: "Alle sechs Stunden nach neuen Versionen suchen und die Anzahl der Updates in der Kopfzeile anzeigen"
   settings_saved: Einstellungen gespeichert
   saving: Wird gespeichert…
   save_settings: Einstellungen speichern
-  check_status_initial: 'Klicke auf „Nach Updates suchen“, um zu prüfen'
   unknown: Unbekannt
-  unknown_lower: unbekannt
   unavailable: Nicht verfügbar
   load_settings_failed: Update-Einstellungen konnten nicht geladen werden
   check_failed_status: Prüfung fehlgeschlagen
   new_build_available: 'Neuer Build verfügbar: %{build}'
-  running_latest: Du verwendest die neueste Version
   check_updates_failed: 'Suche nach Updates fehlgeschlagen: %{error}'
   confirm_install: Pier lädt das Update herunter und startet neu. Fortfahren?
   progress_downloading: Update wird heruntergeladen…
@@ -2048,6 +2031,45 @@ settings_updates:
   reconnect_timeout: Pier startet möglicherweise noch neu. Lade die Seite manuell neu.
   save_settings_failed: Einstellungen konnten nicht gespeichert werden
   save_failed: 'Speichern fehlgeschlagen: %{error}'
+  components: "Komponenten"
+  checked_at: "Geprüft: %{time}"
+  never_checked: "Noch nicht geprüft"
+  update_btn: "Aktualisieren"
+  details_btn: "Details"
+  pier_note: "BuildKit und railpack werden zusammen mit Pier aktualisiert"
+  traefik_note: "Während des Updates sind die Websites einige Sekunden nicht erreichbar"
+  docker_note: "Während des Updates starten alle Container neu"
+  system: "System"
+  os_counts: "Updates: %{total}, davon Sicherheit: %{security}"
+  os_none: "Keine Updates"
+  os_unsupported: "Nur unter Ubuntu und Debian verfügbar"
+  row_check_failed: "Prüfung fehlgeschlagen: %{error}"
+  docker_held: "Das Paket docker-ce ist auf diesem Server zurückgehalten (apt-mark hold)"
+  docker_not_managed: "Docker wurde nicht aus dem Docker-Paketrepository installiert; aktualisiere es so, wie es installiert wurde"
+  reboot_required: "Starte den Server neu, um frühere Updates abzuschließen"
+  apt_age: "Paketlisten vor %{hours} Std. aktualisiert"
+  docker_modal_title: "Docker auf %{version} aktualisieren?"
+  docker_modal_warning: "Alle Container auf diesem Server starten neu. Websites und Datenbanken sind ein bis zwei Minuten nicht erreichbar."
+  docker_modal_running: "Laufende Container: %{count}. Zuvor gestoppte bleiben gestoppt."
+  docker_release_notes: "Docker-Versionshinweise"
+  os_modal_title: "Systemupdates"
+  os_modal_note: "Container werden nicht neu gestartet. Einige Dienste verwenden die neuen Bibliotheken erst nach einem Neustart des Servers."
+  os_col_package: "Paket"
+  os_col_current: "Installiert"
+  os_col_new: "Neu"
+  badge_security: "Sicherheit"
+  badge_kernel: "nach Neustart"
+  os_security_only: "Nur Sicherheit"
+  os_install_all: "Alle installieren"
+  run_traefik: "Traefik wird aktualisiert…"
+  run_docker: "Docker wird aktualisiert…"
+  run_os: "Systempakete werden installiert…"
+  done_traefik: "Traefik wurde aktualisiert."
+  done_docker: "Docker wurde aktualisiert."
+  done_os: "Die Pakete sind installiert. Einige Dienste verwenden die neuen Bibliotheken erst nach einem Neustart des Servers."
+  not_started: "Diese Container sind nicht gestartet; starte sie von Hand: %{names}"
+  run_timeout: "Das Update hat nicht rechtzeitig ein Ergebnis gemeldet. Prüfe den Server: journalctl -u pier-maintenance@%{action}"
+  maintenance_missing: "Um Docker und Systempakete über das Panel zu aktualisieren, ist ein Dienst nötig, den dieser Server noch nicht hat. Führe das Installationsprogramm einmal per SSH aus:"
 
 # Account security / 2FA (account/security.html).
 account_security:

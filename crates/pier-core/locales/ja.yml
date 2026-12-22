@@ -10,6 +10,7 @@ common:
   loading: 読み込み中…
   no_description: 説明なし
   cancel: キャンセル
+  close: "閉じる"
   copy: コピー
   optional: （任意）
   # Client-side toast / fetch messages emitted from shared scripts.
@@ -51,6 +52,8 @@ layout:
   # Deploy badge count: "N deployment(s)". JS picks singular/plural by count.
   deployments_other: "%{count}件のデプロイ"
   docker_outdated: "このサーバーの Docker %{version} は 29.10 より古いバージョンです。今後の Pier の更新では Docker 29.10 以降が必要になるため、事前に Docker を更新してください。"
+  open_updates: "更新画面を開く"
+  updates_badge: "更新：%{count}"
 
 # Login + two-factor screen (login.html).
 login:
@@ -1952,7 +1955,7 @@ settings_updates:
   self_update_disabled_desc: "このサーバーは管理者が手動で管理しています。新しいバージョンの確認は引き続き可能です。インストールはSSHで行ってください。パネルからのアップデートを再び有効にするには、サーバーで次のコマンドを実行してください："
   page_title: アップデート
   heading: アップデート
-  subheading: Pierのバージョンとアップデート設定を管理します
+  subheading: "Pier とその実行環境のバージョン"
   current_version: 現在のバージョン
   version_label: バージョン
   version_desc: インストール済みのPierバージョン
@@ -1960,45 +1963,25 @@ settings_updates:
   build_date_desc: このバイナリがコンパイルされた日時
   uptime_label: 稼働時間
   uptime_desc: 前回の再起動からの経過時間
-  update_check: アップデートの確認
-  latest_build: 最新ビルド
-  badge_update_available: アップデートあり
   badge_up_to_date: 最新
   checking: 確認中…
   check_for_updates: アップデートを確認
-  new_version_available: 新しいバージョンがあります
-  build_prefix: 'ビルド：'
-  download_size_prefix: 'ダウンロードサイズ：'
-  install_update_label: アップデートをインストール
-  install_update_desc: アップデート後、Pierは自動的に再起動します
-  update_and_restart: 更新して再起動
   update_complete_title: アップデート完了
   update_complete_desc: Pierのアップデートが完了しました。
   update_failed: アップデートに失敗しました
   check_failed_title: 確認に失敗しました
   helper_unreachable_title: 特権ヘルパーに接続できません — アップデートは失敗します
   update_settings: アップデート設定
-  update_mode_label: アップデートモード
-  update_mode_desc: 利用可能なアップデートをPierがどう扱うかを選択します
-  mode_auto_label: 自動
-  mode_auto_desc: アップデートを自動でダウンロードしてインストールします
-  mode_notify_label: 通知のみ
-  mode_notify_desc: アップデートを確認して通知しますが、自動ではインストールしません
-  mode_manual_label: 手動
-  mode_manual_desc: 手動で実行したときのみアップデートを確認・インストールします
   auto_check_label: アップデートを自動確認
-  auto_check_desc: バックグラウンドで定期的に新しいバージョンを確認します
+  auto_check_desc: "6 時間ごとに新しいバージョンを確認し、更新の件数をヘッダーに表示します"
   settings_saved: 設定を保存しました
   saving: 保存中…
   save_settings: 設定を保存
-  check_status_initial: '「アップデートを確認」をクリックして確認してください'
   unknown: 不明
-  unknown_lower: 不明
   unavailable: 利用不可
   load_settings_failed: アップデート設定の読み込みに失敗しました
   check_failed_status: 確認に失敗しました
   new_build_available: '新しいビルドがあります：%{build}'
-  running_latest: 最新バージョンを使用しています
   check_updates_failed: 'アップデートの確認に失敗しました：%{error}'
   confirm_install: Pierがアップデートをダウンロードして再起動します。続行しますか？
   progress_downloading: アップデートをダウンロード中…
@@ -2015,6 +1998,45 @@ settings_updates:
   reconnect_timeout: Pierがまだ再起動中の可能性があります。ページを手動で再読み込みしてください。
   save_settings_failed: 設定の保存に失敗しました
   save_failed: '保存に失敗しました：%{error}'
+  components: "コンポーネント"
+  checked_at: "確認日時：%{time}"
+  never_checked: "まだ確認していません"
+  update_btn: "更新"
+  details_btn: "詳細"
+  pier_note: "BuildKit と railpack は Pier と一緒に更新されます"
+  traefik_note: "更新中は数秒間サイトにアクセスできなくなります"
+  docker_note: "更新中にすべてのコンテナが再起動します"
+  system: "システム"
+  os_counts: "更新：%{total} 件、うちセキュリティ：%{security} 件"
+  os_none: "更新はありません"
+  os_unsupported: "Ubuntu と Debian でのみ利用できます"
+  row_check_failed: "確認できませんでした：%{error}"
+  docker_held: "このサーバーでは docker-ce パッケージが固定されています（apt-mark hold）"
+  docker_not_managed: "Docker は Docker 公式のパッケージリポジトリからインストールされていません。インストール時と同じ方法で更新してください"
+  reboot_required: "以前の更新を完了するにはサーバーを再起動してください"
+  apt_age: "パッケージリストの更新：%{hours} 時間前"
+  docker_modal_title: "Docker を %{version} に更新しますか？"
+  docker_modal_warning: "このサーバーのすべてのコンテナが再起動します。サイトとデータベースは 1～2 分間利用できなくなります。"
+  docker_modal_running: "実行中のコンテナ：%{count}。すでに停止しているものは停止したままです。"
+  docker_release_notes: "Docker のリリースノート"
+  os_modal_title: "システムの更新"
+  os_modal_note: "コンテナは再起動されません。一部のサービスは、サーバーの再起動後に新しいライブラリを使用します。"
+  os_col_package: "パッケージ"
+  os_col_current: "現在"
+  os_col_new: "新しいバージョン"
+  badge_security: "セキュリティ"
+  badge_kernel: "再起動後に有効"
+  os_security_only: "セキュリティのみ"
+  os_install_all: "すべてインストール"
+  run_traefik: "Traefik を更新しています…"
+  run_docker: "Docker を更新しています…"
+  run_os: "システムパッケージをインストールしています…"
+  done_traefik: "Traefik を更新しました。"
+  done_docker: "Docker を更新しました。"
+  done_os: "パッケージをインストールしました。一部のサービスは、サーバーの再起動後に新しいライブラリを使用します。"
+  not_started: "次のコンテナは起動しませんでした。手動で起動してください：%{names}"
+  run_timeout: "更新の結果が時間内に報告されませんでした。サーバーで確認してください：journalctl -u pier-maintenance@%{action}"
+  maintenance_missing: "パネルから Docker とシステムパッケージを更新するには、このサーバーにまだないサービスが必要です。SSH でインストーラーを一度実行してください："
 
 # Account security / 2FA (account/security.html).
 account_security:
