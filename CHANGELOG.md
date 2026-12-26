@@ -12,6 +12,10 @@ Update a running panel from **Settings → Updates**.
 ### Fixed
 - The "Docker is older than 29.10" banner goes away as soon as Docker has been
   updated from the panel; it used to stay until the page was reloaded.
+- Catalog services deploy when an environment variable or a password contains
+  a double quote or a backslash. The deploy used to fail with
+  `yaml: line N: did not find expected key`. A quote you escaped by hand as
+  `\"` to get around this now reaches the service with the backslash.
 
 ## [1.9.0] - 2026-12-22
 

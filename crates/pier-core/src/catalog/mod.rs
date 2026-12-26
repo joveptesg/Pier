@@ -316,6 +316,12 @@ pub fn substitute(template: &str, vars: &HashMap<String, String>) -> String {
     result
 }
 
+/// `value` as a double-quoted YAML string. A JSON string is one, so quotes,
+/// backslashes and line breaks in a value keep the compose file valid.
+fn yaml_quoted(value: &str) -> String {
+    serde_json::Value::from(value).to_string()
+}
+
 /// Generate a random password of the given length.
 pub fn generate_password(len: usize) -> String {
     use rand::RngExt;
@@ -423,12 +429,12 @@ pub fn build_compose_yaml_scaled(
     let cmd_entries: Vec<String> = docker
         .command
         .iter()
-        .map(|c| format!("\"{}\"", substitute(c, env_vars)))
+        .map(|c| yaml_quoted(&substitute(c, env_vars)))
         .collect();
     let entry_entries: Vec<String> = docker
         .entrypoint
         .iter()
-        .map(|c| format!("\"{}\"", substitute(c, env_vars)))
+        .map(|c| yaml_quoted(&substitute(c, env_vars)))
         .collect();
 
     let env_entries: Vec<_> = env_vars
@@ -518,7 +524,7 @@ pub fn build_compose_yaml_scaled(
         if !env_entries.is_empty() {
             yaml.push_str("    environment:\n");
             for (key, val) in &env_entries {
-                yaml.push_str(&format!("      {key}: \"{val}\"\n"));
+                yaml.push_str(&format!("      {key}: {}\n", yaml_quoted(val)));
             }
         }
 
@@ -590,8 +596,16 @@ pub fn build_compose_yaml_scaled(
 }
 
 /// Build docker-compose.yml from a compose template (multi-container).
+/// Templates put free-form values in double quotes, so they are escaped for that.
 pub fn build_from_template(template: &str, vars: &HashMap<String, String>) -> String {
-    substitute(template, vars)
+    let escaped = vars
+        .iter()
+        .map(|(key, value)| {
+            let quoted = yaml_quoted(value);
+            (key.clone(), quoted[1..quoted.len() - 1].to_string())
+        })
+        .collect();
+    substitute(template, &escaped)
 }
 
 #[cfg(test)]
@@ -798,6 +812,35 @@ label = "Alpha"
             &[("primary".to_string(), 10001, 5432, None)],
             Some("pier-net"),
         )
+    }
+
+    /// Quotes and backslashes in a value must not break the compose file:
+    /// `did not find expected key` instead of a deploy.
+    #[test]
+    fn values_with_quotes_are_escaped() {
+        let vars = HashMap::from([(
+            "CENTRIFUGO_CLIENT_ALLOWED_ORIGINS".to_string(),
+            r#"["https://a.example"] \d"#.to_string(),
+        )]);
+        let ports = [("primary".to_string(), 10001, 8000, None)];
+        let yaml = build_compose_yaml(&item("centrifugo"), "svc-1", "c", &vars, &ports, None);
+        assert!(
+            yaml.contains(r#"CENTRIFUGO_CLIENT_ALLOWED_ORIGINS: "[\"https://a.example\"] \\d""#),
+            "yaml = {yaml}"
+        );
+
+        let vars = HashMap::from([("REDIS_PASSWORD".to_string(), r#"a"b"#.to_string())]);
+        let yaml = build_compose_yaml(&item("redis"), "svc-1", "r", &vars, &[], None);
+        assert!(
+            yaml.contains(r#"command: ["redis-server", "--requirepass", "a\"b"]"#),
+            "yaml = {yaml}"
+        );
+
+        let vars = HashMap::from([("key".to_string(), r#"a"b"#.to_string())]);
+        assert_eq!(
+            build_from_template(r#"KEY: "{{key}}""#, &vars),
+            r#"KEY: "a\"b""#
+        );
     }
 
     /// UDP ports must be published as UDP — without `/udp` Docker maps TCP and
