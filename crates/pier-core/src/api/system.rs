@@ -1073,18 +1073,6 @@ async fn apply_update_direct(staged: &str, bytes: &[u8]) -> AppResult<Json<serde
 // outbound message timestamps (Telegram, Email, …).
 // ───────────────────────────────────────────────────────────────────────────
 
-#[cfg(test)]
-mod updater_tests {
-    use super::tail_lines;
-
-    #[test]
-    fn tails_last_lines() {
-        assert_eq!(tail_lines("a\nb\nc\n", 2), "b\nc");
-        assert_eq!(tail_lines("a", 5), "a");
-        assert_eq!(tail_lines("", 5), "");
-    }
-}
-
 #[derive(serde::Deserialize)]
 pub struct TimezoneRequest {
     pub timezone: String,
@@ -1141,4 +1129,16 @@ pub async fn set_timezone(
         "timezone": body.timezone,
         "now": now_local,
     })))
+}
+
+#[cfg(test)]
+mod updater_tests {
+    use super::tail_lines;
+
+    #[test]
+    fn tails_last_lines() {
+        assert_eq!(tail_lines("a\nb\nc\n", 2), "b\nc");
+        assert_eq!(tail_lines("a", 5), "a");
+        assert_eq!(tail_lines("", 5), "");
+    }
 }
