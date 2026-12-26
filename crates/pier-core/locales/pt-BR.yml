@@ -567,12 +567,12 @@ resources_create:
   railpack_first_build_body: "O Railpack baixa as dependências e compila seu projeto a partir do código-fonte. Pico de uso de RAM: Node ~3 GB, Python ~4 GB, Rust ~8 GB. O contêiner buildkit mantém o cache de camadas entre os builds, então os deploys seguintes são bem mais rápidos."
   railpack_low_ram_title: "Seu servidor tem apenas %{ram} GB de RAM"
   railpack_low_ram_body: 'Os builds do Railpack provavelmente vão falhar por falta de memória neste host. Recomendado: <strong>4 GB+ de RAM</strong> (8 GB para projetos Rust). Alternativas mais leves que funcionam bem em VPS pequenas: <a href="/resources/new/dockerfile" class="underline hover:no-underline">Dockerfile</a>, <a href="/resources/new/docker-image" class="underline hover:no-underline">Imagem Docker</a> ou <a href="/resources/new/docker-compose" class="underline hover:no-underline">Docker Compose</a>.'
-  railpack_pick_github: Escolher de um GitHub App conectado
+  railpack_pick_github: "Escolher de uma fonte Git conectada"
   railpack_pick_github_note: (opcional — deixe em branco para repos públicos)
-  github_app_source_label: Fonte GitHub App
+  github_app_source_label: "Fonte Git"
   source_none_option: "— Nenhuma (repo público ou cole a URL abaixo) —"
   add_source_button: + Adicionar
-  railpack_no_sources: 'Nenhuma fonte GitHub App configurada. <a href="/sources" class="underline">Conecte uma</a> para implantar repos privados.'
+  railpack_no_sources: 'Nenhuma fonte Git configurada. <a href="/sources" class="underline">Conecte uma</a> para implantar repos privados.'
   repository_label: Repositório
   select_repository_option: Selecione um repositório...
   private_suffix: (privado)
@@ -592,14 +592,14 @@ resources_create:
   node_primary: Primário
   node_replica: Réplica
   local_suffix: (local)
-  select_github_app_label: Selecione um GitHub App
-  select_github_app_source_option: Selecione uma fonte GitHub App...
-  wizard_no_sources: 'Nenhuma fonte GitHub App. <a href="/sources" class="underline">Conecte uma primeiro</a>.'
+  select_github_app_label: "Selecione uma fonte"
+  select_github_app_source_option: "Selecione uma fonte..."
+  wizard_no_sources: 'Nenhuma fonte Git: é preciso um GitHub App ou um token de acesso. <a href="/sources" class="underline">Conecte uma primeiro</a>.'
   pick_from_list_button: Escolher da lista
   enter_url_manually_button: Informar URL manualmente
   already_deployed_suffix: "— já implantado"
   change_repos_github: Alterar repositórios no GitHub ↗
-  manual_url_hint: Precisa ser um repositório que a instalação do seu GitHub App consiga acessar. A autenticação usa a fonte selecionada acima.
+  manual_url_hint: "A fonte selecionada precisa ter acesso a este repositório. A clonagem usa as credenciais dela."
   configuration_heading: Configuração
   branch_label: Branch
   loading_branches: Carregando branches...
@@ -627,7 +627,7 @@ resources_create:
   btn_deploy: Implantar
   toast_load_failed: Não foi possível carregar o template
   toast_name_required: Informe o nome
-  toast_select_source_first: Selecione primeiro uma fonte GitHub App
+  toast_select_source_first: "Selecione primeiro uma fonte"
   err_invalid_url: Informe uma URL HTTPS completa, como
   toast_repo_url_invalid: URL do repositório inválida
   toast_deployed_success: implantado com sucesso
@@ -915,6 +915,17 @@ resources_detail:
   git_configuration: Configuração do Git
   repository_url: URL do repositório
   branch: Branch
+  deploy_strategy: Implantar em
+  strategy_branch: Push em uma branch
+  strategy_tag: Push de uma tag
+  tag: Tag
+  tag_pattern: Nome ou padrão da tag
+  tag_pattern_hint: "v*, frontend-v* ou * para qualquer tag. Os caminhos monitorados não se aplicam a tags. O GitHub não envia webhook quando mais de três tags são enviadas de uma vez; no GitLab, ative Tag push events no webhook."
+  deploy_existing_tag: Implantar uma tag existente
+  select_tag: Selecione uma tag
+  no_matching_tags: O repositório não tem tags que correspondam ao padrão.
+  deploy_tag_again: Implantar novamente
+  confirm_deploy_tag: Implantar esta tag agora?
   build_strategy: Estratégia de build
   git_source_optional: Fonte Git (opcional)
   none_public_repo: Nenhuma (repo público)
@@ -1011,6 +1022,9 @@ resources_detail:
   strip_unchecked_text_prefix: o backend recebe
   strip_unchecked_text_suffix: sem alterações. Use quando o roteador do seu backend já escuta nesse caminho (bots de webhook no estilo Telegram).
   edit_domain: Editar domínio
+  domain_target: "Direcionar para"
+  domain_target_auto: "Automático"
+  domain_target_hint: "O serviço e a porta que o domínio abre. No automático, a porta web é escolhida e os bancos de dados são ignorados."
   path_prefix: Prefixo do caminho
   path_prefix_placeholder: /api/v1 (ou vazio)
   path_prefix_hint: Roteia apenas as requisições que correspondem a este caminho. Vazio = host inteiro.
@@ -1241,12 +1255,33 @@ sources_detail:
   created: Criado em
   repositories: Repositórios
   repositories_accessible: Repositórios acessíveis por este GitHub App.
+  repositories_accessible_token: "Repositórios que esta fonte pode abrir."
   refresh: Atualizar
   private: privado
   no_repositories: Nenhum repositório. Clique em Atualizar ou atualize a instalação.
+  no_repositories_token: "Nenhum repositório. Verifique a quais repositórios o token tem acesso e clique em “Atualizar”."
   installation_required: Instalação necessária
   installation_required_note: Este GitHub App precisa ser instalado nos seus repositórios. Após a instalação, o ID da instalação será salvo automaticamente via webhook.
   install_on_repositories: Instalar nos repositórios
+  new_token: "Novo token"
+  new_token_keep: "deixe em branco para manter o atual"
+  new_token_none: "sem token, apenas repositórios públicos"
+  new_token_hint: "Cole um novo se o anterior expirou ou foi gerado novamente. Os serviços passam a usá-lo na próxima implantação."
+  public_repositories_note: "Repositórios públicos. O GitHub os abre para qualquer token, mesmo criado para outros repositórios."
+  webhook: "Webhook"
+  webhook_note: "Com um webhook, o GitHub ou o GitLab avisa o Pier a cada push e os serviços são implantados sozinhos. Adicione-o uma vez por repositório: ele atende todos os serviços desta fonte."
+  webhook_add: "Adicionar webhook"
+  webhook_github_open: "O webhook fica nas configurações do próprio repositório, não da conta: Settings → Webhooks → Add webhook. O link “Adicionar webhook” ao lado de um repositório abaixo abre essa página."
+  webhook_gitlab_open: "O webhook fica nas configurações do próprio projeto, não da conta: Settings → Webhooks → Add new webhook. O link “Adicionar webhook” ao lado de um repositório abaixo abre a página de webhooks."
+  webhook_fill: "Preencha o formulário como mostrado aqui, campo por campo."
+  webhook_type_hint: "Não application/x-www-form-urlencoded, que vem pré-selecionado: o Pier só lê JSON."
+  webhook_ssl_hint: "Este painel tem um certificado autoassinado e, com a verificação, nenhum envio chegaria."
+  webhook_events_hint: "Já selecionado. Inclui branches e tags."
+  webhook_tags_hint: "O segundo é para implantar por tag."
+  webhook_on: "Ativado"
+  webhook_off: "Desativado"
+  webhook_github_done: "Clique em Add webhook. Uma marca verde ao lado dele na lista significa que o GitHub alcançou este painel."
+  webhook_gitlab_done: "Clique em Add webhook. Test → Push events na lista envia uma requisição de teste."
   resources: Recursos
   resources_note: Serviços implantados a partir desta fonte.
   col_name: Nome
@@ -2505,14 +2540,17 @@ errors:
     dockerfile_content_required: Informe o conteúdo do Dockerfile
     repository_url_required: Informe a URL do repositório
     webhook_secret_too_short: O secret do webhook deve ter pelo menos %{min} caracteres. Deixe em branco para gerar um secret forte.
+    unknown_deploy_strategy: "Estratégia de deploy desconhecida: %{v}. Use branch ou tag."
+    invalid_tag_pattern: "Padrão de tag inválido: %{v}"
+    tag_pattern_required: Informe um nome ou padrão de tag, por exemplo v*.
     ssh_deploy_key_required: Informe a chave de deploy SSH
     dockerfile_not_found_in_repo: "Dockerfile não encontrado em “%{path}” no repositório"
-    source_id_required_for_github_app: source_id é obrigatório para deploy via GitHub App
-    github_app_source_not_found: Fonte do GitHub App %{source_id} não encontrada
+    source_id_required_for_github_app: "source_id é obrigatório para implantar a partir de uma fonte Git"
+    github_app_source_not_found: "Fonte Git %{source_id} não encontrada"
     source_missing_app_id: A fonte não tem app_id
     source_missing_installation_id: A fonte não tem installation_id
     source_missing_private_key: A fonte não tem private_key
-    github_app_requires_https: O GitHub App requer uma URL HTTPS
+    github_app_requires_https: "A URL do repositório deve começar com https://"
     resource_not_found: Recurso %{id} não encontrado
     service_has_databases: "Bancos de dados neste serviço: %{count}. Exclua-os primeiro."
     no_compose_content: Nenhum conteúdo de Compose encontrado
@@ -2605,6 +2643,7 @@ errors:
     already_registered: O domínio %{name} já está registrado
     row_already_uses: Outro registro de domínio já usa %{name}
     no_port_for_compose_service: "O serviço %{name} não tem porta atribuída para o serviço de Compose “%{service}”"
+    unknown_target_port: "O serviço não tem a porta %{port}"
   federation:
     peer_not_paired: "O peer %{server_id} não está pareado para federação — defina o token dele em /servers/<id>"
     name_and_yaml_required: Informe o nome e o YAML
@@ -2819,6 +2858,8 @@ errors:
     deployment_not_in_progress: O deploy não está em andamento
     service_not_found: Serviço %{v} não encontrado
     git_not_configured: O Git não está configurado para este serviço. Defina git_repo_url primeiro.
+    no_tag_deployed: Este serviço é implantado por tag e nenhuma tag foi implantada ainda. Envie uma tag correspondente ou escolha uma na aba Git.
+    invalid_ref: "Nome de branch ou tag inválido: %{v}"
     service_not_found_in_project: "Serviço “%{v}” não encontrado no projeto"
   tasks:
     name_required: Informe o nome

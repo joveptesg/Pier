@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::path::Path;
+use std::time::Duration;
 
 use anyhow::Result;
 use bollard::auth::DockerCredentials;
@@ -11,29 +12,110 @@ use http_body_util::Full;
 
 use crate::state::AppState;
 
-/// Clone a git repo to a temporary directory.
+use super::GitRef;
+
+/// How long `git ls-remote` may take: the panel waits for the answer.
+const LS_REMOTE_TIMEOUT: Duration = Duration::from_secs(20);
+
+/// Check out a branch or tag of a git repo into a temporary directory.
 ///
 /// `ssh_key_path` — if `Some`, the key file is used for SSH authentication
 /// via `GIT_SSH_COMMAND`. Required for `git@host:owner/repo.git` clones
 /// (Deploy Key flow). HTTPS clones ignore it.
 pub async fn clone_repo(
     url: &str,
-    branch: &str,
+    git_ref: &GitRef,
     dest: &Path,
     ssh_key_path: Option<&Path>,
 ) -> Result<String> {
     tokio::fs::create_dir_all(dest).await?;
 
+    let tag = match git_ref {
+        GitRef::Branch(branch) => {
+            // `--` ends the options: a URL can never be read as one.
+            let mut cmd = git_command(ssh_key_path);
+            cmd.args(["clone", "--depth", "1", "--branch", branch, "--", url])
+                .arg(dest);
+            return run_git(cmd).await;
+        }
+        GitRef::Tag(tag) => tag,
+    };
+
+    // `clone --branch <name>` prefers a branch of the same name, so a tag is
+    // fetched by its full ref.
+    let full = format!("refs/tags/{tag}");
+    let mut init = git_command(None);
+    init.args(["init", "-q"]).arg(dest);
+    let mut log = run_git(init).await?;
+
+    let mut fetch = git_command(ssh_key_path);
+    fetch
+        .current_dir(dest)
+        .args(["fetch", "--depth", "1", "--no-tags", "--", url])
+        .arg(format!("{full}:{full}"));
+    log.push_str(&run_git(fetch).await?);
+
+    let mut checkout = git_command(None);
+    checkout
+        .current_dir(dest)
+        .args(["checkout", "-q", "--detach", &full]);
+    log.push_str(&run_git(checkout).await?);
+    Ok(log)
+}
+
+/// The commit checked out in `repo`. `None` if git cannot tell.
+pub async fn head_commit(repo: &Path) -> Option<String> {
+    let mut cmd = git_command(None);
+    cmd.current_dir(repo).args(["rev-parse", "HEAD"]);
+    let out = run_git(cmd).await.ok()?;
+    Some(out.trim().to_string()).filter(|sha| super::is_real_git_sha(sha))
+}
+
+/// Tag names of a remote repository, highest version first.
+pub async fn ls_remote_tags(url: &str, ssh_key_path: Option<&Path>) -> Result<Vec<String>> {
+    // `--refs` leaves out the peeled `v1^{}` lines of annotated tags.
+    let args = ["--tags", "--refs", "--sort=-v:refname"];
+    ls_remote(url, ssh_key_path, &args, "refs/tags/").await
+}
+
+/// Branches of a remote repository, by name.
+pub async fn ls_remote_branches(url: &str) -> Result<Vec<String>> {
+    ls_remote(url, None, &["--heads"], "refs/heads/").await
+}
+
+async fn ls_remote(
+    url: &str,
+    ssh_key_path: Option<&Path>,
+    args: &[&str],
+    prefix: &str,
+) -> Result<Vec<String>> {
+    let mut cmd = git_command(ssh_key_path);
+    cmd.arg("ls-remote")
+        .args(args)
+        .args(["--", url])
+        .kill_on_drop(true);
+    let output = tokio::time::timeout(LS_REMOTE_TIMEOUT, cmd.output())
+        .await
+        .map_err(|_| anyhow::anyhow!("git ls-remote timed out"))??;
+    if !output.status.success() {
+        anyhow::bail!("{}", String::from_utf8_lossy(&output.stderr).trim());
+    }
+    Ok(String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .filter_map(|line| line.split_once(prefix))
+        .map(|(_, name)| name.to_string())
+        .collect())
+}
+
+/// A `git` command with the environment every remote operation needs.
+fn git_command(ssh_key_path: Option<&Path>) -> tokio::process::Command {
     let mut cmd = tokio::process::Command::new("git");
-    // `--` ends the options: a URL can never be read as one.
-    cmd.args(["clone", "--depth", "1", "--branch", branch, "--", url])
-        .arg(dest.to_string_lossy().as_ref())
-        .env("GIT_CONFIG_NOSYSTEM", "1")
+    cmd.env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_TERMINAL_PROMPT", "0")
         .env(
             "HOME",
             std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string()),
         );
-
     if let Some(key) = ssh_key_path {
         let key_str = key.to_string_lossy();
         cmd.env(
@@ -41,7 +123,11 @@ pub async fn clone_repo(
             format!("ssh -i {key_str} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"),
         );
     }
+    cmd
+}
 
+/// Run a git command; its combined output is the result or the error.
+async fn run_git(mut cmd: tokio::process::Command) -> Result<String> {
     let output = cmd.output().await?;
 
     let stdout = String::from_utf8_lossy(&output.stdout);
@@ -536,7 +622,64 @@ pub async fn railpack_build(
 
 #[cfg(test)]
 mod tests {
-    use super::parse_kv_lines;
+    use super::{clone_repo, head_commit, ls_remote_tags, parse_kv_lines};
+    use crate::deploy::GitRef;
+    use std::path::Path;
+
+    fn git(dir: &Path, args: &[&str]) -> String {
+        let out = std::process::Command::new("git")
+            .current_dir(dir)
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "git {args:?}: {out:?}");
+        String::from_utf8(out.stdout).unwrap().trim().to_string()
+    }
+
+    /// Lightweight and annotated tags check out the commit they point at, also
+    /// when the branch moved on or a branch carries the same name.
+    #[tokio::test]
+    async fn clone_checks_out_the_commit_of_a_tag() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path().join("repo");
+        std::fs::create_dir(&repo).unwrap();
+        git(&repo, &["init", "-q", "-b", "main"]);
+        let commit = |msg: &str| {
+            git(&repo, &["commit", "-q", "--allow-empty", "-m", msg]);
+            git(&repo, &["rev-parse", "HEAD"])
+        };
+        let first = commit("first");
+        git(&repo, &["tag", "v1.9.0"]);
+        let second = commit("second");
+        git(&repo, &["tag", "-a", "v1.10.0", "-m", "release"]);
+        let third = commit("third");
+        // A branch named like the tag, on another commit.
+        git(&repo, &["branch", "v1.9.0"]);
+
+        let url = format!("file://{}", repo.display());
+        for (name, git_ref, want) in [
+            ("light", GitRef::Tag("v1.9.0".into()), &first),
+            ("annotated", GitRef::Tag("v1.10.0".into()), &second),
+            ("branch", GitRef::Branch("main".into()), &third),
+        ] {
+            let dest = tmp.path().join(name);
+            clone_repo(&url, &git_ref, &dest, None).await.unwrap();
+            assert_eq!(head_commit(&dest).await.as_ref(), Some(want), "{name}");
+        }
+
+        let missing = GitRef::Tag("v9".into());
+        assert!(
+            clone_repo(&url, &missing, &tmp.path().join("missing"), None)
+                .await
+                .is_err()
+        );
+        // Version order, not alphabetical: 1.10 is newer than 1.9.
+        assert_eq!(
+            ls_remote_tags(&url, None).await.unwrap(),
+            ["v1.10.0", "v1.9.0"]
+        );
+    }
 
     #[test]
     fn parse_kv_lines_basic() {

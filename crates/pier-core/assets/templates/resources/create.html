@@ -55,7 +55,7 @@
                 </div>
             </template>
 
-            <!-- Railpack: optional GitHub App repo picker (auto-fills git_url + branch below) -->
+            <!-- Railpack: optional repo picker from a git source (auto-fills git_url + branch below) -->
             <template x-if="catalogId === 'railpack'">
                 <div class="space-y-2 bg-gray-50 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-800 rounded-lg p-3">
                     <p class="text-xs font-medium text-gray-700 dark:text-gray-300">{{ t('resources_create.railpack_pick_github') }} <span class="font-normal text-gray-400">{{ t('resources_create.railpack_pick_github_note') }}</span></p>
@@ -268,10 +268,10 @@
                 </div>
             </template>
 
-            <!-- GitHub App Wizard (shown only for git-github-app) -->
+            <!-- Git source wizard: GitHub App or access token (shown only for git-github-app) -->
             <template x-if="catalogId === 'git-github-app'">
                 <div class="space-y-4">
-                    <!-- Step 1: Select GitHub App Source -->
+                    <!-- Step 1: Select Source -->
                     <div>
                         <label class="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">{{ t('resources_create.select_github_app_label') }}</label>
                         <div class="flex gap-2">
@@ -319,7 +319,7 @@
                             </select>
                             <p x-show="loadingRepos" class="text-xs text-gray-400 mt-1">{{ t('resources_create.loading_repositories') }}</p>
                             <p x-show="deployedRepos.size > 0 && !loadingRepos" class="text-[11px] text-gray-400 mt-1" x-text="pl(deployedRepos.size, {{ pf('resources_create.repos_already_deployed') }})"></p>
-                            <a x-show="sourceId && !loadingRepos" :href="'https://github.com/apps/' + sources.find(s=>s.id===sourceId)?.name?.replace('GitHub App: ','') + '/installations/new'" target="_blank"
+                            <a x-show="selectedSource()?.type === 'github-app' && !loadingRepos" :href="'https://github.com/apps/' + sources.find(s=>s.id===sourceId)?.name?.replace('GitHub App: ','') + '/installations/new'" target="_blank"
                                class="text-xs text-blue-500 hover:text-blue-400 mt-1 inline-block">{{ t('resources_create.change_repos_github') }}</a>
                         </div>
 
@@ -342,7 +342,7 @@
                                 <select x-show="repoBranches.length > 0" x-model="form.branch"
                                         class="w-full px-2.5 py-1.5 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-blue-500">
                                     <template x-for="b in repoBranches" :key="b">
-                                        <option :value="b" x-text="b"></option>
+                                        <option :value="b" x-text="b" :selected="b === form.branch"></option>
                                     </template>
                                 </select>
                                 <input x-show="repoInputMode === 'manual' && repoBranches.length === 0" x-model="form.branch" type="text"
@@ -545,7 +545,7 @@ function createResource(catalogId, hostRamGb) {
                 // Pre-select default network
                 const defaultNet = this.networks.find(n => n.is_default);
                 if (defaultNet) this.networkId = defaultNet.id;
-                if (srcs) this.sources = srcs.filter(s => s.type === 'github-app');
+                if (srcs) this.sources = srcs.filter(s => ['github-app', 'github', 'gitlab'].includes(s.type));
 
                 // Cluster is available if there are 2+ servers (localhost + at least 1 remote)
                 this.clusterAvailable = srvs.length >= 2;
@@ -605,8 +605,10 @@ function createResource(catalogId, hostRamGb) {
                     if (this.sourceId) {
                         this.loadingRepos = true;
                         try {
-                            this.sourceRepos = await fetch('/api/v1/sources/' + this.sourceId + '/repos').then(r => r.ok ? r.json() : []);
-                        } catch { this.sourceRepos = []; }
+                            const repos = await api('/api/v1/sources/' + this.sourceId + '/repos');
+                            // A token opens every public repository of its owner too.
+                            this.sourceRepos = repos.sort((a, b) => b.is_private - a.is_private);
+                        } catch (e) { toast(e.message, 'error'); }
                         this.loadingRepos = false;
                     }
                 });
@@ -692,8 +694,11 @@ function createResource(catalogId, hostRamGb) {
             if (field.key === 'compose_path') return bp !== 'docker-compose';
             return false;
         },
+        selectedSource() {
+            return this.sources.find(s => s.id === this.sourceId);
+        },
         isValidRepoUrl(url) {
-            return typeof url === 'string' && /^https?:\/\/[a-zA-Z0-9.-]+\/[^\/\s]+\/[^\/\s]+?(\.git)?\/?$/.test(url.trim());
+            return typeof url === 'string' && /^https?:\/\/[a-zA-Z0-9.-]+(\/[^\/\s]+){2,}\/?$/.test(url.trim());
         },
         get isRepoReady() {
             if (this.repoInputMode === 'pick') return !!this.selectedRepo;
@@ -727,13 +732,16 @@ function createResource(catalogId, hostRamGb) {
         async onManualUrlBlur() {
             const url = (this.form.git_url || '').trim();
             if (!url || !this.isValidRepoUrl(url) || !this.sourceId) return;
-            const match = url.match(/github\.com[/:]([^/]+)\/([^/.]+?)(?:\.git)?\/?$/);
-            if (!match) return;
-            const owner = match[1], repo = match[2];
-            this.loadingBranches = true;
             this.repoBranches = [];
+            // Branches are read on the site of the source, so the address has to be there.
+            const address = new URL(url);
+            const source = this.selectedSource();
+            const sourceUrl = source?.type === 'github-app' ? 'https://github.com' : source?.url;
+            if (!sourceUrl || address.host !== new URL(sourceUrl).host) return;
+            const repo = address.pathname.replace(/^\/|\/$/g, '').replace(/\.git$/, '');
+            this.loadingBranches = true;
             try {
-                const branches = await fetch(`/api/v1/sources/${this.sourceId}/branches/${owner}/${repo}`).then(r => r.ok ? r.json() : []);
+                const branches = await fetch(`/api/v1/sources/${this.sourceId}/branches/${repo}`).then(r => r.ok ? r.json() : []);
                 if (Array.isArray(branches) && branches.length > 0) {
                     this.repoBranches = branches;
                     if (!branches.includes(this.form.branch)) {

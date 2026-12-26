@@ -1,6 +1,7 @@
 pub mod build;
 pub(crate) mod compose_scale;
 pub mod deps;
+pub mod git_ref;
 pub mod rollback;
 pub(crate) mod rolling;
 
@@ -13,12 +14,15 @@ use anyhow::Result;
 use crate::docker;
 use crate::state::AppState;
 
+pub use git_ref::GitRef;
+
 /// Information about the commit that triggered the deploy.
 #[derive(Debug, Clone)]
 pub struct CommitInfo {
     pub sha: String,
     pub message: String,
-    pub branch: String,
+    /// The branch or tag the pipeline checks out.
+    pub git_ref: GitRef,
 }
 
 /// Run the full deploy pipeline for a service, generating a fresh deployment id.
@@ -68,22 +72,21 @@ pub async fn run_pipeline_with_id(
             }
         };
         db.query_row(
-            "SELECT name, git_repo_url, git_branch, git_source_id, build_strategy, compose_content, image, start_cmd, build_env_vars, compose_path, root_path
+            "SELECT name, git_repo_url, git_source_id, build_strategy, compose_content, image, start_cmd, build_env_vars, compose_path, root_path
              FROM services WHERE id = ?1",
             [&service_id],
             |row| {
                 Ok(ServiceInfo {
                     name: row.get(0)?,
                     git_repo_url: row.get(1)?,
-                    git_branch: row.get(2)?,
-                    git_source_id: row.get(3)?,
-                    build_strategy: row.get(4)?,
-                    compose_content: row.get(5)?,
-                    current_image: row.get(6)?,
-                    start_cmd: row.get(7)?,
-                    build_env_vars: row.get(8)?,
-                    compose_path: row.get(9)?,
-                    root_path: row.get(10)?,
+                    git_source_id: row.get(2)?,
+                    build_strategy: row.get(3)?,
+                    compose_content: row.get(4)?,
+                    current_image: row.get(5)?,
+                    start_cmd: row.get(6)?,
+                    build_env_vars: row.get(7)?,
+                    compose_path: row.get(8)?,
+                    root_path: row.get(9)?,
                 })
             },
         )
@@ -125,16 +128,17 @@ pub async fn run_pipeline_with_id(
             [&service_id],
         );
         let _ = db.execute(
-            "INSERT INTO deployments (id, service_id, commit_sha, commit_message, branch, status, triggered_by, image_tag)
-             VALUES (?1, ?2, ?3, ?4, ?5, 'building', ?6, ?7)",
+            "INSERT INTO deployments (id, service_id, commit_sha, commit_message, branch, status, triggered_by, image_tag, ref_type)
+             VALUES (?1, ?2, ?3, ?4, ?5, 'building', ?6, ?7, ?8)",
             rusqlite::params![
                 deploy_id,
                 service_id,
                 commit.sha,
                 commit.message,
-                commit.branch,
+                commit.git_ref.name(),
                 triggered_by,
                 image_tag,
+                commit.git_ref.kind(),
             ],
         );
         let _ = db.execute(
@@ -165,8 +169,6 @@ pub async fn run_pipeline_with_id(
         }
     };
 
-    let branch = svc.git_branch.as_deref().unwrap_or("main");
-
     // Helper: flush current log to DB so frontend can show progress
     let flush_log = |state: &AppState, deploy_id: &str, log: &str| {
         if let Ok(db) = state.db.lock() {
@@ -186,7 +188,7 @@ pub async fn run_pipeline_with_id(
 
     let ssh_key_path = deploy_key_path_for(&state, &stack_name);
     let ssh_key_ref = ssh_key_path.as_deref();
-    match build::clone_repo(&clone_url, branch, &repo_dir, ssh_key_ref).await {
+    match build::clone_repo(&clone_url, &commit.git_ref, &repo_dir, ssh_key_ref).await {
         Ok(output) => {
             log.push_str(&output);
             flush_log(&state, &deploy_id, &log);
@@ -196,6 +198,23 @@ pub async fn run_pipeline_with_id(
             finish_deployment(&state, &deploy_id, &service_id, "failed", &log, start);
             let _ = tokio::fs::remove_dir_all(&repo_dir).await;
             return;
+        }
+    }
+
+    // What was actually checked out. Manual deploys carry a synthetic id, and
+    // the webhook of an annotated tag names the tag object, not its commit.
+    let built_sha = build::head_commit(&repo_dir).await;
+    if let Some(sha) = &built_sha {
+        log.push_str(&format!(
+            "Checked out {} {} at {sha}\n",
+            commit.git_ref.kind(),
+            commit.git_ref.name()
+        ));
+        if let Ok(db) = state.db.lock() {
+            let _ = db.execute(
+                "UPDATE deployments SET commit_sha = ?1 WHERE id = ?2",
+                rusqlite::params![sha, deploy_id],
+            );
         }
     }
 
@@ -252,6 +271,11 @@ pub async fn run_pipeline_with_id(
                     let _ = tokio::fs::remove_dir_all(&repo_dir).await;
                     return;
                 }
+            }
+
+            if !still_current(&state, &deploy_id) {
+                let _ = tokio::fs::remove_dir_all(&repo_dir).await;
+                return;
             }
 
             // Update compose with new image tag and redeploy
@@ -349,6 +373,11 @@ pub async fn run_pipeline_with_id(
                     log.push_str(&format!("Found in repo: {}\n", found.join(", ")));
                 }
                 finish_deployment(&state, &deploy_id, &service_id, "failed", &log, start);
+                let _ = tokio::fs::remove_dir_all(&repo_dir).await;
+                return;
+            }
+
+            if !still_current(&state, &deploy_id) {
                 let _ = tokio::fs::remove_dir_all(&repo_dir).await;
                 return;
             }
@@ -485,12 +514,16 @@ pub async fn run_pipeline_with_id(
                     // same directory, so a repo whose file is named
                     // `compose.yaml` outranks the cleaned one Pier wrote
                     // and every injection below is silently discarded.
+                    // `--remove-orphans`: a container of this stack that the file no
+                    // longer has (the service was built from a Dockerfile before, or
+                    // was renamed in the repo) would keep its port and fail the
+                    // deploy. With `-p` the orphans can only be this stack's.
                     let compose_cmd = if roll.is_some() {
                         let flags = if no_cache { " --no-cache --pull" } else { "" };
                         format!("docker compose -p {stack_name} -f docker-compose.yml build{flags} 2>&1")
                     } else {
                         format!(
-                            "{no_cache_build}docker compose -p {} -f docker-compose.yml up -d --build 2>&1",
+                            "{no_cache_build}docker compose -p {} -f docker-compose.yml up -d --build --remove-orphans 2>&1",
                             stack_name
                         )
                     };
@@ -685,6 +718,11 @@ pub async fn run_pipeline_with_id(
                 return;
             }
 
+            if !still_current(&state, &deploy_id) {
+                let _ = tokio::fs::remove_dir_all(&repo_dir).await;
+                return;
+            }
+
             // Image is now available locally tagged as `image_tag`. Synthesize
             // a compose file and run it via the same path that dockerfile-built
             // services use, so the rest of the pipeline (port mapping, traefik
@@ -813,7 +851,15 @@ pub async fn run_pipeline_with_id(
         if let Ok(db) = state.db.lock() {
             let _ = db.execute(
                 "UPDATE services SET last_deployed_sha = ?1 WHERE id = ?2",
-                rusqlite::params![commit.sha, service_id],
+                rusqlite::params![built_sha.as_ref().unwrap_or(&commit.sha), service_id],
+            );
+        }
+    }
+    if let GitRef::Tag(tag) = &commit.git_ref {
+        if let Ok(db) = state.db.lock() {
+            let _ = db.execute(
+                "UPDATE services SET last_deployed_tag = ?1 WHERE id = ?2",
+                rusqlite::params![tag, service_id],
             );
         }
     }
@@ -824,6 +870,24 @@ pub async fn run_pipeline_with_id(
     let _ = tokio::fs::remove_dir_all(&repo_dir).await;
 
     tracing::info!("Pipeline complete for {service_id}: deploy {deploy_id} succeeded");
+}
+
+/// False once a newer deploy superseded this one or the operator cancelled it.
+///
+/// Checked right before the running container is replaced: two tags pushed
+/// close together build different code, so the older build finishing last must
+/// not take the place of the newer one.
+fn still_current(state: &AppState, deploy_id: &str) -> bool {
+    let Ok(db) = state.db.lock() else {
+        return true;
+    };
+    db.query_row(
+        "SELECT status FROM deployments WHERE id = ?1",
+        [deploy_id],
+        |row| row.get::<_, String>(0),
+    )
+    .map(|status| status != "cancelled")
+    .unwrap_or(true)
 }
 
 /// Resolve the per-service build context directory inside a fresh clone.
@@ -916,39 +980,38 @@ pub(crate) fn is_real_git_sha(sha: &str) -> bool {
     matches!(sha.len(), 40 | 64) && sha.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
-/// Resolve the authenticated clone URL + configured branch for a service by id.
+/// Resolve the authenticated clone URL for a service by id.
 ///
 /// Thin wrapper over [`resolve_clone_url`] for callers (e.g. the webhook diff
 /// path) that only hold a service id, not a loaded `ServiceInfo`.
 pub(crate) async fn resolve_clone_url_for_service(
     state: &AppState,
     service_id: &str,
-) -> Result<(String, String)> {
-    let (git_repo_url, git_branch, git_source_id): (
-        Option<String>,
-        Option<String>,
-        Option<String>,
-    ) = {
+) -> Result<String> {
+    let (git_repo_url, git_source_id): (Option<String>, Option<String>) = {
         let db = state
             .db
             .lock()
             .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
         db.query_row(
-            "SELECT git_repo_url, git_branch, git_source_id FROM services WHERE id = ?1",
+            "SELECT git_repo_url, git_source_id FROM services WHERE id = ?1",
             [service_id],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            |row| Ok((row.get(0)?, row.get(1)?)),
         )?
     };
-    let branch = git_branch
-        .clone()
-        .filter(|b| !b.is_empty())
-        .unwrap_or_else(|| "main".to_string());
+    clone_url_of(state, git_repo_url, git_source_id).await
+}
+
+async fn clone_url_of(
+    state: &AppState,
+    git_repo_url: Option<String>,
+    git_source_id: Option<String>,
+) -> Result<String> {
     // `resolve_clone_url` only reads git_repo_url + git_source_id; the rest of
     // ServiceInfo is irrelevant here (and marked dead_code-allowed).
     let svc = ServiceInfo {
         name: String::new(),
         git_repo_url,
-        git_branch,
         git_source_id,
         build_strategy: None,
         compose_content: None,
@@ -958,12 +1021,51 @@ pub(crate) async fn resolve_clone_url_for_service(
         compose_path: None,
         root_path: None,
     };
-    let url = resolve_clone_url(state, &svc).await?;
-    Ok((url, branch))
+    resolve_clone_url(state, &svc).await
 }
 
-/// Clone the service's git repo (HEAD of the configured branch) into a temp
-/// directory, read `docker-compose.yml` from the clone, remove the temp dir,
+/// Branches of a repository read with the credentials of a git source.
+pub async fn list_source_branches(
+    state: &AppState,
+    source_id: &str,
+    repo_url: &str,
+) -> Result<Vec<String>> {
+    let clone_url = clone_url_of(state, Some(repo_url.into()), Some(source_id.into())).await?;
+    // The clone URL may carry an access token; the message goes to the panel.
+    build::ls_remote_branches(&clone_url)
+        .await
+        .map_err(|e| anyhow::anyhow!(e.to_string().replace(&clone_url, repo_url)))
+}
+
+/// Tags of the service's repository, newest version first, read from the
+/// remote without cloning it.
+pub async fn list_remote_tags(state: &AppState, service_id: &str) -> Result<Vec<String>> {
+    let (name, repo_url): (String, Option<String>) = {
+        let db = state
+            .db
+            .lock()
+            .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+        db.query_row(
+            "SELECT name, git_repo_url FROM services WHERE id = ?1",
+            [service_id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?
+    };
+    let clone_url = resolve_clone_url_for_service(state, service_id).await?;
+    let stack_name = format!("pier-{}", name.to_lowercase().replace(' ', "-"));
+    let ssh_key_path = deploy_key_path_for(state, &stack_name);
+    // The clone URL may carry an access token; the message goes to the panel.
+    build::ls_remote_tags(&clone_url, ssh_key_path.as_deref())
+        .await
+        .map_err(|e| {
+            anyhow::anyhow!(e
+                .to_string()
+                .replace(&clone_url, repo_url.as_deref().unwrap_or_default()))
+        })
+}
+
+/// Clone the service's git repo (the configured branch, or the deployed tag)
+/// into a temp directory, read `docker-compose.yml` from the clone, remove the temp dir,
 /// and return the file contents. Used by the "Reload compose from git" UI
 /// action so users can see and re-sync the live file without rebuilding the
 /// running container.
@@ -974,22 +1076,21 @@ pub async fn fetch_compose_from_git(state: &AppState, service_id: &str) -> Resul
             .lock()
             .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
         db.query_row(
-            "SELECT name, git_repo_url, git_branch, git_source_id, build_strategy, compose_content, image, start_cmd, build_env_vars, compose_path, root_path
+            "SELECT name, git_repo_url, git_source_id, build_strategy, compose_content, image, start_cmd, build_env_vars, compose_path, root_path
              FROM services WHERE id = ?1",
             [service_id],
             |row| {
                 Ok(ServiceInfo {
                     name: row.get(0)?,
                     git_repo_url: row.get(1)?,
-                    git_branch: row.get(2)?,
-                    git_source_id: row.get(3)?,
-                    build_strategy: row.get(4)?,
-                    compose_content: row.get(5)?,
-                    current_image: row.get(6)?,
-                    start_cmd: row.get(7)?,
-                    build_env_vars: row.get(8)?,
-                    compose_path: row.get(9)?,
-                    root_path: row.get(10)?,
+                    git_source_id: row.get(2)?,
+                    build_strategy: row.get(3)?,
+                    compose_content: row.get(4)?,
+                    current_image: row.get(5)?,
+                    start_cmd: row.get(6)?,
+                    build_env_vars: row.get(7)?,
+                    compose_path: row.get(8)?,
+                    root_path: row.get(9)?,
                 })
             },
         )?
@@ -999,8 +1100,15 @@ pub async fn fetch_compose_from_git(state: &AppState, service_id: &str) -> Resul
         return Err(anyhow::anyhow!("Service has no git_repo_url configured"));
     }
 
+    let git_ref = {
+        let db = state
+            .db
+            .lock()
+            .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+        git_ref::configured_ref(&db, service_id)?
+    }
+    .ok_or_else(|| anyhow::anyhow!(crate::i18n::te("errors.deployments.no_tag_deployed")))?;
     let clone_url = resolve_clone_url(state, &svc).await?;
-    let branch = svc.git_branch.as_deref().unwrap_or("main");
 
     let tmp = state
         .config
@@ -1009,7 +1117,7 @@ pub async fn fetch_compose_from_git(state: &AppState, service_id: &str) -> Resul
         .join(format!("compose-fetch-{}", uuid::Uuid::new_v4()));
     let stack_name = format!("pier-{}", svc.name.to_lowercase().replace(' ', "-"));
     let ssh_key_path = deploy_key_path_for(state, &stack_name);
-    build::clone_repo(&clone_url, branch, &tmp, ssh_key_path.as_deref()).await?;
+    build::clone_repo(&clone_url, &git_ref, &tmp, ssh_key_path.as_deref()).await?;
 
     let compose_rel = svc
         .compose_path
@@ -1022,9 +1130,13 @@ pub async fn fetch_compose_from_git(state: &AppState, service_id: &str) -> Resul
     let compose_file = service_context_dir(&tmp, svc.root_path.as_deref())
         .and_then(|context_dir| crate::safe_path::join_inside(&tmp, &context_dir, compose_rel));
     let yaml = match compose_file {
-        Ok(compose_file) => tokio::fs::read_to_string(&compose_file)
-            .await
-            .map_err(|e| anyhow::anyhow!("{compose_rel} not found in repo (branch {branch}): {e}")),
+        Ok(compose_file) => tokio::fs::read_to_string(&compose_file).await.map_err(|e| {
+            anyhow::anyhow!(
+                "{compose_rel} not found in repo ({} {}): {e}",
+                git_ref.kind(),
+                git_ref.name()
+            )
+        }),
         Err(e) => Err(e),
     };
     let _ = tokio::fs::remove_dir_all(&tmp).await;
@@ -1539,12 +1651,16 @@ fn rewrite_one_service(
     out.extend(block[entries_end..].iter().map(|l| l.to_string()));
 }
 
-/// TCP ports the service's containers declare through the image's `EXPOSE`.
+/// TCP ports the service's containers declare through the image's `EXPOSE`,
+/// each with the compose service of its container.
 ///
 /// Read *after* the stack is up on purpose: `EXPOSE` lives in the image, which
 /// may not be on the host until the first deploy pulls it, and once the
 /// container exists the inspect is free and authoritative.
-pub(crate) async fn discover_exposed_ports(state: &AppState, service_id: &str) -> Vec<u16> {
+pub(crate) async fn discover_exposed_ports(
+    state: &AppState,
+    service_id: &str,
+) -> Vec<(Option<String>, u16)> {
     use bollard::query_parameters::ListContainersOptions;
 
     let Ok(list) = state
@@ -1582,23 +1698,74 @@ pub(crate) async fn discover_exposed_ports(state: &AppState, service_id: &str) -
             .flatten()
         });
         if let Some(name) = recorded.filter(|n| !n.is_empty()) {
-            ids.push(name);
+            // The recorded container is one of the stack; the others share its
+            // compose project.
+            let project_of = |c: &bollard::models::ContainerSummary| {
+                c.labels
+                    .as_ref()
+                    .and_then(|l| l.get("com.docker.compose.project"))
+                    .cloned()
+            };
+            let project = list
+                .iter()
+                .find(|c| {
+                    c.names
+                        .iter()
+                        .flatten()
+                        .any(|n| n.trim_start_matches('/') == name)
+                })
+                .and_then(project_of);
+            if project.is_some() {
+                ids.extend(
+                    list.iter()
+                        .filter(|c| project_of(c) == project)
+                        .filter_map(|c| c.id.clone()),
+                );
+            } else {
+                ids.push(name);
+            }
         }
     }
 
-    let mut ports: Vec<u16> = Vec::new();
+    let mut ports: Vec<(Option<String>, u16)> = Vec::new();
     for id in ids {
         let Ok(info) = state.docker.inspect_container(&id, None).await else {
             continue;
         };
-        let Some(exposed) = info.config.and_then(|c| c.exposed_ports) else {
+        let Some(config) = info.config else {
             continue;
         };
-        ports.extend(tcp_ports_from_exposed(&exposed));
+        let service = config
+            .labels
+            .as_ref()
+            .and_then(|l| l.get("com.docker.compose.service"))
+            .cloned();
+        ports.extend(
+            tcp_ports_from_exposed(&config.exposed_ports.unwrap_or_default())
+                .into_iter()
+                .map(|port| (service.clone(), port)),
+        );
     }
     ports.sort_unstable();
     ports.dedup();
     ports
+}
+
+/// The services in the compose file last deployed for `service_id`.
+fn stored_compose_services(state: &AppState, service_id: &str) -> Vec<ComposeService> {
+    let yaml: Option<String> = state.db.lock().ok().and_then(|db| {
+        db.query_row(
+            "SELECT compose_content FROM services WHERE id = ?1",
+            [service_id],
+            |row| row.get(0),
+        )
+        .ok()
+        .flatten()
+    });
+    parse_compose_services(
+        yaml.as_deref().unwrap_or_default(),
+        &std::collections::HashMap::new(),
+    )
 }
 
 /// TCP port numbers out of docker's `ExposedPorts` list.
@@ -1659,9 +1826,18 @@ pub(crate) async fn allocate_ports_from_image(
         return false;
     }
 
-    let exposed = discover_exposed_ports(state, service_id).await;
+    let mut exposed = discover_exposed_ports(state, service_id).await;
     if exposed.is_empty() {
         return false;
+    }
+    // Rows name their service only in a stack of several, as in
+    // `update_ports_from_compose`: without the name the port is not published
+    // and a domain cannot tell which container it belongs to.
+    if stored_compose_services(state, service_id).len() < 2 {
+        for (service, _) in &mut exposed {
+            *service = None;
+        }
+        exposed.dedup();
     }
 
     // Same naming the compose-derived path uses, so the UI and the domain
@@ -1669,11 +1845,12 @@ pub(crate) async fn allocate_ports_from_image(
     let specs: Vec<(String, u16)> = exposed
         .iter()
         .enumerate()
-        .map(|(i, port)| {
-            let name = if i == 0 {
+        .map(|(i, (service, port))| {
+            let nth = exposed[..i].iter().filter(|(s, _)| s == service).count();
+            let name = if nth == 0 {
                 "primary".to_string()
             } else {
-                format!("port-{i}")
+                format!("port-{nth}")
             };
             (name, *port)
         })
@@ -1748,6 +1925,12 @@ pub(crate) async fn allocate_ports_from_image(
             "UPDATE services SET port = ?1, updated_at = datetime('now') WHERE id = ?2",
             rusqlite::params![first.host_port, service_id],
         );
+        for (row, (service, _)) in allocated.iter().zip(&exposed) {
+            let _ = db.execute(
+                "UPDATE port_allocations SET compose_service = ?1 WHERE id = ?2",
+                rusqlite::params![service, row.id],
+            );
+        }
     }
     tracing::info!(
         "Allocated {} port(s) from image EXPOSE for {service_id}: {}",
@@ -1763,6 +1946,140 @@ pub(crate) async fn allocate_ports_from_image(
     // public toggle uses — so the caller re-runs the stack, and this deploy
     // ends with the port actually listening.
     true
+}
+
+/// Move the port rows and domains of a service that was renamed in the file to
+/// its new name. The new name is a service Pier has no rows for yet that
+/// declares the same container port.
+///
+/// A row keeps its public state that way. Left on the old name, it matched
+/// nothing: the port was not published, a domain could not be bound to the new
+/// name, and the replicas were recreated all at once.
+///
+/// A service that was removed is not a renamed one: its rows and domains stay
+/// as they are, or the domain of a public site could end up on an admin panel.
+/// When several services left or arrived with that port, the published host
+/// port tells which is which; without it nothing moves.
+fn retag_renamed_services(
+    db: &rusqlite::Connection,
+    service_id: &str,
+    services: &[ComposeService],
+) {
+    struct Row {
+        rowid: i64,
+        name: String,
+        host: u16,
+        port: u16,
+        service: Option<String>,
+    }
+    let read = || -> rusqlite::Result<Vec<Row>> {
+        db.prepare(
+            "SELECT rowid, port_name, host_port, container_port, compose_service
+             FROM port_allocations WHERE service_id = ?1 ORDER BY rowid",
+        )?
+        .query_map([service_id], |r| {
+            Ok(Row {
+                rowid: r.get(0)?,
+                name: r.get(1)?,
+                host: r.get(2)?,
+                port: r.get(3)?,
+                service: r.get(4)?,
+            })
+        })?
+        .collect()
+    };
+    let Ok(mut rows) = read() else {
+        return;
+    };
+    let single = services.len() == 1;
+    let in_file = |name: &str| services.iter().any(|s| s.name == name);
+    let set_tag = |row: &Row, tag: Option<&str>| {
+        db.execute(
+            "UPDATE port_allocations SET compose_service = ?1 WHERE rowid = ?2",
+            rusqlite::params![tag, row.rowid],
+        )
+    };
+
+    let arrived: Vec<&ComposeService> = services
+        .iter()
+        .filter(|s| {
+            !rows
+                .iter()
+                .any(|r| r.service.as_deref() == Some(s.name.as_str()))
+        })
+        .collect();
+
+    // A stack of one service stores its rows without a name.
+    if single {
+        for i in 0..rows.len() {
+            let own = rows[i].service.as_deref().is_some_and(in_file);
+            let taken = rows
+                .iter()
+                .any(|r| r.service.is_none() && r.port == rows[i].port);
+            if own && !taken && set_tag(&rows[i], None).is_ok() {
+                rows[i].service = None;
+            }
+        }
+    }
+
+    for i in 0..rows.len() {
+        let row = &rows[i];
+        let Some(old) = row.service.clone().filter(|s| !in_file(s)) else {
+            continue;
+        };
+        let owners: Vec<&ComposeService> = arrived
+            .iter()
+            .copied()
+            .filter(|s| s.ports.iter().any(|(_, port)| *port == row.port))
+            .collect();
+        let rivals = rows
+            .iter()
+            .filter(|r| r.port == row.port && r.service.as_deref().is_some_and(|s| !in_file(s)))
+            .count();
+        let owner = match owners.as_slice() {
+            [only] if rivals == 1 => *only,
+            several => {
+                let same = several
+                    .iter()
+                    .find(|s| s.ports.contains(&(row.host, row.port)));
+                let Some(owner) = same else {
+                    continue;
+                };
+                *owner
+            }
+        };
+        let tag = (!single).then_some(owner.name.as_str());
+        let taken = rows
+            .iter()
+            .any(|r| r.service.as_deref() == tag && (r.port == row.port || r.name == row.name));
+        if taken {
+            continue;
+        }
+        let moved = set_tag(row, tag).and_then(|_| {
+            db.execute(
+                "UPDATE domains SET compose_service = ?1
+                 WHERE service_id = ?2 AND compose_service = ?3",
+                rusqlite::params![owner.name, service_id, old],
+            )
+        });
+        match moved {
+            Ok(domains) => {
+                tracing::info!(
+                    service = %service_id,
+                    port = row.port,
+                    domains,
+                    "Compose service '{old}' is now '{}': moved its port and domains",
+                    owner.name
+                );
+                rows[i].service = tag.map(str::to_string);
+            }
+            Err(e) => tracing::warn!(
+                service = %service_id,
+                port = row.port,
+                "Could not move the port of compose service '{old}': {e}"
+            ),
+        }
+    }
 }
 
 /// Parse ports from compose YAML and update `port_allocations` in DB.
@@ -2002,15 +2319,16 @@ pub fn parse_compose_services(
 /// row, publish nothing, and let `port_sync` reconcile the row to
 /// `is_public = 0` — the very outage this is meant to prevent.
 ///
-/// No-op on single-service stacks, where NULL is the correct tag.
+/// Also moves the rows of a service that was renamed in the file.
 pub(crate) fn backfill_orphan_ports(state: &AppState, service_id: &str, yaml: &str) {
     let env_map = load_env_map(state, service_id);
     let services = parse_compose_services(yaml, &env_map);
-    if services.len() <= 1 {
+    if services.is_empty() {
         return;
     }
     if let Ok(db) = state.db.lock() {
         backfill_orphan_port_rows(&db, service_id, &services);
+        retag_renamed_services(&db, service_id, &services);
     }
 }
 
@@ -2024,7 +2342,8 @@ pub(crate) fn backfill_orphan_ports(state: &AppState, service_id: &str, yaml: &s
 /// `inject_ports_into_yaml` skips the row (its `None` arm only matches
 /// single-service stacks) and the published binding disappears.
 ///
-/// Only re-tags when exactly one service declares the port. Guessing wrong
+/// Only re-tags when exactly one service without a row for that port declares
+/// it, or when the published host port tells several apart. Guessing wrong
 /// would publish a host port on the wrong container, which is worse than
 /// leaving the row orphaned and saying so in the log.
 fn backfill_orphan_port_rows(
@@ -2032,26 +2351,50 @@ fn backfill_orphan_port_rows(
     service_id: &str,
     services: &[ComposeService],
 ) {
-    let orphans: Vec<(i64, u16)> = {
+    let orphans: Vec<(i64, u16, u16)> = {
         let Ok(mut stmt) = db.prepare(
-            "SELECT rowid, container_port FROM port_allocations              WHERE service_id = ?1 AND compose_service IS NULL",
+            "SELECT rowid, host_port, container_port FROM port_allocations              WHERE service_id = ?1 AND compose_service IS NULL",
         ) else {
             return;
         };
         let Ok(rows) = stmt.query_map([service_id], |row| {
-            Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)? as u16))
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, i64>(1)? as u16,
+                row.get::<_, i64>(2)? as u16,
+            ))
         }) else {
             return;
         };
         rows.filter_map(|r| r.ok()).collect()
     };
 
-    for (rowid, container_port) in orphans {
-        let owners: Vec<&str> = services
+    for (rowid, host_port, container_port) in orphans {
+        let has_row = |name: &str| {
+            db.query_row(
+                "SELECT 1 FROM port_allocations
+                 WHERE service_id = ?1 AND compose_service = ?2 AND container_port = ?3",
+                rusqlite::params![service_id, name, container_port],
+                |_| Ok(()),
+            )
+            .is_ok()
+        };
+        let mut owners: Vec<&str> = services
             .iter()
             .filter(|svc| svc.ports.iter().any(|(_, cp)| *cp == container_port))
             .map(|svc| svc.name.as_str())
+            .filter(|name| !has_row(name))
             .collect();
+        if owners.len() > 1 {
+            if let Some(owner) = services
+                .iter()
+                .filter(|svc| svc.ports.contains(&(host_port, container_port)))
+                .map(|svc| svc.name.as_str())
+                .find(|name| owners.contains(name))
+            {
+                owners = vec![owner];
+            }
+        }
 
         match owners.as_slice() {
             [owner] => {
@@ -2076,7 +2419,7 @@ fn backfill_orphan_port_rows(
             [] => tracing::warn!(
                 service = %service_id,
                 port = container_port,
-                "Orphaned port allocation: no compose service declares this container port,                  so it cannot be published. Re-save the port from the UI to recreate it."
+                "Orphaned port allocation: no compose service without a port of its own declares                  this container port, so it cannot be published. Re-save the port from the UI to recreate it."
             ),
             many => tracing::warn!(
                 service = %service_id,
@@ -2159,6 +2502,7 @@ pub(crate) fn update_ports_from_compose(state: &AppState, service_id: &str, yaml
         if multi_service {
             backfill_orphan_port_rows(&db, service_id, &services);
         }
+        retag_renamed_services(&db, service_id, &services);
 
         upsert_port_rows(&db, service_id, &flat, &flat_protocols);
 
@@ -3624,7 +3968,6 @@ fn persist_env_from_disk(state: &AppState, service_id: &str, stack_name: &str) {
 struct ServiceInfo {
     name: String,
     git_repo_url: Option<String>,
-    git_branch: Option<String>,
     git_source_id: Option<String>,
     build_strategy: Option<String>,
     compose_content: Option<String>,
@@ -4162,13 +4505,52 @@ networks:
             &db,
             "svc-web",
             &[
-                svc_with_ports("app", &[(3050, 8080)]),
+                svc_with_ports("app", &[(3052, 8080)]),
                 svc_with_ports("clone", &[(3051, 8080)]),
             ],
         );
 
         let rows = dump_ports(&db, "svc-web");
         assert_eq!(rows[0].0, None, "guessed an owner: {rows:?}");
+    }
+
+    /// A second service on the same container port joins a one-service stack:
+    /// the published host port says whose the stored row is.
+    #[test]
+    fn orphan_port_row_goes_to_the_service_with_its_host_port() {
+        let db = fresh_ports_db();
+        insert_orphan(&db, "p1", 18080, 80);
+        let two = [
+            svc_with_ports("admin", &[(18081, 80)]),
+            svc_with_ports("web", &[(18080, 80)]),
+        ];
+        backfill_orphan_port_rows(&db, "svc-web", &two);
+        assert_eq!(
+            dump_ports(&db, "svc-web")[0].0.as_deref(),
+            Some("web"),
+            "the row must follow its host port"
+        );
+    }
+
+    /// The written stack file names only the ports Pier published, so the one
+    /// service it shows for a port may already have a row of its own.
+    #[test]
+    fn orphan_port_row_is_not_given_to_a_service_that_has_one() {
+        let db = fresh_ports_db();
+        db.execute(
+            "INSERT INTO port_allocations
+             (id, service_id, port_name, host_port, container_port, compose_service)
+             VALUES ('p0', 'svc-web', 'primary', 18081, 80, 'admin')",
+            [],
+        )
+        .unwrap();
+        insert_orphan(&db, "p1", 18080, 80);
+        backfill_orphan_port_rows(&db, "svc-web", &[svc_with_ports("admin", &[(18081, 80)])]);
+        let rows = dump_ports(&db, "svc-web");
+        assert!(
+            rows.contains(&(None, "primary".into(), 18080, 80)),
+            "{rows:?}"
+        );
     }
 
     /// No service declares the port — nothing to attach it to, and inventing
@@ -4182,6 +4564,129 @@ networks:
 
         let rows = dump_ports(&db, "svc-web");
         assert_eq!(rows[0].0, None, "{rows:?}");
+    }
+
+    fn db_with_domain(rows: &[(&str, u16, u16, Option<&str>)]) -> rusqlite::Connection {
+        let db = fresh_ports_db();
+        db.execute_batch(
+            "CREATE TABLE domains (service_id TEXT, compose_service TEXT);
+             INSERT INTO domains VALUES ('svc-web', 'web');",
+        )
+        .unwrap();
+        for (name, host, container, service) in rows {
+            db.execute(
+                "INSERT INTO port_allocations
+                 (id, service_id, port_name, host_port, container_port, is_public, compose_service)
+                 VALUES (?2, 'svc-web', ?1, ?2, ?3, 1, ?4)",
+                rusqlite::params![name, host, container, service],
+            )
+            .unwrap();
+        }
+        db
+    }
+
+    fn domain_service(db: &rusqlite::Connection) -> String {
+        db.query_row("SELECT compose_service FROM domains", [], |r| r.get(0))
+            .unwrap()
+    }
+
+    #[test]
+    fn renamed_service_keeps_its_port_and_domains() {
+        let db = db_with_domain(&[
+            ("primary", 10000, 80, Some("web")),
+            ("primary", 5432, 5432, Some("db")),
+        ]);
+        let services = [
+            svc_with_ports("app", &[(10000, 80)]),
+            svc_with_ports("db", &[(5432, 5432)]),
+        ];
+        super::retag_renamed_services(&db, "svc-web", &services);
+        let rows = dump_ports(&db, "svc-web");
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].0.as_deref(), Some("app"), "{rows:?}");
+        assert_eq!(rows[1].0.as_deref(), Some("db"), "{rows:?}");
+        assert_eq!(domain_service(&db), "app");
+    }
+
+    /// A single service stores its row without a name, or the next upsert
+    /// would try to add a second row for the same host port.
+    #[test]
+    fn stack_reduced_to_one_service_stores_an_unnamed_row() {
+        for name in ["web", "app"] {
+            let db = db_with_domain(&[
+                ("primary", 10000, 80, Some("web")),
+                ("primary", 6379, 6379, Some("redis")),
+            ]);
+            super::retag_renamed_services(&db, "svc-web", &[svc_with_ports(name, &[(10000, 80)])]);
+            let rows = dump_ports(&db, "svc-web");
+            assert_eq!(rows[0], (None, "primary".into(), 10000, 80), "{rows:?}");
+            assert_eq!(rows[1].0.as_deref(), Some("redis"), "{rows:?}");
+            assert_eq!(domain_service(&db), name);
+        }
+    }
+
+    /// Removing a service is not renaming it: its port and domain must not land
+    /// on a service that was there all along.
+    #[test]
+    fn removed_service_does_not_hand_its_domain_to_another() {
+        let rows = [
+            ("primary", 18081, 80, Some("web")),
+            ("primary", 18080, 80, Some("admin")),
+        ];
+        let kept = svc_with_ports("admin", &[(18080, 80)]);
+        let other = svc_with_ports("db", &[(5432, 5432)]);
+        for services in [
+            vec![kept],
+            vec![svc_with_ports("admin", &[(18080, 80)]), other],
+        ] {
+            let db = db_with_domain(&rows);
+            super::retag_renamed_services(&db, "svc-web", &services);
+            assert_eq!(domain_service(&db), "web");
+            let tag = (services.len() > 1).then(|| "admin".to_string());
+            let rows = dump_ports(&db, "svc-web");
+            assert!(
+                rows.contains(&(tag, "primary".into(), 18080, 80)),
+                "{rows:?}"
+            );
+            assert!(
+                rows.contains(&(Some("web".into()), "primary".into(), 18081, 80)),
+                "{rows:?}"
+            );
+        }
+    }
+
+    /// One service renamed and another removed in the same commit: the host
+    /// port tells which one was renamed.
+    #[test]
+    fn host_port_tells_a_renamed_service_from_a_removed_one() {
+        let db = db_with_domain(&[
+            ("primary", 18081, 80, Some("admin")),
+            ("primary", 18080, 80, Some("web")),
+        ]);
+        super::retag_renamed_services(&db, "svc-web", &[svc_with_ports("site", &[(18080, 80)])]);
+        assert_eq!(domain_service(&db), "site");
+        let rows = dump_ports(&db, "svc-web");
+        assert_eq!(rows[0], (None, "primary".into(), 18080, 80), "{rows:?}");
+        assert_eq!(rows[1].0.as_deref(), Some("admin"), "{rows:?}");
+    }
+
+    #[test]
+    fn port_of_a_gone_service_does_not_move_when_the_owner_is_unclear() {
+        let two = [
+            svc_with_ports("a", &[(10002, 80)]),
+            svc_with_ports("b", &[(10001, 80)]),
+        ];
+        let db = db_with_domain(&[("primary", 10000, 80, Some("web"))]);
+        super::retag_renamed_services(&db, "svc-web", &two);
+        assert_eq!(dump_ports(&db, "svc-web")[0].0.as_deref(), Some("web"));
+        assert_eq!(domain_service(&db), "web");
+        // `b` has its own row for the port, so `a` is the renamed one.
+        let db = db_with_domain(&[
+            ("primary", 10000, 80, Some("web")),
+            ("primary", 10001, 80, Some("b")),
+        ]);
+        super::retag_renamed_services(&db, "svc-web", &two);
+        assert_eq!(domain_service(&db), "a");
     }
 
     /// Rows that already name their service are none of this function's

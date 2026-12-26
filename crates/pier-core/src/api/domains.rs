@@ -5,6 +5,7 @@ use serde::Deserialize;
 
 use crate::auth::middleware::AuthUser;
 use crate::auth::rbac::{enforce_resource_role, GlobalRole, ProjectRole};
+use crate::deploy::ComposeService;
 use crate::error::{AppError, AppResult};
 use crate::proxy::config::{self, DomainTarget};
 use crate::state::{AppState, SharedState};
@@ -18,6 +19,9 @@ pub struct CreateDomainRequest {
     /// in the stack). `None` keeps the legacy single-target behavior.
     #[serde(default)]
     pub compose_service: Option<String>,
+    /// Container port to route to. `None` lets Pier pick the web port.
+    #[serde(default)]
+    pub target_port: Option<u16>,
     /// Forward the path prefix to the upstream when `false`. Default `true`
     /// matches historical behavior: Pier emits a Traefik `stripPrefix`
     /// middleware so e.g. `example.com/api/x` becomes `/x` at the backend.
@@ -147,7 +151,21 @@ pub async fn create(
 
     // Build the upstream URL for THIS domain so we can fail fast if the
     // requested compose_service is unknown / has no port.
-    let target_url = build_target_url(&state, &body.service_id, body.compose_service.as_deref())?;
+    let target_port = body.target_port.filter(|p| *p != 0);
+    if let Some(port) = target_port {
+        check_target_port(
+            &state,
+            &body.service_id,
+            body.compose_service.as_deref(),
+            port,
+        )?;
+    }
+    let target_url = build_target_url(
+        &state,
+        &body.service_id,
+        body.compose_service.as_deref(),
+        target_port,
+    )?;
 
     let id = uuid::Uuid::new_v4().to_string();
 
@@ -168,8 +186,8 @@ pub async fn create(
             format!("{domain}{path_prefix}")
         };
         db.execute(
-            "INSERT INTO domains (id, domain, service_id, ssl_provider, path_prefix, compose_service, strip_prefix, is_active)
-             VALUES (?1, ?2, ?3, 'letsencrypt', ?4, ?5, ?6, 0)",
+            "INSERT INTO domains (id, domain, service_id, ssl_provider, path_prefix, compose_service, strip_prefix, is_active, target_port)
+             VALUES (?1, ?2, ?3, 'letsencrypt', ?4, ?5, ?6, 0, ?7)",
             rusqlite::params![
                 id,
                 domain_with_path,
@@ -177,6 +195,7 @@ pub async fn create(
                 path_prefix,
                 body.compose_service,
                 body.strip_prefix as i64,
+                target_port,
             ],
         )
         .map_err(|e| {
@@ -226,19 +245,20 @@ pub async fn update(
     Path(id): Path<String>,
     Json(body): Json<UpdateDomainRequest>,
 ) -> AppResult<impl IntoResponse> {
-    let (service_id, current_domain, is_active): (String, String, bool) = {
+    let (service_id, current_domain, is_active, bound): (String, String, bool, Option<String>) = {
         let db = state
             .db
             .lock()
             .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
         db.query_row(
-            "SELECT service_id, domain, is_active FROM domains WHERE id = ?1",
+            "SELECT service_id, domain, is_active, compose_service FROM domains WHERE id = ?1",
             [&id],
             |row| {
                 Ok((
                     row.get::<_, String>(0)?,
                     row.get::<_, String>(1)?,
                     row.get::<_, i32>(2)? != 0,
+                    row.get::<_, Option<String>>(3)?,
                 ))
             },
         )
@@ -250,6 +270,12 @@ pub async fn update(
         })?
     };
     enforce_resource_role(&state, &user, &service_id, ProjectRole::Editor)?;
+
+    if let Some(port) = body.target_port.filter(|p| *p != 0) {
+        let service = body.compose_service.clone().or(bound);
+        let service = service.as_deref().filter(|s| !s.is_empty());
+        check_target_port(&state, &service_id, service, port)?;
+    }
 
     // Apply update only to fields the operator actually sent. path_prefix
     // also rewrites the stored `domain` so the hostname-portion is preserved
@@ -308,6 +334,12 @@ pub async fn update(
                 rusqlite::params![cs_opt, id],
             )?;
         }
+        if let Some(port) = body.target_port {
+            db.execute(
+                "UPDATE domains SET target_port = ?1 WHERE id = ?2",
+                rusqlite::params![(port != 0).then_some(port), id],
+            )?;
+        }
     }
 
     // Live-apply the change only if the domain is currently active. Drafts
@@ -335,6 +367,9 @@ pub struct UpdateDomainRequest {
     /// shared-target mode); any non-empty value sets it.
     #[serde(default)]
     pub compose_service: Option<String>,
+    /// Container port to route to; `0` gives the choice back to Pier.
+    #[serde(default)]
+    pub target_port: Option<u16>,
 }
 
 /// POST /api/v1/domains/{id}/activate
@@ -522,7 +557,7 @@ pub async fn list_for_service(
         .lock()
         .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
     let mut stmt = db.prepare(
-        "SELECT id, domain, ssl_status, ssl_expires_at, ssl_provider, is_generated, created_at, compose_service, strip_prefix, is_active, COALESCE(path_prefix, ''), dns_status, dns_ips
+        "SELECT id, domain, ssl_status, ssl_expires_at, ssl_provider, is_generated, created_at, compose_service, strip_prefix, is_active, COALESCE(path_prefix, ''), dns_status, dns_ips, target_port
          FROM domains WHERE service_id = ?1
          ORDER BY is_generated DESC, created_at ASC",
     )?;
@@ -542,11 +577,39 @@ pub async fn list_for_service(
                 "path_prefix": row.get::<_, String>(10)?,
                 "dns_status": row.get::<_, String>(11)?,
                 "dns_ips": row.get::<_, String>(12)?,
+                "target_port": row.get::<_, Option<u16>>(13)?,
             }))
         })?
         .filter_map(|r| r.ok())
         .collect();
     Ok(Json(items))
+}
+
+/// Refuse a port the service (or the compose service the domain is bound to)
+/// does not have.
+fn check_target_port(
+    state: &AppState,
+    service_id: &str,
+    compose_service: Option<&str>,
+    port: u16,
+) -> AppResult<()> {
+    let known = {
+        let db = state
+            .db
+            .lock()
+            .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+        http_port_rows(&db, service_id)?.iter().any(|(_, p, cs)| {
+            *p == port
+                && (compose_service.is_none() || cs.is_none() || cs.as_deref() == compose_service)
+        })
+    };
+    if known {
+        return Ok(());
+    }
+    Err(AppError::BadRequest(crate::i18n::te_args(
+        "errors.domains.unknown_target_port",
+        &[("port", port.to_string().as_str())],
+    )))
 }
 
 // ──────────────────────────── helpers ────────────────────────────
@@ -566,6 +629,7 @@ pub(crate) fn build_target_url(
     state: &AppState,
     service_id: &str,
     compose_service: Option<&str>,
+    target_port: Option<u16>,
 ) -> AppResult<String> {
     #[allow(clippy::type_complexity)]
     let (svc_name, container_id, compose_yaml, catalog_id): (
@@ -591,93 +655,45 @@ pub(crate) fn build_target_url(
         })?
     };
 
-    // Container hostname comes from the compose YAML's `container_name:` (which
-    // strip_compose_ports preserves) when available. Falls back to the
-    // detected services.container_id, then to a synthesized `pier-<name>`.
-    let compose_svc_record = compose_yaml.as_deref().and_then(|yaml| {
-        let env = crate::deploy::load_env_map(state, service_id);
-        let parsed = crate::deploy::parse_compose_services(yaml, &env);
-        match compose_service {
-            Some(name) => parsed.into_iter().find(|s| s.name == name),
-            None => parsed.into_iter().next(),
-        }
-    });
-
-    // Resolution priority (must match the TCP path in proxy::sync_tcp_routes_for_service):
-    //   1. Explicit `container_name:` from compose YAML — user intent.
-    //   2. `services.container_id` from DB — post-deploy detection via
-    //      `detect_container_name` (`docker compose ps`). This is the only
-    //      source that knows Compose's actual `{project}-{service}-{replica}`
-    //      naming and stays correct across Compose version changes.
-    //   3. Synthesized `pier-{slug}` — last-resort fallback before the
-    //      first deploy finishes (container_id is still NULL).
-    let container_name = if let Some(svc) = compose_svc_record.as_ref() {
-        if !svc.container_name.is_empty() {
-            svc.container_name.clone()
-        } else if let Some(cid) = container_id.as_deref().filter(|c| !c.is_empty()) {
-            cid.to_string()
-        } else {
-            format!("pier-{}", svc.name.to_lowercase().replace(' ', "-"))
-        }
-    } else if let Some(cid) = container_id.as_deref().filter(|c| !c.is_empty()) {
-        cid.to_string()
-    } else if let Some(name) = compose_service {
-        format!("pier-{}", name.to_lowercase().replace(' ', "-"))
-    } else {
-        format!("pier-{}", svc_name.to_lowercase().replace(' ', "-"))
-    };
-
-    // Port comes strictly from port_allocations — the same source of truth
-    // that deploy uses for Traefik TCP routing. The compose YAML stored on
-    // the service has its `ports:` blocks removed by strip_compose_ports
-    // before persisting, so it cannot be the port source for the domain flow.
-    //
-    // Matching priority:
-    //   1. Exact compose_service match.
-    //   2. If no exact match and compose_service was requested: rows where
-    //      compose_service IS NULL (legacy single-service composes store
-    //      compose_service as NULL even when a service-name was requested).
-    //   3. Otherwise (compose_service = None): all rows.
-    // Within candidates, `route_port` picks the web port.
+    let services = compose_yaml
+        .as_deref()
+        .map(|yaml| {
+            let env = crate::deploy::load_env_map(state, service_id);
+            crate::deploy::parse_compose_services(yaml, &env)
+        })
+        .unwrap_or_default();
     let catalog_web = compose_service.is_none()
         && catalog_id
             .as_deref()
             .and_then(|cid| state.catalog.iter().find(|i| i.meta.id == cid))
             .is_some_and(|item| !item.ports.is_empty());
-    let port_pick: Option<(String, u16)> = {
+
+    // Port comes strictly from port_allocations: the compose YAML stored on
+    // the service carries the `ports:` Pier wrote, not the author's.
+    let rows = {
         let db = state
             .db
             .lock()
             .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
-        let rows = http_port_rows(&db, service_id)?;
-
-        let candidates: Vec<&(String, u16, Option<String>)> = match compose_service {
-            Some(name) => {
-                let exact: Vec<_> = rows
-                    .iter()
-                    .filter(|(_, _, cs)| cs.as_deref() == Some(name))
-                    .collect();
-                if !exact.is_empty() {
-                    exact
-                } else {
-                    rows.iter().filter(|(_, _, cs)| cs.is_none()).collect()
-                }
-            }
-            None => rows.iter().collect(),
-        };
-
-        let named: Vec<(String, u16)> =
-            candidates.iter().map(|(n, p, _)| (n.clone(), *p)).collect();
-        route_port(&named, catalog_web)
+        http_port_rows(&db, service_id)?
     };
-
-    let (port_name, port) = port_pick.ok_or_else(|| {
+    let (row, owner) = resolve_route(&rows, &services, compose_service, target_port, catalog_web)
+        .ok_or_else(|| {
         let label = compose_service.unwrap_or("(default)");
         AppError::BadRequest(crate::i18n::te_args(
             "errors.domains.no_port_for_compose_service",
             &[("name", svc_name.as_str()), ("service", label)],
         ))
     })?;
+    let container_name = route_container(
+        &services,
+        owner,
+        container_id.as_deref(),
+        &svc_name,
+        compose_service,
+        row,
+    );
+    let (port_name, port, _) = row;
 
     // A handful of images terminate TLS themselves on their own port with a
     // self-signed cert (KasmVNC on 6901). Their catalog template marks the
@@ -694,15 +710,136 @@ pub(crate) fn build_target_url(
     Ok(format!("{scheme}://{container_name}:{port}"))
 }
 
-/// A service's ports that can carry HTTP: (port name, container port,
-/// compose service). UDP ports (e.g. a WireGuard VPN port) never can.
-fn http_port_rows(
-    db: &rusqlite::Connection,
-    service_id: &str,
-) -> rusqlite::Result<Vec<(String, u16, Option<String>)>> {
+/// A row of `port_allocations`: (port name, container port, compose service).
+type HttpPort = (String, u16, Option<String>);
+
+/// Where a domain goes: the port, and the compose service that owns it.
+///
+/// Both come out of one choice. They used to be picked apart — the port here,
+/// the container as the first one `docker compose ps` lists, which is the first
+/// by alphabet — so in a stack of several services a domain could reach the
+/// right port number on the wrong container.
+///
+/// Matching priority:
+///   1. `wanted` (the service the domain is bound to): its own rows, else rows
+///      without a service, which single-service stacks store.
+///   2. No service wanted: every row of a service that is in the file, in the
+///      order of the file.
+///
+/// Among those, `chosen` (the port the operator set on the domain) wins while
+/// the service still has it, else `route_port` picks the web port. The owner is
+/// `None` when nothing says which service of several the port belongs to.
+fn resolve_route<'a>(
+    rows: &'a [HttpPort],
+    services: &'a [ComposeService],
+    wanted: Option<&str>,
+    chosen: Option<u16>,
+    catalog_web: bool,
+) -> Option<(&'a HttpPort, Option<&'a ComposeService>)> {
+    let position = |row: &HttpPort| {
+        let name = row.2.as_deref()?;
+        services.iter().position(|s| s.name == name)
+    };
+    let candidates: Vec<&HttpPort> = match wanted {
+        Some(name) => {
+            let exact: Vec<_> = rows
+                .iter()
+                .filter(|r| r.2.as_deref() == Some(name))
+                .collect();
+            if exact.is_empty() {
+                rows.iter().filter(|r| r.2.is_none()).collect()
+            } else {
+                exact
+            }
+        }
+        None => {
+            let mut live: Vec<_> = rows
+                .iter()
+                .filter(|r| r.2.is_none() || position(r).is_some())
+                .collect();
+            if live.is_empty() {
+                live = rows.iter().collect();
+            }
+            live.sort_by_key(|r| position(r).unwrap_or(usize::MAX));
+            live
+        }
+    };
+    let row = chosen
+        .and_then(|port| candidates.iter().find(|r| r.1 == port).copied())
+        .or_else(|| route_port(&candidates, catalog_web))?;
+
+    let owner = match wanted.or(row.2.as_deref()) {
+        Some(name) => services.iter().find(|s| s.name == name),
+        None if services.len() == 1 => services.first(),
+        None => {
+            let mut declaring = services
+                .iter()
+                .filter(|s| s.ports.iter().any(|(_, container)| *container == row.1));
+            declaring.next().filter(|_| declaring.next().is_none())
+        }
+    };
+    Some((row, owner))
+}
+
+/// Name of the container a domain is sent to.
+///
+/// `owner` is the compose service picked by [`resolve_route`]. Its
+/// `container_name:` wins. In a stack of several services the rest follow
+/// Compose's own `{project}-{service}-1`. `recorded` (`services.container_id`)
+/// names one container of the stack, so on its own it only answers for a stack
+/// of one service.
+fn route_container(
+    services: &[ComposeService],
+    owner: Option<&ComposeService>,
+    recorded: Option<&str>,
+    svc_name: &str,
+    wanted: Option<&str>,
+    row: &HttpPort,
+) -> String {
+    let slug = |name: &str| format!("pier-{}", name.to_lowercase().replace(' ', "-"));
+    let recorded = recorded.filter(|c| !c.is_empty());
+    let in_stack = |service: &str| {
+        let project = compose_project(services, recorded, &slug(svc_name));
+        format!("{project}-{service}-1")
+    };
+    // The port row still names the service the domain is bound to, the file no
+    // longer has it.
+    let removed = owner.is_none() && !services.is_empty() && wanted.is_some() && row.2.is_some();
+    match owner {
+        Some(svc) if !svc.container_name.is_empty() => svc.container_name.clone(),
+        Some(svc) if services.len() > 1 => in_stack(&svc.name),
+        // Bound to a service that was removed from the file: its own container,
+        // which is gone, rather than whichever one is left.
+        None if removed => in_stack(wanted.unwrap_or_default()),
+        _ => recorded.map(str::to_string).unwrap_or_else(|| {
+            let name = owner.map(|s| s.name.as_str()).or(wanted);
+            slug(name.unwrap_or(svc_name))
+        }),
+    }
+}
+
+/// Compose project the stack runs under: the stack name, unless the file's
+/// top-level `name:` made it another one, which `recorded` then shows.
+fn compose_project(services: &[ComposeService], recorded: Option<&str>, stack: &str) -> String {
+    recorded
+        .filter(|c| !c.starts_with(&format!("{stack}-")))
+        .and_then(|c| {
+            services
+                .iter()
+                .filter(|s| s.container_name.is_empty())
+                .filter_map(|s| c.strip_suffix(&format!("-{}-1", s.name)))
+                .min_by_key(|project| project.len())
+        })
+        .unwrap_or(stack)
+        .to_string()
+}
+
+/// A service's ports that can carry HTTP. UDP ports (e.g. a WireGuard VPN
+/// port) never can.
+fn http_port_rows(db: &rusqlite::Connection, service_id: &str) -> rusqlite::Result<Vec<HttpPort>> {
     let mut stmt = db.prepare(
         "SELECT port_name, container_port, compose_service \
-         FROM port_allocations WHERE service_id = ?1 AND protocol != 'udp'",
+         FROM port_allocations WHERE service_id = ?1 AND protocol != 'udp' ORDER BY rowid",
     )?;
     let rows = stmt
         .query_map([service_id], |row| {
@@ -716,21 +853,20 @@ fn http_port_rows(
     Ok(rows)
 }
 
-/// The container port a domain without a compose service routes to, so the
-/// panel shows the domain next to that port. Same choice as
-/// `build_target_url`; `catalog_web` is true for a catalog template that
-/// declares its ports.
-pub(crate) fn default_route_port(
+/// Where a domain without a compose service goes: its container port and the
+/// compose service, `None` in a stack of one. The panel shows such domains
+/// there, and scaling copies that service. Same choice as `build_target_url`;
+/// `catalog_web` is true for a catalog template that declares its ports.
+pub(crate) fn default_route(
     db: &rusqlite::Connection,
     service_id: &str,
+    services: &[ComposeService],
     catalog_web: bool,
-) -> Option<u16> {
-    let named: Vec<(String, u16)> = http_port_rows(db, service_id)
-        .ok()?
-        .into_iter()
-        .map(|(n, p, _)| (n, p))
-        .collect();
-    route_port(&named, catalog_web).map(|(_, p)| p)
+) -> Option<(u16, Option<String>)> {
+    let rows = http_port_rows(db, service_id).ok()?;
+    let (row, owner) = resolve_route(&rows, services, None, None, catalog_web)?;
+    let service = owner.filter(|_| services.len() > 1).map(|s| s.name.clone());
+    Some((row.1, service))
 }
 
 /// Port names that mark a catalog service's web port, also used to pick the
@@ -738,27 +874,32 @@ pub(crate) fn default_route_port(
 pub(crate) const WEB_PORT_KEYWORDS: [&str; 6] =
     ["management", "http", "web", "ui", "dashboard", "console"];
 
-/// The port a domain routes to, among `candidates` (port name, container port).
+/// Standard ports of servers that do not speak HTTP: ssh, mail, DNS, databases,
+/// caches and brokers. A domain never goes there while there is another port.
+const NON_HTTP_PORTS: [u16; 15] = [
+    21, 22, 25, 53, 1433, 1521, 1883, 3306, 5432, 5672, 6379, 9042, 9092, 11211, 27017,
+];
+
+/// The port a domain routes to, among `candidates`.
 ///
 /// A service from a catalog template that declares its ports (`catalog_web`)
 /// routes to its web port: RabbitMQ to `management`, not to `amqp`. Any other
 /// service routes to its first port that is not a management or metrics
-/// endpoint, which for a compose app is its own port rather than a sidecar's.
-fn route_port(candidates: &[(String, u16)], catalog_web: bool) -> Option<(String, u16)> {
-    let has = |name: &str, keywords: &[&str]| {
-        let name = name.to_lowercase();
+/// endpoint nor a database's, which for a compose app is its own port rather
+/// than a sidecar's.
+fn route_port<'a>(candidates: &[&'a HttpPort], catalog_web: bool) -> Option<&'a HttpPort> {
+    let has = |row: &HttpPort, keywords: &[&str]| {
+        let name = row.0.to_lowercase();
         keywords.iter().any(|k| name.contains(k))
     };
-    let web = catalog_web
-        .then(|| candidates.iter().find(|(n, _)| has(n, &WEB_PORT_KEYWORDS)))
-        .flatten();
-    web.or_else(|| {
-        candidates
-            .iter()
-            .find(|(n, _)| !has(n, &["management", "metrics", "prometheus"]))
-    })
-    .or(candidates.first())
-    .cloned()
+    let side = |row: &HttpPort| has(row, &["management", "metrics", "prometheus"]);
+    let find = |wanted: &dyn Fn(&HttpPort) -> bool| candidates.iter().find(|r| wanted(r)).copied();
+    catalog_web
+        .then(|| find(&|r| has(r, &WEB_PORT_KEYWORDS)))
+        .flatten()
+        .or_else(|| find(&|r| !side(r) && !NON_HTTP_PORTS.contains(&r.1)))
+        .or_else(|| find(&|r| !side(r)))
+        .or(candidates.first().copied())
 }
 
 /// Rebuild the Traefik dynamic config for a service from the current set of
@@ -770,22 +911,24 @@ pub(crate) fn build_domain_targets(
     state: &AppState,
     service_id: &str,
 ) -> AppResult<Vec<DomainTarget>> {
-    let domain_rows: Vec<(String, String, Option<String>, bool)> = {
+    type DomainRow = (String, String, Option<String>, bool, Option<u16>);
+    let domain_rows: Vec<DomainRow> = {
         let db = state
             .db
             .lock()
             .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
         let mut stmt = db.prepare(
-            "SELECT domain, COALESCE(path_prefix, ''), compose_service, strip_prefix \
+            "SELECT domain, COALESCE(path_prefix, ''), compose_service, strip_prefix, target_port \
              FROM domains WHERE service_id = ?1 AND is_active = 1",
         )?;
-        let rows: Vec<(String, String, Option<String>, bool)> = stmt
+        let rows: Vec<DomainRow> = stmt
             .query_map([service_id], |row| {
                 Ok((
                     row.get::<_, String>(0)?,
                     row.get::<_, String>(1)?,
                     row.get::<_, Option<String>>(2)?,
                     row.get::<_, i32>(3)? != 0,
+                    row.get::<_, Option<u16>>(4)?,
                 ))
             })?
             .filter_map(|r| r.ok())
@@ -793,15 +936,15 @@ pub(crate) fn build_domain_targets(
         rows
     };
 
-    let mut url_cache: std::collections::HashMap<Option<String>, String> =
+    let mut url_cache: std::collections::HashMap<(Option<String>, Option<u16>), String> =
         std::collections::HashMap::new();
     let mut targets: Vec<DomainTarget> = Vec::new();
-    for (domain, path_prefix, compose_svc, strip_prefix) in &domain_rows {
-        let key = compose_svc.clone();
+    for (domain, path_prefix, compose_svc, strip_prefix, target_port) in &domain_rows {
+        let key = (compose_svc.clone(), *target_port);
         let url = if let Some(u) = url_cache.get(&key) {
             u.clone()
         } else {
-            let u = build_target_url(state, service_id, key.as_deref())?;
+            let u = build_target_url(state, service_id, key.0.as_deref(), key.1)?;
             url_cache.insert(key.clone(), u.clone());
             u
         };
@@ -828,7 +971,10 @@ pub(crate) fn build_domain_targets(
     // A scaled git compose service: its domains balance over every replica.
     if let Some(plan) = crate::deploy::compose_scale::lb_plan(state, service_id) {
         for t in &mut targets {
-            let routes_to = t.compose_service.as_deref().unwrap_or(&plan.first_service);
+            let routes_to = t
+                .compose_service
+                .as_deref()
+                .unwrap_or(&plan.default_service);
             if routes_to == plan.service {
                 t.extra_upstreams = plan
                     .replica_containers
@@ -1273,10 +1419,147 @@ async fn get_server_ip(state: &SharedState) -> Result<String, AppError> {
 
 #[cfg(test)]
 mod route_port_tests {
-    use super::route_port;
+    use super::{compose_project, resolve_route, route_container, HttpPort};
+    use crate::deploy::{parse_compose_services, ComposeService};
 
-    fn ports(list: &[(&str, u16)]) -> Vec<(String, u16)> {
-        list.iter().map(|(n, p)| (n.to_string(), *p)).collect()
+    fn ports(list: &[(&str, u16)]) -> Vec<HttpPort> {
+        list.iter()
+            .map(|(n, p)| (n.to_string(), *p, None))
+            .collect()
+    }
+
+    fn route_port(rows: &[HttpPort], catalog_web: bool) -> Option<(String, u16)> {
+        super::route_port(&rows.iter().collect::<Vec<_>>(), catalog_web)
+            .map(|(name, port, _)| (name.clone(), *port))
+    }
+
+    fn compose(yaml: &str) -> Vec<ComposeService> {
+        parse_compose_services(yaml, &std::collections::HashMap::new())
+    }
+
+    fn tagged(list: &[(u16, &str)]) -> Vec<HttpPort> {
+        list.iter()
+            .map(|(p, s)| ("primary".to_string(), *p, Some(s.to_string())))
+            .collect()
+    }
+
+    /// `container:port` a domain bound to `wanted` goes to.
+    fn target(
+        rows: &[HttpPort],
+        services: &[ComposeService],
+        recorded: &str,
+        wanted: Option<&str>,
+    ) -> String {
+        let (row, owner) = resolve_route(rows, services, wanted, None, false).unwrap();
+        let host = route_container(services, owner, Some(recorded), "shop", wanted, row);
+        format!("{host}:{}", row.1)
+    }
+
+    const STACK: &str =
+        "services:\n  web:\n    image: a\n  admin:\n    image: b\n  db:\n    image: postgres\n";
+
+    /// `docker compose ps` lists `admin` first, so that is what is recorded.
+    #[test]
+    fn domain_reaches_the_container_that_owns_the_port() {
+        let services = compose(STACK);
+        let rows = tagged(&[(8080, "admin"), (3000, "web"), (5432, "db")]);
+        let to = |wanted| target(&rows, &services, "pier-shop-admin-1", wanted);
+        assert_eq!(to(Some("web")), "pier-shop-web-1:3000");
+        assert_eq!(to(Some("admin")), "pier-shop-admin-1:8080");
+        // Not bound to a service: the first web service of the file.
+        assert_eq!(to(None), "pier-shop-web-1:3000");
+    }
+
+    #[test]
+    fn port_chosen_for_the_domain_wins_while_the_service_has_it() {
+        let services = compose(STACK);
+        let mut rows = tagged(&[(3000, "web"), (8080, "admin")]);
+        rows.push(("port-1".into(), 9000, Some("web".into())));
+        let to = |wanted, port| {
+            let (row, owner) = resolve_route(&rows, &services, wanted, Some(port), false).unwrap();
+            (row.1, owner.unwrap().name.as_str())
+        };
+        assert_eq!(to(Some("web"), 9000), (9000, "web"));
+        assert_eq!(to(None, 8080), (8080, "admin"));
+        // Gone, or another service's: back to the automatic choice.
+        assert_eq!(to(Some("web"), 8080), (3000, "web"));
+        assert_eq!(to(None, 1234), (3000, "web"));
+    }
+
+    #[test]
+    fn domain_skips_databases_and_services_without_ports() {
+        let services = compose("services:\n  db:\n    image: postgres\n  worker:\n    image: a\n  web:\n    image: a\n");
+        let rows = tagged(&[(5432, "db"), (3000, "web")]);
+        assert_eq!(
+            target(&rows, &services, "pier-shop-db-1", None),
+            "pier-shop-web-1:3000"
+        );
+    }
+
+    #[test]
+    fn rows_of_a_service_gone_from_the_file_are_not_routed_to() {
+        let services = compose(STACK);
+        let rows = tagged(&[(80, "old"), (3000, "web")]);
+        assert_eq!(
+            target(&rows, &services, "pier-shop-admin-1", None),
+            "pier-shop-web-1:3000"
+        );
+    }
+
+    /// The domain of a removed site must not open the admin panel that is left.
+    #[test]
+    fn domain_of_a_removed_service_opens_no_other_container() {
+        let rows = tagged(&[(80, "web"), (80, "admin")]);
+        for left in [
+            "services:
+  admin:
+    image: b
+",
+            "services:
+  admin:
+    image: b
+  db:
+    image: postgres
+",
+        ] {
+            assert_eq!(
+                target(&rows, &compose(left), "pier-shop-admin-1", Some("web")),
+                "pier-shop-web-1:80"
+            );
+        }
+    }
+
+    #[test]
+    fn untagged_port_goes_to_the_service_that_declares_it() {
+        let services = compose("services:\n  admin:\n    image: b\n  web:\n    image: a\n    ports:\n      - \"3000:3000\"\n");
+        let rows = ports(&[("primary", 3000)]);
+        assert_eq!(
+            target(&rows, &services, "pier-shop-admin-1", None),
+            "pier-shop-web-1:3000"
+        );
+    }
+
+    #[test]
+    fn container_names_and_single_services_stay_as_recorded() {
+        let named = compose(
+            "services:\n  a:\n    image: a\n  web:\n    image: b\n    container_name: my-web\n",
+        );
+        let rows = tagged(&[(3000, "web")]);
+        assert_eq!(target(&rows, &named, "pier-shop-a-1", None), "my-web:3000");
+        let one = compose("services:\n  web:\n    image: a\n");
+        let rows = ports(&[("primary", 80)]);
+        assert_eq!(target(&rows, &one, "own-web-1", None), "own-web-1:80");
+        assert_eq!(target(&rows, &one, "", None), "pier-web:80");
+    }
+
+    #[test]
+    fn project_name_set_in_the_file_is_read_from_the_recorded_container() {
+        let services = compose(STACK);
+        let project = |c| compose_project(&services, c, "pier-shop");
+        assert_eq!(project(Some("acme-admin-1")), "acme");
+        assert_eq!(project(Some("pier-shop-admin-1")), "pier-shop");
+        assert_eq!(project(Some("pier-shop")), "pier-shop");
+        assert_eq!(project(None), "pier-shop");
     }
 
     #[test]

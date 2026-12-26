@@ -39,14 +39,24 @@ pub(crate) fn target_service(
             |row| row.get::<_, Option<String>>(0),
         )
         .ok();
-    let names: Vec<String> = super::parse_compose_services(yaml, &HashMap::new())
-        .into_iter()
-        .map(|s| s.name)
-        .collect();
+    let services = super::parse_compose_services(yaml, &HashMap::new());
     match domain_service? {
-        Some(name) if !name.trim().is_empty() => names.into_iter().find(|n| *n == name),
-        _ => names.into_iter().next(),
+        Some(name) if !name.trim().is_empty() => {
+            services.into_iter().map(|s| s.name).find(|n| *n == name)
+        }
+        _ => default_service(db, service_id, services),
     }
+}
+
+/// The service a domain bound to none goes to, else the first in the file.
+fn default_service(
+    db: &rusqlite::Connection,
+    service_id: &str,
+    services: Vec<super::ComposeService>,
+) -> Option<String> {
+    crate::api::domains::default_route(db, service_id, &services, false)
+        .and_then(|(_, service)| service)
+        .or_else(|| services.into_iter().next().map(|s| s.name))
 }
 
 /// Indexes of the `services:` line and of the first line after its block.
@@ -396,7 +406,7 @@ pub(crate) struct ComposeLb {
     /// Compose service whose domains are balanced.
     pub service: String,
     /// The file's first service: where a domain naming no service routes.
-    pub first_service: String,
+    pub default_service: String,
     /// Upstream containers besides the original.
     pub replica_containers: Vec<String>,
     /// Cookie name when the strategy is sticky.
@@ -440,15 +450,13 @@ pub(crate) fn lb_plan(state: &AppState, service_id: &str) -> Option<ComposeLb> {
     }
     let yaml = yaml?;
     let service = target_service(&db, service_id, &yaml)?;
-    let first_service = super::parse_compose_services(&yaml, &HashMap::new())
-        .into_iter()
-        .next()?
-        .name;
+    let services = super::parse_compose_services(&yaml, &HashMap::new());
+    let default_service = default_service(&db, service_id, services)?;
     let stack_name = format!("pier-{}", name.to_lowercase().replace(' ', "-"));
     Some(ComposeLb {
         replica_containers: replica_containers(&yaml, &stack_name, &service, replicas),
         service,
-        first_service,
+        default_service,
         sticky_cookie: (lb_strategy.as_deref() == Some("sticky"))
             .then(|| cookie.filter(|c| !c.trim().is_empty()))
             .map(|c| c.unwrap_or_else(|| "PIER_SESSION".to_string())),

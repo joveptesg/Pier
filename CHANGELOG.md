@@ -9,7 +9,80 @@ Update a running panel from **Settings → Updates**.
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-26
+
+### Added
+- Deploy by git tag. On a service's **Git** tab, **Deploy on** can be set to
+  **Push of a tag** with a tag name or a pattern (`v*`, `frontend-v*`, `*`), so
+  production can follow release tags while staging follows `main`. Existing
+  services keep deploying from their branch.
+  - An existing tag can be picked and deployed on the **Git** tab, and a tag in
+    the deployment history can be deployed again.
+  - Works with GitHub and GitLab webhooks; in GitLab, enable **Tag push
+    events**. GitHub sends no webhook when more than three tags are pushed at
+    once.
+  - The API takes `deploy_strategy` and `git_tag_pattern` in the git settings
+    and `tag` in deploy requests, and lists tags at
+    `GET /api/v1/resources/{id}/git/tags`.
+- A domain can be sent to a chosen service and port. **Route to** is in both
+  the add and the edit dialog when there is more than one port to choose from.
+  **Automatic** stays the default and shows where the domain goes. The API field
+  is `target_port`.
+- A service can be created from a private repository through a GitHub or GitLab
+  source with an access token, not only through a GitHub App: pick the source,
+  the repository and the branch in the form.
+- The page of a GitHub or GitLab source lists the repositories the source can
+  open, as it does for a GitHub App.
+- The page of a GitHub or GitLab source shows the webhook URL and secret with
+  steps for adding the webhook to a repository. One webhook per repository
+  serves all services deployed from the source; the secrets of single services
+  keep working.
+
+### Changed
+- The deployment history shows the commit that was built for every deploy from
+  git; manual deploys used to show a made-up id.
+- A deploy that was cancelled, or overtaken by a newer one, while it was still
+  building no longer replaces the running containers when its build ends.
+
 ### Fixed
+- The deploy API builds the `branch` or `ref` it is given. It used to record it
+  and build the service's configured branch. If your CI sends a branch other
+  than the configured one, that branch is what gets deployed from now on.
+- Deleting a branch on GitHub or GitLab no longer starts a deploy.
+- **Save** on the page of a git source saves the name and the URL, and a token
+  that expired or was regenerated can be replaced there. The button used to
+  report success and save nothing.
+- The **Git** tab shows the git source a service uses. It used to read
+  **None (public repo)** although a source was set.
+- Pushes through a GitHub App deploy services whose git settings were saved in
+  the panel. Saving gave the service a secret of its own, and the App's pushes
+  were rejected.
+- Switching a git service from a Dockerfile to Docker Compose no longer fails
+  with `port is already allocated`: the container of the old build is removed
+  when the new stack starts. Containers of services that were renamed or removed
+  in the repository's compose file are removed on deploy too; volumes are kept.
+- In a stack of several services a domain always opens the container that owns
+  the port it is routed to. It could reach the first container by alphabet
+  instead, even when the domain was bound to another service. A domain that is
+  not bound to a service opens the first web service in the compose file and
+  skips databases and brokers.
+- Renaming a service in a compose file keeps its port and domains. The port used
+  to stay on the old name, so it was not published, a domain could not be bound
+  to the new name, and replicas were recreated all at once.
+- In a stack of several services the **Domains** tab lists domains that are not
+  bound to a service too. They used to be missing there, so they could not be
+  edited. A domain whose service is gone can be sent to another one.
+- **Internal Network** of a stack of several services shows the address of each
+  service's own container. Every line used to name the first container.
+- Adding a second service on the same container port to a stack of one service
+  keeps the published port on the service that had it.
+- A stack of several services without `ports:` gets the ports its images expose
+  published on the right service.
+- **Sources → Add source** saves a source again. Every attempt used to end with
+  an error, with an access token as well as with GitHub App credentials.
+  Required fields left empty are marked in red.
+- A GitHub source with an access token lists the private repositories the token
+  can open, and all of them rather than the first hundred.
 - The "Docker is older than 29.10" banner goes away as soon as Docker has been
   updated from the panel; it used to stay until the page was reloaded.
 - Catalog services deploy when an environment variable or a password contains
@@ -499,7 +572,8 @@ Update a running panel from **Settings → Updates**.
 
 First versioned release.
 
-[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.9.0...HEAD
+[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.10.0...HEAD
+[1.10.0]: https://github.com/joveptesg/Pier/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/joveptesg/Pier/compare/v1.8.2...v1.9.0
 [1.8.2]: https://github.com/joveptesg/Pier/compare/v1.8.1...v1.8.2
 [1.8.1]: https://github.com/joveptesg/Pier/compare/v1.8.0...v1.8.1

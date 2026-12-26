@@ -169,7 +169,7 @@ pub(crate) async fn apply_env_update(
     let env_json = crate::crypto::encrypt_env_json(&env_json_plain);
 
     // Get current resource info
-    let (name, compose_content, catalog_id, git_repo_url, git_branch) = {
+    let (name, compose_content, catalog_id, git_repo_url) = {
         let db = state
             .db
             .lock()
@@ -179,7 +179,7 @@ pub(crate) async fn apply_env_update(
             rusqlite::params![env_json, id],
         )?;
         db.query_row(
-            "SELECT name, compose_content, catalog_id, git_repo_url, git_branch FROM services WHERE id = ?1",
+            "SELECT name, compose_content, catalog_id, git_repo_url FROM services WHERE id = ?1",
             [&id],
             |row| {
                 Ok((
@@ -187,7 +187,6 @@ pub(crate) async fn apply_env_update(
                     row.get::<_, Option<String>>(1)?,
                     row.get::<_, Option<String>>(2)?,
                     row.get::<_, Option<String>>(3)?,
-                    row.get::<_, Option<String>>(4)?,
                 ))
             },
         )
@@ -213,11 +212,10 @@ pub(crate) async fn apply_env_update(
         // Git-based services: run full pipeline
         if let Some(repo_url) = &git_repo_url {
             if !repo_url.is_empty() {
-                let branch = git_branch.unwrap_or_else(|| "main".to_string());
                 let commit = crate::deploy::CommitInfo {
                     sha: "env-redeploy".to_string(),
                     message: "Save & Redeploy (env update)".to_string(),
-                    branch,
+                    git_ref: super::deployments::configured_ref_or_error(&state, &id)?,
                 };
                 {
                     let db = state

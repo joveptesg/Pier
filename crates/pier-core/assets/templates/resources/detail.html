@@ -317,7 +317,7 @@
                         <span x-show="!reloadingCompose">{{ t('resources_detail.reload_from_git') }}</span>
                         <span x-show="reloadingCompose">{{ t('resources_detail.reloading') }}</span>
                     </button>
-                    <button x-show="composeServices.length <= 1" @click="newDomainComposeService = ''; showAddDomain = true"
+                    <button x-show="composeServices.length <= 1" @click="newDomainComposeService = ''; newDomainTarget = ''; showAddDomain = true"
                             class="px-2 py-1 text-xs font-medium rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
                         {{ t('resources_detail.add_domain') }}
                     </button>
@@ -350,8 +350,8 @@
                                     </div>
                                 </td>
                                 <td class="px-3 py-2.5">
-                                    <span x-show="d.compose_service" class="text-[10px] text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 px-1.5 py-0.5 rounded font-mono" x-text="d.compose_service"></span>
-                                    <span x-show="!d.compose_service" class="text-[10px] text-gray-500 dark:text-gray-400 font-mono" x-text="resource.container_name || resource.name || '—'"></span>
+                                    <span x-show="d.compose_service" class="text-[10px] text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 px-1.5 py-0.5 rounded font-mono" x-text="d.compose_service + (d.target_port ? ':' + d.target_port : '')"></span>
+                                    <span x-show="!d.compose_service" class="text-[10px] text-gray-500 dark:text-gray-400 font-mono" x-text="(resource.route_service || resource.container_name || resource.name || '—') + (d.target_port ? ':' + d.target_port : '')"></span>
                                 </td>
                                 <td class="px-3 py-2.5">
                                     <span class="text-[10px] px-1.5 py-0.5 rounded-full"
@@ -399,14 +399,14 @@
             <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">{{ t('resources_detail.internal_network') }}</h3>
             <p class="text-[10px] text-gray-400 mb-2">{{ t('resources_detail.internal_network_hint') }}</p>
             <div class="space-y-1.5">
-                <template x-for="p in (resource.ports || [])" :key="p.name">
+                <template x-for="a in internalAddresses" :key="a.address">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2">
-                            <span class="text-[10px] text-gray-500 w-20" x-text="p.name"></span>
+                            <span class="text-[10px] text-gray-500 w-20 truncate" :title="a.name" x-text="a.name"></span>
                             <code class="text-xs font-mono bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-2.5 py-1 rounded-lg"
-                                  x-text="resource.container_name + ':' + p.container"></code>
+                                  x-text="a.address"></code>
                         </div>
-                        <button @click="copyText(resource.container_name + ':' + p.container)"
+                        <button @click="copyText(a.address)"
                                 class="text-[10px] px-2 py-1 text-gray-500 hover:text-gray-300 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded transition-colors">{{ t('common.copy') }}</button>
                     </div>
                 </template>
@@ -505,7 +505,7 @@
                     <span x-show="resource.compose_content" class="text-[10px] text-gray-400 bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">{{ t('resources_detail.raw') }}</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button x-show="!resource.compose_content && gitConfig.git_source_id && gitConfig.git_repo_url"
+                    <button x-show="!resource.compose_content && gitConfig.git_repo_url && gitSources.find(s => s.id === gitConfig.git_source_id)?.type === 'github-app'"
                             @click.stop="loadComposeFromGit()" :disabled="loadingCompose"
                             class="px-2 py-1 text-xs bg-blue-100 dark:bg-blue-600/20 text-blue-600 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-600/30 rounded transition-colors">
                         <span x-text="loadingCompose ? '{{ t('common.loading') }}' : '{{ t('resources_detail.load_from_git') }}'"></span>
@@ -1293,7 +1293,7 @@ NODE_ENV=production"></textarea>
         <div x-show="composeServices.length <= 1" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800/50 rounded-xl p-5">
             <div class="flex items-center justify-between mb-4">
                 <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('resources_detail.domains') }}</h3>
-                <button @click="newDomainComposeService = ''; showAddDomain = true"
+                <button @click="newDomainComposeService = ''; newDomainTarget = ''; showAddDomain = true"
                         class="px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-100 dark:bg-blue-600/20 text-blue-600 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-600/30 transition-colors">
                     {{ t('resources_detail.add_domain_btn') }}
                 </button>
@@ -1375,7 +1375,7 @@ NODE_ENV=production"></textarea>
                                 </template>
                             </p>
                         </div>
-                        <button @click="newDomainComposeService = cs.name; showAddDomain = true"
+                        <button @click="newDomainComposeService = cs.name; newDomainTarget = ''; showAddDomain = true"
                                 class="px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-100 dark:bg-blue-600/20 text-blue-600 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-600/30 transition-colors">
                             {{ t('resources_detail.add_domain_btn') }}
                         </button>
@@ -1400,6 +1400,7 @@ NODE_ENV=production"></textarea>
                                             <div class="flex items-center gap-2">
                                                 <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/></svg>
                                                 <a :href="'https://' + d.domain" target="_blank" class="text-blue-600 dark:text-blue-400 hover:underline font-mono text-xs" x-text="d.domain"></a>
+                                                <span x-show="!d.compose_service" class="text-[10px] text-gray-400 bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">{{ t('resources_detail.domain_target_auto') }}</span>
                                                 <span x-show="d.is_generated" class="text-[10px] text-gray-400 bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">{{ t('resources_detail.auto') }}</span>
                                             </div>
                                         </td>
@@ -1456,7 +1457,10 @@ NODE_ENV=production"></textarea>
                                     <a :href="'https://' + d.domain" target="_blank" class="text-blue-600 dark:text-blue-400 hover:underline" x-text="d.domain"></a>
                                     <span class="text-xs text-amber-600 ml-2">→ <span class="font-mono" x-text="d.compose_service"></span></span>
                                 </div>
-                                <button @click="removeDomain(d.id)" class="text-xs text-red-500 hover:text-red-700">{{ t('resources_detail.delete') }}</button>
+                                <div class="flex items-center gap-3">
+                                    <button @click="openEditDomain(d)" class="text-xs text-blue-600 dark:text-blue-400 hover:underline">{{ t('resources_detail.edit') }}</button>
+                                    <button @click="removeDomain(d.id)" class="text-xs text-red-500 hover:text-red-700">{{ t('resources_detail.delete') }}</button>
+                                </div>
                             </div>
                         </template>
                     </div>
@@ -1567,9 +1571,23 @@ NODE_ENV=production"></textarea>
                 </div>
                 <div class="grid grid-cols-2 gap-4">
                     <div>
+                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{{ t('resources_detail.deploy_strategy') }}</label>
+                        <select x-model="gitConfig.deploy_strategy"
+                                class="w-full px-3 py-2 text-sm bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 dark:text-white">
+                            <option value="branch">{{ t('resources_detail.strategy_branch') }}</option>
+                            <option value="tag">{{ t('resources_detail.strategy_tag') }}</option>
+                        </select>
+                    </div>
+                    <div x-show="gitConfig.deploy_strategy !== 'tag'">
                         <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{{ t('resources_detail.branch') }}</label>
                         <input type="text" x-model="gitConfig.git_branch" placeholder="main"
                                class="w-full px-3 py-2 text-sm bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 dark:text-white">
+                    </div>
+                    <div x-show="gitConfig.deploy_strategy === 'tag'">
+                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{{ t('resources_detail.tag_pattern') }}</label>
+                        <input type="text" x-model="gitConfig.git_tag_pattern" placeholder="v*"
+                               class="w-full px-3 py-2 text-sm bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 dark:text-white font-mono">
+                        <p class="text-xs text-gray-400 mt-0.5">{{ t('resources_detail.tag_pattern_hint') }}</p>
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{{ t('resources_detail.build_strategy') }}</label>
@@ -1591,7 +1609,7 @@ NODE_ENV=production"></textarea>
                     <select x-model="gitConfig.git_source_id"
                             class="w-full px-3 py-2 text-sm bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 dark:text-white">
                         <option value="">{{ t('resources_detail.none_public_repo') }}</option>
-                        <template x-for="s in gitSources" :key="s.id"><option :value="s.id" x-text="s.name + ' (' + s.source_type + ')'"></option></template>
+                        <template x-for="s in gitSources" :key="s.id"><option :value="s.id" x-text="s.name + ' (' + s.type + ')'" :selected="s.id === gitConfig.git_source_id"></option></template>
                     </select>
                 </div>
                 <div class="pt-2 border-t border-gray-100 dark:border-gray-800">
@@ -1679,7 +1697,7 @@ NODE_ENV=production"></textarea>
             <div class="flex items-start justify-between gap-3">
                 <div>
                     <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('resources_detail.compose_in_git') }}</h3>
-                    <p class="text-xs text-gray-400 mt-0.5">{{ t('resources_detail.compose_live_read_prefix') }} <span class="font-mono" x-text="gitConfig.git_branch || 'main'"></span>. {{ t('resources_detail.compose_live_read_suffix') | safe }}</p>
+                    <p class="text-xs text-gray-400 mt-0.5">{{ t('resources_detail.compose_live_read_prefix') }} <span class="font-mono" x-text="savedDeployStrategy === 'tag' ? (gitConfig.last_deployed_tag || '—') : (gitConfig.git_branch || 'main')"></span>. {{ t('resources_detail.compose_live_read_suffix') | safe }}</p>
                 </div>
                 <div class="flex gap-2 shrink-0">
                     <button @click="loadGitCompose()" :disabled="gitComposeLoading"
@@ -1700,10 +1718,30 @@ NODE_ENV=production"></textarea>
             <p x-show="!gitComposePreview && !gitComposeLoading" class="text-xs text-gray-500">{{ t('resources_detail.compose_refresh_hint') | safe }}</p>
         </div>
         <!-- Deploy Now -->
-        <div x-show="gitConfig.git_repo_url" class="flex justify-end">
+        <div x-show="gitConfig.git_repo_url && savedDeployStrategy !== 'tag'" class="flex justify-end">
             <button @click="manualDeploy()" class="px-4 py-2 text-sm font-medium bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
                 {{ t('resources_detail.deploy_now') }}
             </button>
+        </div>
+        <div x-show="gitConfig.git_repo_url && savedDeployStrategy === 'tag'"
+             class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800/50 rounded-xl p-5">
+            <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">{{ t('resources_detail.deploy_existing_tag') }}</h3>
+            <div class="flex items-center gap-2">
+                <select x-model="deployTag" :disabled="gitTagsLoading" class="flex-1 px-3 py-2 text-sm bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 dark:text-white">
+                    <option value="" x-text="gitTagsLoading ? '{{ t('common.loading') }}' : '{{ t('resources_detail.select_tag') }}'"></option>
+                    <template x-for="tag in gitTags" :key="tag"><option :value="tag" x-text="tag"></option></template>
+                </select>
+                <button @click="loadGitTags()" :disabled="gitTagsLoading"
+                        class="px-3 py-2 text-xs font-medium rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+                    {{ t('resources_detail.refresh') }}
+                </button>
+                <button @click="deployGitTag(deployTag)" :disabled="!deployTag"
+                        class="px-4 py-2 text-sm font-medium bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50">
+                    {{ t('resources_detail.deploy_now') }}
+                </button>
+            </div>
+            <p x-show="gitTagsError" class="text-xs text-red-600 dark:text-red-400 mt-2" x-text="gitTagsError"></p>
+            <p x-show="gitTagsLoaded && !gitTagsError && !gitTags.length" class="text-xs text-gray-400 mt-2">{{ t('resources_detail.no_matching_tags') }}</p>
         </div>
     </div>
 
@@ -1742,8 +1780,10 @@ NODE_ENV=production"></textarea>
                                   x-text="stateLabel(dep.status).charAt(0).toUpperCase() + stateLabel(dep.status).slice(1)"></span>
                             <span x-show="dep.commit_sha" class="text-xs font-mono text-gray-500" x-text="(dep.commit_sha || '').substring(0,8)"></span>
                             <span class="text-xs px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-500" x-text="dep.triggered_by"></span>
-                            <span x-show="dep.branch" class="text-xs text-gray-400" x-text="dep.branch"></span>
-                            <svg class="w-4 h-4 text-gray-400 ml-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                            <span x-show="dep.branch" class="text-xs text-gray-400" x-text="(dep.ref_type === 'tag' ? '{{ t('resources_detail.tag') }}: ' : '') + dep.branch"></span>
+                            <button x-show="dep.ref_type === 'tag' && dep.status !== 'building' && dep.status !== 'pending'" @click.stop="deployGitTag(dep.branch)"
+                                    class="ml-auto px-3 py-1 text-xs font-medium rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">{{ t('resources_detail.deploy_tag_again') }}</button>
+                            <svg class="w-4 h-4 text-gray-400" :class="dep.ref_type === 'tag' && dep.status !== 'building' && dep.status !== 'pending' ? '' : 'ml-auto'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                         </div>
                         <div x-show="dep.commit_message" class="text-sm text-gray-700 dark:text-gray-300 truncate mb-1" x-text="dep.commit_message"></div>
                         <div class="text-xs text-gray-500 flex items-center gap-3">
@@ -1768,7 +1808,7 @@ NODE_ENV=production"></textarea>
                 </div>
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
                     <div><span class="text-gray-500 block">{{ t('resources_detail.commit') }}</span><span class="font-mono text-gray-300" x-text="(selectedDeploy?.commit_sha || '-').substring(0,12)"></span></div>
-                    <div><span class="text-gray-500 block">{{ t('resources_detail.branch') }}</span><span class="text-gray-300" x-text="selectedDeploy?.branch || '-'"></span></div>
+                    <div><span class="text-gray-500 block" x-text="selectedDeploy?.ref_type === 'tag' ? '{{ t('resources_detail.tag') }}' : '{{ t('resources_detail.branch') }}'"></span><span class="text-gray-300" x-text="selectedDeploy?.branch || '-'"></span></div>
                     <div><span class="text-gray-500 block">{{ t('resources_detail.triggered_by') }}</span><span class="text-gray-300" x-text="selectedDeploy?.triggered_by || '-'"></span></div>
                     <div><span class="text-gray-500 block">{{ t('resources_detail.duration') }}</span><span class="text-gray-300" x-text="(selectedDeploy?.duration_secs || 0) + 's'"></span></div>
                     <div><span class="text-gray-500 block">{{ t('resources_detail.started') }}</span><span class="text-gray-300" x-text="selectedDeploy?.started_at || '-'"></span></div>
@@ -2127,6 +2167,17 @@ NODE_ENV=production"></textarea>
                 </div>
                 <p class="text-xs text-gray-400 mt-1">{{ t('resources_detail.domain_supports_hint') }}</p>
             </div>
+            <div x-show="domainTargets(newDomainComposeService).length > 1" x-cloak>
+                <label class="block text-sm text-gray-600 dark:text-gray-400 mb-1">{{ t('resources_detail.domain_target') }}</label>
+                <select x-model="newDomainTarget"
+                        class="w-full px-3 py-2 text-sm bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 dark:text-white">
+                    <option value="" x-text="domainAutoLabel(newDomainComposeService)"></option>
+                    <template x-for="o in domainTargets(newDomainComposeService)" :key="o.value">
+                        <option :value="o.value" x-text="o.label"></option>
+                    </template>
+                </select>
+                <p class="text-xs text-gray-400 mt-1">{{ t('resources_detail.domain_target_hint') }}</p>
+            </div>
             <div x-show="newDomainName.includes('/') && !/^https?:\/\/[^\/]+\/?$/.test(newDomainName.trim())" x-cloak
                  class="pt-1 border-t border-gray-100 dark:border-gray-800">
                 <label class="flex items-start gap-2 cursor-pointer pt-3">
@@ -2146,7 +2197,7 @@ NODE_ENV=production"></textarea>
                 </p>
             </div>
             <div class="flex justify-end gap-2 pt-2">
-                <button @click="showAddDomain = false; newDomainComposeService = ''; newDomainStripPrefix = true" class="px-4 py-2 text-sm text-gray-500">{{ t('common.cancel') }}</button>
+                <button @click="showAddDomain = false; newDomainComposeService = ''; newDomainTarget = ''; newDomainStripPrefix = true" class="px-4 py-2 text-sm text-gray-500">{{ t('common.cancel') }}</button>
                 <button @click="addDomain()" class="px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">{{ t('resources_detail.add') }}</button>
             </div>
         </div>
@@ -2163,6 +2214,17 @@ NODE_ENV=production"></textarea>
                 <input type="text" x-model="editPathPrefix" placeholder="{{ t('resources_detail.path_prefix_placeholder') }}"
                        class="w-full px-3 py-2 text-sm bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 dark:text-white font-mono">
                 <p class="text-xs text-gray-400 mt-1">{{ t('resources_detail.path_prefix_hint') }}</p>
+            </div>
+            <div x-show="domainTargets('').length > 1" x-cloak>
+                <label class="block text-sm text-gray-600 dark:text-gray-400 mb-1">{{ t('resources_detail.domain_target') }}</label>
+                <select x-model="editTarget"
+                        class="w-full px-3 py-2 text-sm bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 dark:text-white">
+                    <option value="" x-text="domainAutoLabel('')"></option>
+                    <template x-for="o in domainTargets('')" :key="o.value">
+                        <option :value="o.value" x-text="o.label"></option>
+                    </template>
+                </select>
+                <p class="text-xs text-gray-400 mt-1">{{ t('resources_detail.domain_target_hint') }}</p>
             </div>
             <div x-show="editPathPrefix && editPathPrefix !== '/'" class="pt-1 border-t border-gray-100 dark:border-gray-800">
                 <label class="flex items-start gap-2 cursor-pointer pt-3">
@@ -2443,7 +2505,7 @@ function resourceDetail(id) {
         expandedBackupGroups: {},
         clusterInfo: null,
         scaleInfo: null, scaleApplying: false, availableServers: [],
-        domains: [], showAddDomain: false, newDomainName: '', newDomainComposeService: '', newDomainStripPrefix: true,
+        domains: [], showAddDomain: false, newDomainName: '', newDomainComposeService: '', newDomainTarget: '', editTarget: '', editTargetWas: '', newDomainStripPrefix: true,
         showEditDomain: false, editingDomain: null, editPathPrefix: '', editStripPrefix: true,
         composeServices: [],
         selectedComposeService: '',
@@ -2453,7 +2515,8 @@ function resourceDetail(id) {
         showDeleteModal: false, deleteConfirmName: '', deleteVolumes: false, deleteBackups: false, deletePassword: '', deleting: false, requirePwOnDelete: true,
         showDeleteDbModal: false, deleteDbName: '', deleteDbConfirm: '', deleteDbPassword: '', deleteDbBackups: false, deletingDb: false,
         showCompose: false, editingName: false, editName: '', loadingCompose: false, gitComposeContent: '',
-        gitConfig: { git_repo_url: '', git_branch: 'main', git_source_id: '', build_strategy: 'dockerfile', webhook_secret: '', root_path: '', watch_paths: '', compose_path: '' },
+        gitConfig: { git_repo_url: '', git_branch: 'main', git_source_id: '', build_strategy: 'dockerfile', webhook_secret: '', root_path: '', watch_paths: '', compose_path: '', deploy_strategy: 'branch', git_tag_pattern: '', last_deployed_tag: '' },
+        savedDeployStrategy: 'branch', gitTags: [], gitTagsLoading: false, gitTagsLoaded: false, gitTagsError: '', deployTag: '',
         gitComposePreview: '', gitComposeLoading: false, reloadingCompose: false,
         gitSources: [], showWebhookSecret: false,
         serviceDeps: [], depCandidates: [], newDepId: '',
@@ -2518,15 +2581,31 @@ function resourceDetail(id) {
             }
             return Array.from(seen.values());
         },
+        // Addresses inside the Docker network. Each service of a stack runs in a
+        // container of its own; replicas share one address, listed once.
+        get internalAddresses() {
+            const seen = new Map();
+            for (const p of this.resource.ports || []) {
+                const cs = this.composeServices.length > 1 && this.composeServices.find(s => s.name === p.compose_service);
+                const address = (cs?.container_name || this.resource.container_name) + ':' + p.container;
+                if (!seen.has(address)) seen.set(address, { name: cs ? cs.name : p.name, address });
+            }
+            return [...seen.values()];
+        },
+        // The domains shown next to a port row: those that go to that port.
         domainsForPort(p, i) {
-            if (p && p.compose_service) return this.domainsForService(p.compose_service);
-            // Single-service stack: show the domains on the port they route to
-            // (RabbitMQ: management, not amqp); the first row as a fallback.
             const route = this.resource.route_port;
-            const onRow = route != null && this.logicalPorts.some(r => r.container === route)
-                ? p.container === route
-                : i === 0;
-            return onRow ? (this.domains || []) : [];
+            const ports = this.logicalPorts;
+            return (this.domains || []).filter(d => {
+                const service = d.compose_service || this.resource.route_service;
+                if (p.compose_service && p.compose_service !== service) return false;
+                const has = port => port != null && ports.some(r => r.container === port && (!r.compose_service || r.compose_service === service));
+                if (has(d.target_port)) return p.container === d.target_port;
+                // Bound to a compose service without a port: on each of its rows.
+                if (p.compose_service && d.compose_service) return true;
+                // RabbitMQ: management, not amqp; the first row as a fallback.
+                return has(route) ? p.container === route : i === 0;
+            });
         },
         get replicaCount() {
             return (this.scaleInfo?.replicas) || this.resource.replicas || 1;
@@ -3866,8 +3945,9 @@ function resourceDetail(id) {
             if(!this.newDomainName.trim()){toast('{{ t('resources_detail.toast_domain_required') }}','error');return;}
             const body = { domain: this.newDomainName, service_id: this.id, strip_prefix: this.newDomainStripPrefix };
             if (this.newDomainComposeService) body.compose_service = this.newDomainComposeService;
+            if (this.newDomainTarget) Object.assign(body, this.domainTargetFields(this.newDomainTarget));
             try { await api('/api/v1/domains',{method:'POST',body:JSON.stringify(body)});
-                toast('{{ t('resources_detail.toast_domain_added') }}'); this.showAddDomain=false; this.newDomainName=''; this.newDomainComposeService=''; this.newDomainStripPrefix=true; await this.loadDomains();
+                toast('{{ t('resources_detail.toast_domain_added') }}'); this.showAddDomain=false; this.newDomainName=''; this.newDomainComposeService=''; this.newDomainTarget=''; this.newDomainStripPrefix=true; await this.loadDomains();
             } catch(e){toast(e.message,'error');}
         },
         async removeDomain(domainId) { if(!confirm('{{ t('resources_detail.confirm_remove_domain') }}'))return; try{await api('/api/v1/domains/'+domainId,{method:'DELETE'}); toast('{{ t('resources_detail.toast_domain_removed') }}'); await this.loadDomains();}catch(e){toast(e.message,'error');} },
@@ -3883,7 +3963,30 @@ function resourceDetail(id) {
             if(!confirm('{{ t('resources_detail.confirm_deactivate_domain') }}'.replace('%{name}', domainName)))return;
             await this.deactivateDomain(domainId);
         },
+        // What a domain can be sent to: every TCP port of the service, or of one
+        // compose service. The value is "service|port", "" is Pier's own choice.
+        domainTargets(service) {
+            const seen = new Set();
+            return this.logicalPorts.filter(p => p.protocol !== 'udp' && (!service || !p.compose_service || p.compose_service === service))
+                .map(p => ({ value: (p.compose_service || '') + '|' + p.container, label: (p.compose_service || p.name) + ' : ' + p.container }))
+                .filter(o => !seen.has(o.value) && seen.add(o.value));
+        },
+        domainAutoLabel(service) {
+            const auto = '{{ t('resources_detail.domain_target_auto') }}';
+            const port = this.resource.route_port;
+            if (!port || (service && service !== this.resource.route_service)) return auto;
+            return auto + ' → ' + (this.resource.route_service ? this.resource.route_service + ' : ' : '') + port;
+        },
+        domainTargetFields(value) {
+            const [service, port] = value.split('|');
+            return { compose_service: service || '', target_port: Number(port) || 0 };
+        },
         openEditDomain(d) {
+            const targets = this.domainTargets('');
+            const own = targets.filter(o => o.value.startsWith((d.compose_service || '') + '|'));
+            const exact = d.target_port && targets.find(o => o.value.endsWith('|' + d.target_port) && (!d.compose_service || own.includes(o)));
+            this.editTarget = exact ? exact.value : (d.compose_service && own.length ? own[0].value : '');
+            this.editTargetWas = this.editTarget;
             this.editingDomain = d;
             this.editPathPrefix = d.path_prefix || (d.domain.includes('/') ? '/' + d.domain.split('/').slice(1).join('/') : '');
             this.editStripPrefix = d.strip_prefix !== false;
@@ -3895,6 +3998,7 @@ function resourceDetail(id) {
                 path_prefix: this.editPathPrefix || '',
                 strip_prefix: this.editStripPrefix,
             };
+            if (this.editTarget !== this.editTargetWas) Object.assign(body, this.domainTargetFields(this.editTarget));
             try {
                 await api('/api/v1/domains/'+this.editingDomain.id, {method:'PUT', body: JSON.stringify(body)});
                 toast('{{ t('resources_detail.toast_domain_updated') }}');
@@ -3916,7 +4020,11 @@ function resourceDetail(id) {
             }
             return this.composeServicesLoad;
         },
-        domainsForService(name) { return (this.domains || []).filter(d => d.compose_service === name); },
+        // A domain on Automatic is listed under the service it opens.
+        domainsForService(name) {
+            const auto = this.resource.route_service || this.composeServices[0]?.name;
+            return (this.domains || []).filter(d => (d.compose_service || auto) === name);
+        },
         get orphanedDomains() {
             const known = new Set((this.composeServices || []).map(s => s.name));
             return (this.domains || []).filter(d => d.compose_service && !known.has(d.compose_service));
@@ -3924,7 +4032,7 @@ function resourceDetail(id) {
         async loadGitConfig() {
             try {
                 const cfg = await fetch('/api/v1/resources/'+this.id+'/git').then(r=>r.ok?r.json():null);
-                if(cfg) { this.gitConfig = { git_repo_url: cfg.git_repo_url||'', git_branch: cfg.git_branch||'main', git_source_id: cfg.git_source_id||'', build_strategy: cfg.build_strategy||'dockerfile', webhook_secret: cfg.webhook_secret||'', root_path: cfg.root_path||'', watch_paths: cfg.watch_paths||'', compose_path: cfg.compose_path||'' }; }
+                if(cfg) { this.gitConfig = { git_repo_url: cfg.git_repo_url||'', git_branch: cfg.git_branch||'main', git_source_id: cfg.git_source_id||'', build_strategy: cfg.build_strategy||'dockerfile', webhook_secret: cfg.webhook_secret||'', root_path: cfg.root_path||'', watch_paths: cfg.watch_paths||'', compose_path: cfg.compose_path||'', deploy_strategy: cfg.deploy_strategy||'branch', git_tag_pattern: cfg.git_tag_pattern||'', last_deployed_tag: cfg.last_deployed_tag||'' }; this.savedDeployStrategy = this.gitConfig.deploy_strategy; if(this.savedDeployStrategy === 'tag' && this.tab === 'git') this.loadGitTags(); }
                 this.gitSources = await fetch('/api/v1/sources').then(r=>r.ok?r.json():[]).catch(()=>[]);
                 this.loadDeps();
             } catch{}
@@ -3960,12 +4068,35 @@ function resourceDetail(id) {
                 const res = await api('/api/v1/resources/'+this.id+'/git',{method:'PUT',body:JSON.stringify(this.gitConfig)});
                 if(res.webhook_secret) this.gitConfig.webhook_secret = res.webhook_secret;
                 toast('{{ t('resources_detail.toast_git_config_saved') }}');
+                this.savedDeployStrategy = this.gitConfig.deploy_strategy;
+                if(this.savedDeployStrategy === 'tag') this.loadGitTags();
+            } catch(e){toast(e.message,'error');}
+        },
+        async loadGitTags() {
+            this.gitTagsLoading = true;
+            this.gitTagsError = '';
+            try {
+                const res = await api('/api/v1/resources/'+this.id+'/git/tags');
+                this.gitTags = res.tags || [];
+            } catch(e) { this.gitTags = []; this.gitTagsError = e.message; }
+            if(!this.gitTags.includes(this.deployTag)) this.deployTag = '';
+            this.gitTagsLoaded = true;
+            this.gitTagsLoading = false;
+        },
+        async deployGitTag(tag) {
+            if(!confirm('{{ t('resources_detail.confirm_deploy_tag') }}\n\n' + tag))return;
+            try {
+                await api('/api/v1/resources/'+this.id+'/deploy',{method:'POST',body:JSON.stringify({tag})});
+                toast('{{ t('resources_detail.toast_deploy_started') }}');
+                this.tab = 'deployments';
+                this.selectedDeploy = null;
+                this.pollDeployStatus();
             } catch(e){toast(e.message,'error');}
         },
         async manualDeploy() {
             if(!confirm('{{ t('resources_detail.confirm_manual_deploy') }}'))return;
             try {
-                await api('/api/v1/resources/'+this.id+'/deploy',{method:'POST',body:JSON.stringify({branch:this.gitConfig.git_branch})});
+                await api('/api/v1/resources/'+this.id+'/deploy',{method:'POST',body:'{}'});
                 toast('{{ t('resources_detail.toast_deploy_started') }}');
                 this.tab = 'deployments';
                 this.selectedDeploy = null;
@@ -4016,7 +4147,7 @@ function resourceDetail(id) {
             try {
                 // Extract repo name from URL: https://github.com/user/repo.git → user/repo
                 let repo = this.gitConfig.git_repo_url.replace('https://github.com/', '').replace('.git', '');
-                const branch = this.gitConfig.git_branch || 'main';
+                const branch = (this.savedDeployStrategy === 'tag' && this.gitConfig.last_deployed_tag) || this.gitConfig.git_branch || 'main';
                 const buildStrategy = this.gitConfig.build_strategy || 'dockerfile';
                 const filePath = buildStrategy === 'docker-compose' ? 'docker-compose.yml' : 'Dockerfile';
 
@@ -4053,7 +4184,7 @@ function resourceDetail(id) {
         },
         async deployAndWatch() {
             try {
-                await api('/api/v1/resources/'+this.id+'/deploy', { method: 'POST', body: JSON.stringify({ branch: this.gitConfig.git_branch || 'main' }) });
+                await api('/api/v1/resources/'+this.id+'/deploy', { method: 'POST', body: '{}' });
                 toast('{{ t('resources_detail.toast_deploy_started') }}');
                 this.tab = 'deployments';
                 this.selectedDeploy = null;

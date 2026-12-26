@@ -563,12 +563,12 @@ resources_create:
   railpack_first_build_body: "Railpack descarga dependencias y compila tu proyecto desde el código fuente. Uso máximo de RAM: Node ~3 GB, Python ~4 GB, Rust ~8 GB. El contenedor buildkit conserva la caché de capas entre compilaciones, por lo que los despliegues posteriores son mucho más rápidos."
   railpack_low_ram_title: "Tu servidor solo tiene %{ram} GB de RAM"
   railpack_low_ram_body: 'Las compilaciones de Railpack probablemente fallarán con errores de falta de memoria en este host. Recomendado: <strong>4 GB+ de RAM</strong> (8 GB para proyectos Rust). Alternativas más ligeras que funcionan bien en VPS pequeños: <a href="/resources/new/dockerfile" class="underline hover:no-underline">Dockerfile</a>, <a href="/resources/new/docker-image" class="underline hover:no-underline">Docker Image</a>, o <a href="/resources/new/docker-compose" class="underline hover:no-underline">Docker Compose</a>.'
-  railpack_pick_github: Elige de una GitHub App conectada
+  railpack_pick_github: "Elige de una fuente de Git conectada"
   railpack_pick_github_note: (opcional — déjalo en blanco para repositorios públicos)
-  github_app_source_label: Fuente de GitHub App
+  github_app_source_label: "Fuente de Git"
   source_none_option: "— Ninguna (repositorio público, o pega la URL abajo) —"
   add_source_button: + Añadir
-  railpack_no_sources: 'No hay fuentes de GitHub App configuradas. <a href="/sources" class="underline">Conecta una</a> para desplegar repositorios privados.'
+  railpack_no_sources: 'No hay fuentes de Git configuradas. <a href="/sources" class="underline">Conecta una</a> para desplegar repositorios privados.'
   repository_label: Repositorio
   select_repository_option: Selecciona un repositorio...
   private_suffix: (privado)
@@ -588,14 +588,14 @@ resources_create:
   node_primary: Primario
   node_replica: Réplica
   local_suffix: (local)
-  select_github_app_label: Selecciona una GitHub App
-  select_github_app_source_option: Selecciona una fuente de GitHub App...
-  wizard_no_sources: 'No hay fuentes de GitHub App. <a href="/sources" class="underline">Conecta una primero</a>.'
+  select_github_app_label: "Selecciona una fuente"
+  select_github_app_source_option: "Selecciona una fuente..."
+  wizard_no_sources: 'No hay fuentes de Git: hace falta una GitHub App o un token de acceso. <a href="/sources" class="underline">Conecta una primero</a>.'
   pick_from_list_button: Elegir de la lista
   enter_url_manually_button: Introducir URL manualmente
   already_deployed_suffix: "— ya desplegado"
   change_repos_github: Cambiar Repositorios en GitHub ↗
-  manual_url_hint: Debe ser un repositorio al que pueda acceder la instalación de tu GitHub App. La autenticación usa la fuente seleccionada arriba.
+  manual_url_hint: "La fuente seleccionada debe tener acceso a este repositorio. Se clona con sus credenciales."
   configuration_heading: Configuración
   branch_label: Rama
   loading_branches: Cargando ramas...
@@ -623,7 +623,7 @@ resources_create:
   btn_deploy: Desplegar
   toast_load_failed: No se pudo cargar la plantilla
   toast_name_required: El nombre es obligatorio
-  toast_select_source_first: Selecciona primero una fuente de GitHub App
+  toast_select_source_first: "Selecciona primero una fuente"
   err_invalid_url: Introduce una URL HTTPS completa como
   toast_repo_url_invalid: La URL del repositorio no es válida
   toast_deployed_success: desplegado correctamente
@@ -910,6 +910,17 @@ resources_detail:
   git_configuration: Configuración de Git
   repository_url: URL del repositorio
   branch: Rama
+  deploy_strategy: Desplegar con
+  strategy_branch: Push a una rama
+  strategy_tag: Push de una etiqueta
+  tag: Etiqueta
+  tag_pattern: Nombre o patrón de etiqueta
+  tag_pattern_hint: "v*, frontend-v* o * para cualquier etiqueta. Las rutas observadas no se aplican a las etiquetas. GitHub no envía el webhook si se suben más de tres etiquetas a la vez; en GitLab, activa Tag push events en el webhook."
+  deploy_existing_tag: Desplegar una etiqueta existente
+  select_tag: Selecciona una etiqueta
+  no_matching_tags: El repositorio no tiene etiquetas que coincidan con el patrón.
+  deploy_tag_again: Desplegar de nuevo
+  confirm_deploy_tag: ¿Desplegar esta etiqueta ahora?
   build_strategy: Estrategia de construcción
   git_source_optional: Fuente de Git (opcional)
   none_public_repo: Ninguna (repositorio público)
@@ -1006,6 +1017,9 @@ resources_detail:
   strip_unchecked_text_prefix: el backend recibe
   strip_unchecked_text_suffix: tal cual. Usa esto cuando el propio router de tu backend escucha en esa ruta (bots con webhook estilo Telegram).
   edit_domain: Editar dominio
+  domain_target: "Dirigir a"
+  domain_target_auto: "Automático"
+  domain_target_hint: "El servicio y el puerto que abre el dominio. En automático se elige el puerto web y se omiten las bases de datos."
   path_prefix: Prefijo de ruta
   path_prefix_placeholder: /api/v1 (o vacío)
   path_prefix_hint: Enruta solo las solicitudes que coincidan con esta ruta. Vacío = todo el host.
@@ -1235,12 +1249,33 @@ sources_detail:
   created: Creada
   repositories: Repositorios
   repositories_accessible: Repositorios accesibles a través de esta GitHub App.
+  repositories_accessible_token: "Repositorios que esta fuente puede abrir."
   refresh: Actualizar
   private: privado
   no_repositories: No hay repositorios. Haz clic en Actualizar o actualiza la instalación.
+  no_repositories_token: "No hay repositorios. Comprueba a qué repositorios tiene acceso el token y pulsa «Actualizar»."
   installation_required: Instalación obligatoria
   installation_required_note: Esta GitHub App necesita instalarse en tus repositorios. Tras la instalación, el ID de instalación se guardará automáticamente mediante webhook.
   install_on_repositories: Instalar en repositorios
+  new_token: "Token nuevo"
+  new_token_keep: "déjalo vacío para conservar el actual"
+  new_token_none: "sin token, solo repositorios públicos"
+  new_token_hint: "Pega uno nuevo si el anterior caducó o se regeneró. Los servicios lo usan desde el próximo despliegue."
+  public_repositories_note: "Repositorios públicos. GitHub los abre a cualquier token, aunque se haya creado para otros repositorios."
+  webhook: "Webhook"
+  webhook_note: "Con un webhook, GitHub o GitLab avisa a Pier de cada push y los servicios se despliegan solos. Añádelo una vez por repositorio: sirve para todos los servicios de esta fuente."
+  webhook_add: "Añadir webhook"
+  webhook_github_open: "El webhook va en los ajustes del propio repositorio, no de la cuenta: Settings → Webhooks → Add webhook. El enlace «Añadir webhook» junto a cada repositorio de abajo abre esa página."
+  webhook_gitlab_open: "El webhook va en los ajustes del propio proyecto, no de la cuenta: Settings → Webhooks → Add new webhook. El enlace «Añadir webhook» junto a cada repositorio de abajo abre la página de webhooks."
+  webhook_fill: "Rellena el formulario tal como se muestra aquí, campo por campo."
+  webhook_type_hint: "No application/x-www-form-urlencoded, que viene preseleccionado: Pier solo lee JSON."
+  webhook_ssl_hint: "Este panel tiene un certificado autofirmado y, con la verificación, no llegaría ningún envío."
+  webhook_events_hint: "Ya está seleccionado. Incluye ramas y etiquetas."
+  webhook_tags_hint: "El segundo es para desplegar por etiqueta."
+  webhook_on: "Activado"
+  webhook_off: "Desactivado"
+  webhook_github_done: "Pulsa Add webhook. Una marca verde junto a él en la lista significa que GitHub llegó a este panel."
+  webhook_gitlab_done: "Pulsa Add webhook. Test → Push events en la lista envía una petición de prueba."
   resources: Recursos
   resources_note: Servicios desplegados usando esta fuente.
   col_name: Nombre
@@ -2479,14 +2514,17 @@ errors:
     dockerfile_content_required: El contenido del Dockerfile es obligatorio
     repository_url_required: La URL del repositorio es obligatoria
     webhook_secret_too_short: El secreto del webhook debe tener al menos %{min} caracteres. Déjalo vacío para generar uno seguro.
+    unknown_deploy_strategy: "Estrategia de despliegue desconocida: %{v}. Usa branch o tag."
+    invalid_tag_pattern: "Patrón de etiqueta no válido: %{v}"
+    tag_pattern_required: Indica un nombre o patrón de etiqueta, por ejemplo v*.
     ssh_deploy_key_required: La clave de despliegue SSH es obligatoria
     dockerfile_not_found_in_repo: "No se encontró el Dockerfile en '%{path}' del repositorio"
-    source_id_required_for_github_app: source_id es obligatorio para el despliegue con GitHub App
-    github_app_source_not_found: No se encontró la fuente de GitHub App %{source_id}
+    source_id_required_for_github_app: "source_id es obligatorio para desplegar desde una fuente de Git"
+    github_app_source_not_found: "No se encontró la fuente de Git %{source_id}"
     source_missing_app_id: A la fuente le falta app_id
     source_missing_installation_id: A la fuente le falta installation_id
     source_missing_private_key: A la fuente le falta private_key
-    github_app_requires_https: GitHub App requiere una URL HTTPS
+    github_app_requires_https: "La URL del repositorio debe empezar por https://"
     resource_not_found: No se encontró el recurso %{id}
     service_has_databases: El servicio tiene %{count} base(s) de datos. Elimínalas primero.
     no_compose_content: No se encontró contenido de compose
@@ -2579,6 +2617,7 @@ errors:
     already_registered: El dominio %{name} ya está registrado
     row_already_uses: Otra fila de dominio ya usa %{name}
     no_port_for_compose_service: "El servicio %{name} no tiene puerto asignado para el servicio de compose '%{service}'"
+    unknown_target_port: "El servicio no tiene el puerto %{port}"
   federation:
     peer_not_paired: "el peer %{server_id} no está emparejado para federación — establece su token en /servers/<id>"
     name_and_yaml_required: name y yaml son obligatorios
@@ -2793,6 +2832,8 @@ errors:
     deployment_not_in_progress: El despliegue no está en curso
     service_not_found: No se encontró el servicio %{v}
     git_not_configured: Git no está configurado para este servicio. Establece git_repo_url primero.
+    no_tag_deployed: Este servicio se despliega por etiquetas y aún no se ha desplegado ninguna. Sube una etiqueta que coincida o elige una en la pestaña Git.
+    invalid_ref: "Nombre de rama o etiqueta no válido: %{v}"
     service_not_found_in_project: "El servicio '%{v}' no se encontró en el proyecto"
   tasks:
     name_required: El nombre es obligatorio

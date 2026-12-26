@@ -299,6 +299,7 @@ pub fn api_router(state: SharedState) -> Router<SharedState> {
             "/resources/{id}/git",
             get(resources::get_git_config).put(resources::update_git_config),
         )
+        .route("/resources/{id}/git/tags", get(resources::list_git_tags))
         .route(
             "/resources/{id}/git-compose",
             get(resources::get_git_compose),
@@ -663,7 +664,12 @@ pub fn api_router(state: SharedState) -> Router<SharedState> {
         )
         // Git sources + S3 storages — admin-managed integrations.
         .route("/sources", get(sources::list).post(sources::create))
-        .route("/sources/{id}", get(sources::get).delete(sources::remove))
+        .route(
+            "/sources/{id}",
+            get(sources::get)
+                .put(sources::update)
+                .delete(sources::remove),
+        )
         .route("/sources/{id}/repos", get(sources::list_repos))
         .route(
             "/sources/{id}/branches/{*repo}",

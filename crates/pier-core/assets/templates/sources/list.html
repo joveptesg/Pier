@@ -58,8 +58,9 @@
                 <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ t('sources_list.modal_title') }}</h3>
                 <div>
                     <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-0.5">{{ t('sources_list.name_label') }}</label>
-                    <input x-model="newSource.name" type="text" placeholder="{{ t('sources_list.name_placeholder') }}"
+                    <input x-model="newSource.name" :class="tried && !String(newSource.name).trim() && '!border-red-500'" type="text" placeholder="{{ t('sources_list.name_placeholder') }}"
                            class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <p x-show="tried && !newSource.name" x-cloak class="text-xs text-red-600 dark:text-red-400 mt-1">{{ t('sources_list.err_name_required') }}</p>
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-0.5">{{ t('sources_list.type_label') }}</label>
@@ -77,8 +78,9 @@
                     <div class="space-y-4">
                         <div>
                             <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-0.5">{{ t('sources_list.base_url_label') }}</label>
-                            <input x-model="newSource.url" type="text" placeholder="https://github.com/my-org"
+                            <input x-model="newSource.url" :class="tried && !String(newSource.url).trim() && '!border-red-500'" type="text" placeholder="https://github.com/my-org"
                                    class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <p x-show="tried && !newSource.url" x-cloak class="text-xs text-red-600 dark:text-red-400 mt-1">{{ t('sources_list.err_url_required') }}</p>
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-0.5">{{ t('sources_list.access_token_label') }} ({{ t('common.optional') }})</label>
@@ -92,17 +94,17 @@
                     <div class="space-y-4">
                         <div>
                             <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-0.5">{{ t('sources_list.app_id_label') }}</label>
-                            <input x-model="newSource.app_id" type="text" placeholder="123456"
+                            <input x-model="newSource.app_id" :class="tried && !String(newSource.app_id).trim() && '!border-red-500'" type="text" placeholder="123456"
                                    class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-gray-100 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-0.5">{{ t('sources_list.installation_id_label') }}</label>
-                            <input x-model="newSource.installation_id" type="text" placeholder="78901234"
+                            <input x-model="newSource.installation_id" :class="tried && !String(newSource.installation_id).trim() && '!border-red-500'" type="text" placeholder="78901234"
                                    class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-gray-100 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-0.5">{{ t('sources_list.private_key_label') }}</label>
-                            <textarea x-model="newSource.private_key" rows="3" placeholder="-----BEGIN RSA PRIVATE KEY-----&#10;..."
+                            <textarea x-model="newSource.private_key" :class="tried && !String(newSource.private_key).trim() && '!border-red-500'" rows="3" placeholder="-----BEGIN RSA PRIVATE KEY-----&#10;..."
                                       class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-gray-100 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
                         </div>
                         <p class="text-xs text-gray-500">{{ t('sources_list.github_app_help') }}</p>
@@ -120,7 +122,7 @@
                     </select>
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
-                    <button @click="showAdd = false" class="px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200">{{ t('common.cancel') }}</button>
+                    <button @click="showAdd = false; tried = false" class="px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200">{{ t('common.cancel') }}</button>
                     <button @click="addSource()" class="px-4 py-2 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors">{{ t('sources_list.save') }}</button>
                 </div>
             </div>
@@ -135,6 +137,7 @@ function sourcesData() {
         projects: [],
         loading: true,
         showAdd: false,
+        tried: false, // Save was pressed: mark the required fields left empty
         newSource: { name: '', type: 'github', url: '', token: '', app_id: '', installation_id: '', private_key: '', project_id: '' },
         async init() {
             try { this.projects = await fetch('/api/v1/projects').then(r => r.json()); } catch {}
@@ -145,22 +148,32 @@ function sourcesData() {
         },
         async addSource() {
             const s = this.newSource;
-            if (!s.name) { toast('{{ t('sources_list.err_name_required') }}', 'error'); return; }
+            this.tried = true;
+            if (!s.name.trim()) { toast('{{ t('sources_list.err_name_required') }}', 'error'); return; }
             if (s.type === 'github-app') {
                 if (!s.app_id || !s.installation_id || !s.private_key) {
                     toast('{{ t('sources_list.err_github_app_required') }}', 'error'); return;
                 }
                 s.url = 'https://github.com';
-            } else if (!s.url) {
+            } else if (!s.url.trim()) {
                 toast('{{ t('sources_list.err_url_required') }}', 'error'); return;
             }
             try {
                 await api('/api/v1/sources', {
                     method: 'POST',
-                    body: JSON.stringify(s),
+                    // An empty field is "not set": the API rejects '' for the
+                    // installation id and for the project.
+                    body: JSON.stringify({
+                        ...s,
+                        app_id: s.app_id || null,
+                        installation_id: Number(s.installation_id) || null,
+                        private_key: s.private_key || null,
+                        project_id: s.project_id || null,
+                    }),
                 });
                 toast('{{ t('sources_list.toast_added') }}');
                 this.showAdd = false;
+                this.tried = false;
                 this.newSource = { name: '', type: 'github', url: '', token: '', app_id: '', installation_id: '', private_key: '', project_id: '' };
                 await this.init();
             } catch (e) { toast(e.message, 'error'); }

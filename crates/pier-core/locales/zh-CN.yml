@@ -552,12 +552,12 @@ resources_create:
   railpack_first_build_body: "Railpack 会下载依赖项并从源代码编译您的项目。峰值内存占用：Node 约 3 GB，Python 约 4 GB，Rust 约 8 GB。buildkit 容器在多次构建之间保留层缓存，因此后续部署会快得多。"
   railpack_low_ram_title: "您的服务器只有 %{ram} GB 内存"
   railpack_low_ram_body: 'Railpack 构建在此主机上很可能会因内存不足错误而失败。推荐：<strong>4 GB 以上内存</strong>（Rust 项目需 8 GB）。在小型 VPS 上也能良好运行的轻量替代方案：<a href="/resources/new/dockerfile" class="underline hover:no-underline">Dockerfile</a>、<a href="/resources/new/docker-image" class="underline hover:no-underline">Docker Image</a> 或 <a href="/resources/new/docker-compose" class="underline hover:no-underline">Docker Compose</a>。'
-  railpack_pick_github: 从已连接的 GitHub App 中选择
+  railpack_pick_github: "从已连接的 Git 来源中选择"
   railpack_pick_github_note: （可选 — 公开仓库可留空）
-  github_app_source_label: GitHub App 来源
+  github_app_source_label: "Git 来源"
   source_none_option: "— 无（公开仓库，或在下方粘贴 URL）—"
   add_source_button: + 添加
-  railpack_no_sources: '未配置 GitHub App 来源。<a href="/sources" class="underline">连接一个</a>以部署私有仓库。'
+  railpack_no_sources: '未配置 Git 来源。<a href="/sources" class="underline">连接一个</a>以部署私有仓库。'
   repository_label: 仓库
   select_repository_option: 选择一个仓库…
   private_suffix: （私有）
@@ -577,14 +577,14 @@ resources_create:
   node_primary: 主节点
   node_replica: 副本
   local_suffix: （本地）
-  select_github_app_label: 选择一个 GitHub App
-  select_github_app_source_option: 选择一个 GitHub App 来源…
-  wizard_no_sources: '没有 GitHub App 来源。<a href="/sources" class="underline">请先连接一个</a>。'
+  select_github_app_label: "选择一个来源"
+  select_github_app_source_option: "选择一个来源…"
+  wizard_no_sources: '没有 Git 来源：需要 GitHub App 或访问令牌。<a href="/sources" class="underline">请先连接一个</a>。'
   pick_from_list_button: 从列表中选择
   enter_url_manually_button: 手动输入 URL
   already_deployed_suffix: "— 已部署"
   change_repos_github: 在 GitHub 上更改仓库 ↗
-  manual_url_hint: 必须是您的 GitHub App 安装可以访问的仓库。身份验证使用上方选择的来源。
+  manual_url_hint: "所选来源必须有权访问此仓库，克隆时使用其凭据。"
   configuration_heading: 配置
   branch_label: 分支
   loading_branches: 正在加载分支…
@@ -612,7 +612,7 @@ resources_create:
   btn_deploy: 部署
   toast_load_failed: 加载模板失败
   toast_name_required: 名称为必填项
-  toast_select_source_first: 请先选择一个 GitHub App 来源
+  toast_select_source_first: "请先选择一个来源"
   err_invalid_url: 请输入完整的 HTTPS URL，例如
   toast_repo_url_invalid: 仓库 URL 无效
   toast_deployed_success: 部署成功
@@ -897,6 +897,17 @@ resources_detail:
   git_configuration: Git 配置
   repository_url: 仓库 URL
   branch: 分支
+  deploy_strategy: 部署触发方式
+  strategy_branch: 推送到分支
+  strategy_tag: 推送标签
+  tag: 标签
+  tag_pattern: 标签名称或模式
+  tag_pattern_hint: "v*、frontend-v*，或用 * 匹配任意标签。监视路径不适用于标签。一次推送超过三个标签时，GitHub 不会发送 webhook；在 GitLab 中，请为 webhook 启用 Tag push events。"
+  deploy_existing_tag: 部署已有标签
+  select_tag: 选择标签
+  no_matching_tags: 仓库中没有与该模式匹配的标签。
+  deploy_tag_again: 重新部署
+  confirm_deploy_tag: 现在部署此标签？
   build_strategy: 构建策略
   git_source_optional: Git 源（可选）
   none_public_repo: 无（公开仓库）
@@ -993,6 +1004,9 @@ resources_detail:
   strip_unchecked_text_prefix: 后端按原样接收
   strip_unchecked_text_suffix: 当你的后端路由本身监听该路径时使用此选项（Telegram 风格的 webhook 机器人）。
   edit_domain: 编辑域名
+  domain_target: "转发到"
+  domain_target_auto: "自动"
+  domain_target_hint: "域名打开的服务和端口。自动模式会选择 Web 端口并跳过数据库。"
   path_prefix: 路径前缀
   path_prefix_placeholder: /api/v1（或留空）
   path_prefix_hint: 仅路由匹配此路径的请求。留空 = 整个主机。
@@ -1208,12 +1222,33 @@ sources_detail:
   created: 创建时间
   repositories: 仓库
   repositories_accessible: 通过此 GitHub App 可访问的仓库。
+  repositories_accessible_token: "此来源可以打开的仓库。"
   refresh: 刷新
   private: 私有
   no_repositories: 没有仓库。请点击刷新或更新安装。
+  no_repositories_token: "没有仓库。请检查令牌被授权访问哪些仓库，然后点击“刷新”。"
   installation_required: 需要安装
   installation_required_note: 此 GitHub App 需要安装到您的仓库上。安装后，Installation ID 将通过 webhook 自动保存。
   install_on_repositories: 安装到仓库
+  new_token: "新令牌"
+  new_token_keep: "留空则保留当前令牌"
+  new_token_none: "无令牌，仅限公开仓库"
+  new_token_hint: "如果旧令牌已过期或已重新生成，请粘贴新令牌。服务将从下次部署开始使用。"
+  public_repositories_note: "公开仓库。GitHub 允许任何令牌访问它们，即使该令牌是为其他仓库创建的。"
+  webhook: "Webhook"
+  webhook_note: "通过 Webhook，GitHub 或 GitLab 会把每次推送通知给 Pier，服务随之自动部署。每个仓库只需添加一次，对使用此来源的所有服务都有效。"
+  webhook_add: "添加 Webhook"
+  webhook_github_open: "Webhook 在仓库自身的设置中添加，而不是账户设置：Settings → Webhooks → Add webhook。点击下方仓库旁的“添加 Webhook”即可打开该页面。"
+  webhook_gitlab_open: "Webhook 在项目自身的设置中添加，而不是账户设置：Settings → Webhooks → Add new webhook。点击下方仓库旁的“添加 Webhook”即可打开 Webhook 页面。"
+  webhook_fill: "按照下面所示逐项填写表单。"
+  webhook_type_hint: "不要用默认选中的 application/x-www-form-urlencoded：Pier 只读取 JSON。"
+  webhook_ssl_hint: "本面板使用自签名证书，启用验证后所有请求都无法送达。"
+  webhook_events_hint: "默认已选中，包含分支和标签。"
+  webhook_tags_hint: "第二项用于按标签部署。"
+  webhook_on: "开启"
+  webhook_off: "关闭"
+  webhook_github_done: "点击 Add webhook。列表中它旁边出现绿色对勾，表示 GitHub 已成功连接本面板。"
+  webhook_gitlab_done: "点击 Add webhook。列表中的 Test → Push events 可发送测试请求。"
   resources: 资源
   resources_note: 使用此来源部署的服务。
   col_name: 名称
@@ -2443,14 +2478,17 @@ errors:
     dockerfile_content_required: Dockerfile 内容为必填项
     repository_url_required: 仓库 URL 为必填项
     webhook_secret_too_short: Webhook 密钥至少需要 %{min} 个字符。留空即可自动生成强密钥。
+    unknown_deploy_strategy: "未知的部署策略：%{v}。请使用 branch 或 tag。"
+    invalid_tag_pattern: "无效的标签模式：%{v}"
+    tag_pattern_required: 请输入标签名称或模式，例如 v*。
     ssh_deploy_key_required: SSH 部署密钥为必填项
     dockerfile_not_found_in_repo: "在仓库的 '%{path}' 处未找到 Dockerfile"
-    source_id_required_for_github_app: GitHub App 部署需要 source_id
-    github_app_source_not_found: 未找到 GitHub App 来源 %{source_id}
+    source_id_required_for_github_app: "从 Git 来源部署需要 source_id"
+    github_app_source_not_found: "未找到 Git 来源 %{source_id}"
     source_missing_app_id: 来源缺少 app_id
     source_missing_installation_id: 来源缺少 installation_id
     source_missing_private_key: 来源缺少 private_key
-    github_app_requires_https: GitHub App 需要 HTTPS URL
+    github_app_requires_https: "仓库 URL 必须以 https:// 开头"
     resource_not_found: 未找到资源 %{id}
     service_has_databases: 服务有 %{count} 个数据库。请先删除它们。
     no_compose_content: 未找到 compose 内容
@@ -2543,6 +2581,7 @@ errors:
     already_registered: 域名 %{name} 已注册
     row_already_uses: 另一个域名行已使用 %{name}
     no_port_for_compose_service: "服务 %{name} 未为 compose 服务 '%{service}' 分配端口"
+    unknown_target_port: "该服务没有端口 %{port}"
   federation:
     peer_not_paired: "peer %{server_id} 未为联邦配对 — 请在 /servers/<id> 中设置其令牌"
     name_and_yaml_required: name 和 yaml 为必填项
@@ -2757,6 +2796,8 @@ errors:
     deployment_not_in_progress: 部署未在进行中
     service_not_found: 未找到服务 %{v}
     git_not_configured: 此服务未配置 Git。请先设置 git_repo_url。
+    no_tag_deployed: 此服务按标签部署，但尚未部署任何标签。请推送匹配的标签，或在 Git 选项卡中选择一个。
+    invalid_ref: "无效的分支或标签名称：%{v}"
     service_not_found_in_project: "在项目中未找到服务 '%{v}'"
   tasks:
     name_required: 名称为必填项

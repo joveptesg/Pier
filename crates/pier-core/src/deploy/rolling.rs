@@ -135,9 +135,10 @@ async fn compose_up(stack_dir: &Path, stack_name: &str, args: &[&str]) -> Result
     }
 }
 
-/// After the replicas were replaced: start whatever else in the stack changed.
+/// After the replicas were replaced: start whatever else in the stack changed
+/// and remove the containers of services no longer in the file.
 pub(crate) async fn up_rest(stack_dir: &Path, stack_name: &str) -> Result<String, String> {
-    compose_up(stack_dir, stack_name, &[]).await
+    compose_up(stack_dir, stack_name, &["--remove-orphans"]).await
 }
 
 /// `docker inspect` of `container` with the Go template `format`, trimmed.
@@ -465,7 +466,7 @@ pub(crate) async fn compose_replicas(
     if replicas < 2 {
         return None;
     }
-    let url = crate::api::domains::build_target_url(state, service_id, Some(service)).ok()?;
+    let url = crate::api::domains::build_target_url(state, service_id, Some(service), None).ok()?;
     let port = crate::deploy::compose_scale::url_port(&url)?;
     let original = url_host(&url).to_string();
     if !is_running(&original).await {

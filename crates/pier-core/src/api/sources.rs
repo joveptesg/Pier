@@ -63,13 +63,16 @@ pub async fn create(
     } else {
         Some(body.token.as_str())
     };
+    // The secret for the webhooks the operator adds to the repositories. An App
+    // signs with a secret of its own, set on GitHub.
+    let webhook_secret = (body.source_type != "github-app").then(new_webhook_secret);
     let db = state
         .db
         .lock()
         .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
     db.execute(
-        "INSERT INTO git_sources (id, name, source_type, base_url, access_token, app_id, installation_id, private_key, project_id)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+        "INSERT INTO git_sources (id, name, source_type, base_url, access_token, app_id, installation_id, private_key, project_id, webhook_secret)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
         rusqlite::params![
             id,
             body.name.trim(),
@@ -79,10 +82,110 @@ pub async fn create(
             body.app_id,
             body.installation_id,
             body.private_key,
-            body.project_id
+            body.project_id,
+            webhook_secret
         ],
     )?;
     Ok(Json(serde_json::json!({"ok": true, "id": id})))
+}
+
+/// 64 random hex characters.
+pub(crate) fn new_webhook_secret() -> String {
+    format!(
+        "{}{}",
+        uuid::Uuid::new_v4().simple(),
+        uuid::Uuid::new_v4().simple()
+    )
+}
+
+/// A webhook secret for a new service of a source with an access token. Without
+/// one, a push would be taken for that service unsigned; with it, a push has to
+/// carry this secret or the one of the source. A GitHub App signs its own.
+pub(crate) fn service_webhook_secret(
+    db: &rusqlite::Connection,
+    source_id: Option<&str>,
+) -> Option<String> {
+    let source_type: String = db
+        .query_row(
+            "SELECT source_type FROM git_sources WHERE id = ?1",
+            [source_id?],
+            |row| row.get(0),
+        )
+        .ok()?;
+    (source_type != "github-app").then(new_webhook_secret)
+}
+
+/// The https address of `owner/repo` on the site of a source.
+fn repo_url_on(base_url: &str, repo: &str) -> Option<String> {
+    let mut url = url::Url::parse(base_url).ok()?;
+    url.set_path(repo.trim_matches('/'));
+    url.set_query(None);
+    url.set_fragment(None);
+    Some(url.to_string())
+}
+
+#[derive(Deserialize)]
+pub struct UpdateSourceRequest {
+    pub name: String,
+    /// Not used for a GitHub App, which has no address of its own.
+    #[serde(default)]
+    pub url: String,
+    /// Replaces the access token. Blank or absent keeps the stored one.
+    #[serde(default)]
+    pub token: String,
+}
+
+/// PUT /api/v1/sources/{id} — rename a source, change its URL or replace its
+/// access token. Services keep the source, so they use the new token from the
+/// next deploy on.
+pub async fn update(
+    State(state): State<SharedState>,
+    Path(id): Path<String>,
+    Json(body): Json<UpdateSourceRequest>,
+) -> AppResult<impl IntoResponse> {
+    let db = state
+        .db
+        .lock()
+        .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+    update_source(&db, &id, &body)?;
+    Ok(Json(serde_json::json!({"ok": true})))
+}
+
+fn update_source(db: &rusqlite::Connection, id: &str, body: &UpdateSourceRequest) -> AppResult<()> {
+    let not_found = || {
+        AppError::NotFound(crate::i18n::te_args(
+            "errors.sources.source_not_found",
+            &[("name", id)],
+        ))
+    };
+    let source_type: String = db
+        .query_row(
+            "SELECT source_type FROM git_sources WHERE id = ?1",
+            [id],
+            |r| r.get(0),
+        )
+        .map_err(|_| not_found())?;
+    let is_app = source_type == "github-app";
+    let (name, url) = (body.name.trim(), body.url.trim());
+    if name.is_empty() || (!is_app && url.is_empty()) {
+        return Err(AppError::BadRequest(crate::i18n::te(
+            "errors.sources.name_and_url_required",
+        )));
+    }
+    if is_app {
+        db.execute(
+            "UPDATE git_sources SET name = ?1 WHERE id = ?2",
+            rusqlite::params![name, id],
+        )?;
+    } else {
+        db.execute(
+            "UPDATE git_sources SET name = ?1, base_url = ?2,
+                    access_token = COALESCE(NULLIF(?3, ''), access_token)
+             WHERE id = ?4",
+            rusqlite::params![name, url, body.token.trim(), id],
+        )?;
+    }
+    Ok(())
 }
 
 /// DELETE /api/v1/sources/{id}
@@ -173,19 +276,21 @@ pub async fn list_branches(
     State(state): State<SharedState>,
     Path((id, repo)): Path<(String, String)>,
 ) -> AppResult<impl IntoResponse> {
-    let (app_id, installation_id, private_key) = {
+    let (source_type, base_url, app_id, installation_id, private_key) = {
         let db = state
             .db
             .lock()
             .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
         db.query_row(
-            "SELECT app_id, installation_id, private_key FROM git_sources WHERE id = ?1",
+            "SELECT source_type, base_url, app_id, installation_id, private_key FROM git_sources WHERE id = ?1",
             [&id],
             |row| {
                 Ok((
-                    row.get::<_, Option<String>>(0)?,
-                    row.get::<_, Option<i64>>(1)?,
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
                     row.get::<_, Option<String>>(2)?,
+                    row.get::<_, Option<i64>>(3)?,
+                    row.get::<_, Option<String>>(4)?,
                 ))
             },
         )
@@ -196,6 +301,21 @@ pub async fn list_branches(
             ))
         })?
     };
+
+    let failed = |e: anyhow::Error| {
+        AppError::BadRequest(crate::i18n::te_args(
+            "errors.sources.list_branches_failed",
+            &[("error", &e.to_string())],
+        ))
+    };
+    if source_type != "github-app" {
+        let repo_url = repo_url_on(&base_url, &repo)
+            .ok_or_else(|| failed(anyhow::anyhow!("{base_url}: not a URL")))?;
+        let branches = crate::deploy::list_source_branches(&state, &id, &repo_url)
+            .await
+            .map_err(failed)?;
+        return Ok(Json(serde_json::json!(branches)));
+    }
 
     let app_id = app_id
         .ok_or_else(|| AppError::BadRequest(crate::i18n::te("errors.sources.missing_app_id")))?;
@@ -211,12 +331,7 @@ pub async fn list_branches(
 
     let branches = crate::git::github_app::list_branches(&app_id, inst_id, &pk, repo_name)
         .await
-        .map_err(|e| {
-            AppError::BadRequest(crate::i18n::te_args(
-                "errors.sources.list_branches_failed",
-                &[("error", &e.to_string())],
-            ))
-        })?;
+        .map_err(failed)?;
 
     Ok(Json(serde_json::json!(branches)))
 }
@@ -233,7 +348,8 @@ pub async fn get(
 
     let source = db
         .query_row(
-            "SELECT id, name, source_type, base_url, app_id, installation_id, client_id, webhook_secret, project_id, created_at, client_secret
+            "SELECT id, name, source_type, base_url, app_id, installation_id, client_id, webhook_secret, project_id, created_at, client_secret,
+                    COALESCE(access_token, '') != ''
              FROM git_sources WHERE id = ?1",
             [&id],
             |row| {
@@ -249,6 +365,7 @@ pub async fn get(
                     "project_id": row.get::<_, Option<String>>(8)?,
                     "created_at": row.get::<_, String>(9)?,
                     "client_secret": row.get::<_, Option<String>>(10)?,
+                    "has_token": row.get::<_, bool>(11)?,
                 }))
             },
         )
@@ -490,4 +607,97 @@ pub async fn get_file(
         "content": content,
         "path": file_path,
     })))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The token goes to this address, so it has to stay on the source's site.
+    #[test]
+    fn a_service_of_a_token_source_gets_a_webhook_secret() {
+        let db = rusqlite::Connection::open_in_memory().unwrap();
+        db.execute_batch(
+            "CREATE TABLE git_sources (id TEXT, source_type TEXT);
+             INSERT INTO git_sources VALUES ('app', 'github-app'), ('token', 'github');",
+        )
+        .unwrap();
+        assert!(service_webhook_secret(&db, Some("token")).is_some_and(|s| s.len() == 64));
+        assert_eq!(service_webhook_secret(&db, Some("app")), None);
+        assert_eq!(service_webhook_secret(&db, None), None);
+    }
+
+    #[test]
+    fn repository_address_stays_on_the_site_of_the_source() {
+        let url = |base, repo| repo_url_on(base, repo).unwrap();
+        assert_eq!(
+            url("https://github.com/acme", "acme/app"),
+            "https://github.com/acme/app"
+        );
+        assert_eq!(
+            url("https://git.example.com:8443/group?x=1", "group/sub/app"),
+            "https://git.example.com:8443/group/sub/app"
+        );
+        assert!(
+            url("https://github.com/acme", "//evil.example/app").starts_with("https://github.com/")
+        );
+        assert!(
+            url("https://github.com/acme", "@evil.example/app").starts_with("https://github.com/")
+        );
+        assert_eq!(repo_url_on("not a url", "acme/app"), None);
+    }
+
+    #[test]
+    fn saving_a_source_replaces_the_token_only_when_one_is_given() {
+        let db = rusqlite::Connection::open_in_memory().unwrap();
+        crate::db::schema::run_migrations(&db).unwrap();
+        db.execute_batch(
+            "INSERT INTO git_sources (id, name, source_type, base_url, access_token)
+             VALUES ('pat', 'old', 'github', 'https://github.com/acme', 'first');
+             INSERT INTO git_sources (id, name, source_type, base_url)
+             VALUES ('app', 'old', 'github-app', 'https://github.com');",
+        )
+        .unwrap();
+        let save = |id: &str, name: &str, url: &str, token: &str| {
+            update_source(
+                &db,
+                id,
+                &UpdateSourceRequest {
+                    name: name.into(),
+                    url: url.into(),
+                    token: token.into(),
+                },
+            )
+        };
+        let row = |id: &str| -> (String, String, Option<String>) {
+            db.query_row(
+                "SELECT name, base_url, access_token FROM git_sources WHERE id = ?1",
+                [id],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap()
+        };
+
+        save("pat", "new", "https://github.com/other", " ").unwrap();
+        let expected = |token: &str| {
+            (
+                "new".to_string(),
+                "https://github.com/other".to_string(),
+                Some(token.to_string()),
+            )
+        };
+        assert_eq!(row("pat"), expected("first"));
+        save("pat", "new", "https://github.com/other", "second\n").unwrap();
+        assert_eq!(row("pat"), expected("second"));
+
+        assert!(save("pat", " ", "https://github.com/other", "").is_err());
+        assert!(save("pat", "new", "", "").is_err());
+        assert!(save("gone", "new", "https://github.com", "").is_err());
+
+        save("app", "renamed", "", "ignored").unwrap();
+        assert_eq!(
+            row("app"),
+            ("renamed".into(), "https://github.com".into(), None)
+        );
+    }
 }

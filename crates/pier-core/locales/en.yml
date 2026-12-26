@@ -572,12 +572,12 @@ resources_create:
   railpack_first_build_body: "Railpack downloads dependencies and compiles your project from source. Peak RAM usage: Node ~3 GB, Python ~4 GB, Rust ~8 GB. The buildkit container holds layer cache between builds so subsequent deploys are much faster."
   railpack_low_ram_title: "Your server has only %{ram} GB RAM"
   railpack_low_ram_body: 'Railpack builds will likely fail with out-of-memory errors on this host. Recommended: <strong>4 GB+ RAM</strong> (8 GB for Rust projects). Lighter alternatives that work fine on small VPS: <a href="/resources/new/dockerfile" class="underline hover:no-underline">Dockerfile</a>, <a href="/resources/new/docker-image" class="underline hover:no-underline">Docker Image</a>, or <a href="/resources/new/docker-compose" class="underline hover:no-underline">Docker Compose</a>.'
-  railpack_pick_github: Pick from a connected GitHub App
+  railpack_pick_github: "Pick from a connected git source"
   railpack_pick_github_note: (optional — leave blank for public repos)
-  github_app_source_label: GitHub App source
+  github_app_source_label: "Git source"
   source_none_option: "— None (public repo, or paste URL below) —"
   add_source_button: + Add
-  railpack_no_sources: 'No GitHub App sources configured. <a href="/sources" class="underline">Connect one</a> to deploy private repos.'
+  railpack_no_sources: 'No git sources configured. <a href="/sources" class="underline">Connect one</a> to deploy private repos.'
   repository_label: Repository
   select_repository_option: Select a repository...
   private_suffix: (private)
@@ -597,14 +597,14 @@ resources_create:
   node_primary: Primary
   node_replica: Replica
   local_suffix: (local)
-  select_github_app_label: Select a GitHub App
-  select_github_app_source_option: Select a GitHub App source...
-  wizard_no_sources: 'No GitHub App sources. <a href="/sources" class="underline">Connect one first</a>.'
+  select_github_app_label: "Select a source"
+  select_github_app_source_option: "Select a source..."
+  wizard_no_sources: 'No git sources: add a GitHub App or an access token. <a href="/sources" class="underline">Connect one first</a>.'
   pick_from_list_button: Pick from list
   enter_url_manually_button: Enter URL manually
   already_deployed_suffix: "— already deployed"
   change_repos_github: Change Repositories on GitHub ↗
-  manual_url_hint: Must be a repository your GitHub App installation can access. Authentication uses the selected source above.
+  manual_url_hint: "The selected source must have access to this repository. Its credentials are used to clone it."
   configuration_heading: Configuration
   branch_label: Branch
   loading_branches: Loading branches...
@@ -632,7 +632,7 @@ resources_create:
   btn_deploy: Deploy
   toast_load_failed: Failed to load template
   toast_name_required: Name is required
-  toast_select_source_first: Select a GitHub App source first
+  toast_select_source_first: "Select a source first"
   err_invalid_url: Enter a full HTTPS URL like
   toast_repo_url_invalid: Repository URL is invalid
   toast_deployed_success: deployed successfully
@@ -920,6 +920,17 @@ resources_detail:
   git_configuration: Git Configuration
   repository_url: Repository URL
   branch: Branch
+  deploy_strategy: Deploy on
+  strategy_branch: Push to a branch
+  strategy_tag: Push of a tag
+  tag: Tag
+  tag_pattern: Tag name or pattern
+  tag_pattern_hint: "v*, frontend-v* or * for any tag. Watch paths are not applied to tags. GitHub sends no webhook when more than three tags are pushed at once; in GitLab, enable Tag push events for the webhook."
+  deploy_existing_tag: Deploy an existing tag
+  select_tag: Select a tag
+  no_matching_tags: The repository has no tags matching the pattern.
+  deploy_tag_again: Deploy again
+  confirm_deploy_tag: Deploy this tag now?
   build_strategy: Build Strategy
   git_source_optional: Git Source (optional)
   none_public_repo: None (public repo)
@@ -1016,6 +1027,9 @@ resources_detail:
   strip_unchecked_text_prefix: backend receives
   strip_unchecked_text_suffix: as-is. Use this when your backend's router itself listens on that path (Telegram-style webhook bots).
   edit_domain: Edit Domain
+  domain_target: "Route to"
+  domain_target_auto: "Automatic"
+  domain_target_hint: "The service and port the domain opens. Automatic picks the web port and skips databases."
   path_prefix: Path prefix
   path_prefix_placeholder: /api/v1 (or empty)
   path_prefix_hint: Routes only requests matching this path. Empty = whole host.
@@ -1246,12 +1260,33 @@ sources_detail:
   created: Created
   repositories: Repositories
   repositories_accessible: Repositories accessible via this GitHub App.
+  repositories_accessible_token: "Repositories this source can open."
   refresh: Refresh
   private: private
   no_repositories: No repositories. Click Refresh or update installation.
+  no_repositories_token: "No repositories. Check which repositories the token was given access to, then click Refresh."
   installation_required: Installation Required
   installation_required_note: This GitHub App needs to be installed on your repositories. After installation, the installation ID will be saved automatically via webhook.
   install_on_repositories: Install on Repositories
+  new_token: "New token"
+  new_token_keep: "leave blank to keep the current one"
+  new_token_none: "no token, public repositories only"
+  new_token_hint: "Paste a new one if the old token expired or was regenerated. Services use it from the next deploy."
+  public_repositories_note: "Public repositories. GitHub opens them to any token, even one created for other repositories."
+  webhook: "Webhook"
+  webhook_note: "A webhook makes GitHub or GitLab tell Pier about every push, so services deploy on their own. Add it once per repository: it serves all services deployed from this source."
+  webhook_add: "Add webhook"
+  webhook_github_open: "In the settings of the repository itself, not of your account, open Settings → Webhooks → Add webhook. The Add webhook link next to a repository below opens that page."
+  webhook_gitlab_open: "In the settings of the project itself, not of your account, open Settings → Webhooks → Add new webhook. The Add webhook link next to a repository below opens the webhooks page."
+  webhook_fill: "Fill in the form as shown here, field by field."
+  webhook_type_hint: "Not the preselected application/x-www-form-urlencoded: Pier reads JSON only."
+  webhook_ssl_hint: "This panel has a self-signed certificate, and the check would block every delivery."
+  webhook_events_hint: "Already selected. It covers both branches and tags."
+  webhook_tags_hint: "The second one is for deploying by tag."
+  webhook_on: "On"
+  webhook_off: "Off"
+  webhook_github_done: "Click Add webhook. A green check mark next to it in the list means that GitHub reached this panel."
+  webhook_gitlab_done: "Click Add webhook. Test → Push events in the list sends a trial request."
   resources: Resources
   resources_note: Services deployed using this source.
   col_name: Name
@@ -2497,14 +2532,17 @@ errors:
     dockerfile_content_required: Dockerfile content is required
     repository_url_required: Repository URL is required
     webhook_secret_too_short: Webhook secret must be at least %{min} characters. Leave it blank to generate a strong one.
+    unknown_deploy_strategy: "Unknown deploy strategy: %{v}. Use branch or tag."
+    invalid_tag_pattern: "Invalid tag pattern: %{v}"
+    tag_pattern_required: Enter a tag name or pattern, for example v*.
     ssh_deploy_key_required: SSH deploy key is required
     dockerfile_not_found_in_repo: "Dockerfile not found at '%{path}' in repository"
-    source_id_required_for_github_app: source_id is required for GitHub App deploy
-    github_app_source_not_found: GitHub App source %{source_id} not found
+    source_id_required_for_github_app: "source_id is required to deploy from a git source"
+    github_app_source_not_found: "Git source %{source_id} not found"
     source_missing_app_id: Source missing app_id
     source_missing_installation_id: Source missing installation_id
     source_missing_private_key: Source missing private_key
-    github_app_requires_https: GitHub App requires HTTPS URL
+    github_app_requires_https: "The repository URL must start with https://"
     resource_not_found: Resource %{id} not found
     service_has_databases: Service has %{count} database(s). Delete them first.
     no_compose_content: No compose content found
@@ -2597,6 +2635,7 @@ errors:
     already_registered: Domain %{name} is already registered
     row_already_uses: Another domain row already uses %{name}
     no_port_for_compose_service: "Service %{name} has no port assigned for compose service '%{service}'"
+    unknown_target_port: "The service has no port %{port}"
   federation:
     peer_not_paired: "peer %{server_id} is not paired for federation — set its token in /servers/<id>"
     name_and_yaml_required: name and yaml are required
@@ -2811,6 +2850,8 @@ errors:
     deployment_not_in_progress: Deployment is not in progress
     service_not_found: Service %{v} not found
     git_not_configured: Git is not configured for this service. Set git_repo_url first.
+    no_tag_deployed: This service deploys by tag and no tag has been deployed yet. Push a matching tag or pick one on the Git tab.
+    invalid_ref: "Invalid branch or tag name: %{v}"
     service_not_found_in_project: "Service '%{v}' not found in project"
   tasks:
     name_required: Name is required

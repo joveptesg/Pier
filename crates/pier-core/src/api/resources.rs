@@ -10,6 +10,7 @@ use crate::auth::rbac::{enforce_project_role, enforce_resource_role, GlobalRole,
 use crate::catalog;
 use crate::catalog::cluster as cluster_gen;
 use crate::db::ports;
+use crate::deploy::git_ref;
 use crate::docker;
 use crate::error::{AppError, AppResult};
 use crate::state::SharedState;
@@ -804,7 +805,7 @@ async fn create_resource_inner(
 
     // ── Git-based deploy (GitHub App) ──────────────────────────
     if body.catalog_id == "git-github-app" {
-        return create_git_deploy_github_app(&state, &body, &name, &stack_name, &item).await;
+        return create_git_deploy_from_source(&state, &body, &name, &stack_name, &item).await;
     }
 
     // ── Railpack auto-build (zero-config builder, public git) ──
@@ -2272,7 +2273,7 @@ async fn create_git_deploy(
 /// Public Repository or Deploy Key + non-Dockerfile build pack
 /// (docker-compose / railpack). Registers the service with status='created'
 /// so the deferred deploy pipeline owns the clone + build. Mirrors
-/// `create_git_deploy_github_app` but without the GitHub App source/token
+/// `create_git_deploy_from_source` but without the GitHub App source/token
 /// plumbing — for Deploy Key flows, the caller is responsible for
 /// persisting the SSH key to disk before delegating here so pipeline's
 /// `clone_repo` can pick it up via `deploy_key_path_for`.
@@ -2386,9 +2387,10 @@ async fn create_git_deploy_deferred(
     })))
 }
 
-/// Deploy from a GitHub App source.
-/// Fetches an installation token and clones via HTTPS with token injection.
-async fn create_git_deploy_github_app(
+/// Create a service from a repository of a git source: a GitHub App, or GitHub
+/// or GitLab with an access token. The first deploy clones it with the
+/// credentials of the source.
+async fn create_git_deploy_from_source(
     state: &SharedState,
     body: &CreateResourceRequest,
     name: &str,
@@ -2401,40 +2403,51 @@ async fn create_git_deploy_github_app(
         ))
     })?;
 
-    // Load source credentials from DB
-    let (app_id, installation_id, private_key) = with_db(state, |db| {
-        let row = db.query_row(
-            "SELECT app_id, installation_id, private_key FROM git_sources WHERE id = ?1 AND source_type = 'github-app'",
-            [source_id],
-            |row| {
-                Ok((
-                    row.get::<_, Option<String>>(0)?,
-                    row.get::<_, Option<i64>>(1)?,
-                    row.get::<_, Option<String>>(2)?,
+    let app_credentials = with_db(state, |db| {
+        let (source_type, app_id, installation_id, private_key) = db
+            .query_row(
+                "SELECT source_type, app_id, installation_id, private_key FROM git_sources WHERE id = ?1",
+                [source_id],
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, Option<String>>(1)?,
+                        row.get::<_, Option<i64>>(2)?,
+                        row.get::<_, Option<String>>(3)?,
+                    ))
+                },
+            )
+            .map_err(|_| {
+                AppError::NotFound(crate::i18n::te_args(
+                    "errors.resources.github_app_source_not_found",
+                    &[("source_id", source_id)],
                 ))
-            },
-        ).map_err(|_| AppError::NotFound(crate::i18n::te_args("errors.resources.github_app_source_not_found", &[("source_id", source_id)])))?;
-        let app_id = row.0.ok_or_else(|| {
+            })?;
+        if source_type != "github-app" {
+            return Ok(None);
+        }
+        let app_id = app_id.ok_or_else(|| {
             AppError::BadRequest(crate::i18n::te("errors.resources.source_missing_app_id"))
         })?;
-        let inst_id = row.1.ok_or_else(|| {
+        let inst_id = installation_id.ok_or_else(|| {
             AppError::BadRequest(crate::i18n::te(
                 "errors.resources.source_missing_installation_id",
             ))
         })?;
-        let pk = row.2.ok_or_else(|| {
+        let pk = private_key.ok_or_else(|| {
             AppError::BadRequest(crate::i18n::te(
                 "errors.resources.source_missing_private_key",
             ))
         })?;
-        Ok((app_id, inst_id, pk))
+        Ok(Some((app_id, inst_id, pk)))
     })?;
 
-    // Get installation access token
-    let token =
+    // An App that cannot issue a token is reported here, not at the first deploy.
+    if let Some((app_id, installation_id, private_key)) = app_credentials {
         crate::git::github_app::get_installation_token(&app_id, installation_id, &private_key)
             .await
             .map_err(|e| AppError::Internal(anyhow::anyhow!("GitHub App token: {e}")))?;
+    }
 
     let git_url = body.config.get("git_url").cloned().unwrap_or_default();
     if git_url.trim().is_empty() {
@@ -2443,14 +2456,12 @@ async fn create_git_deploy_github_app(
         )));
     }
 
-    // Inject token into clone URL: https://x-access-token:{token}@github.com/owner/repo.git
-    let _clone_url = if git_url.starts_with("https://") {
-        git_url.replacen("https://", &format!("https://x-access-token:{token}@"), 1)
-    } else {
+    // The credentials of a source are only ever added to an https address.
+    if !git_url.starts_with("https://") {
         return Err(AppError::BadRequest(crate::i18n::te(
             "errors.resources.github_app_requires_https",
         )));
-    };
+    }
 
     let branch = body
         .config
@@ -2504,12 +2515,13 @@ async fn create_git_deploy_github_app(
     // Create service record WITHOUT deploying (status = "created")
     let allocated_ports = with_db(state, |db| {
         db.execute(
-            "INSERT INTO services (id, project_id, network_id, name, service_type, status, catalog_id, category, image, git_repo_url, git_branch, git_source_id, build_strategy, compose_path)
-             VALUES (?1, ?2, ?3, ?4, 'compose', 'created', ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+            "INSERT INTO services (id, project_id, network_id, name, service_type, status, catalog_id, category, image, git_repo_url, git_branch, git_source_id, build_strategy, compose_path, git_webhook_secret)
+             VALUES (?1, ?2, ?3, ?4, 'compose', 'created', ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
             rusqlite::params![
                 service_id, body.project_id, network_id, name, body.catalog_id, item.meta.category,
                 format!("git: {}", git_url), git_url, branch, source_id, build_strategy,
-                if build_strategy == "docker-compose" { Some(compose_path) } else { None::<String> }
+                if build_strategy == "docker-compose" { Some(compose_path) } else { None::<String> },
+                super::sources::service_webhook_secret(db, Some(source_id)),
             ],
         )?;
         // A compose stack states its own ports — in the file, or failing that
@@ -2629,8 +2641,8 @@ async fn create_railpack_app(
         db.execute(
             "INSERT INTO services
                  (id, project_id, network_id, name, service_type, status, catalog_id, category,
-                  image, git_repo_url, git_branch, git_source_id, build_strategy, start_cmd, build_env_vars)
-             VALUES (?1, ?2, ?3, ?4, 'compose', 'deploying', ?5, ?6, ?7, ?8, ?9, ?10, 'railpack', ?11, ?12)",
+                  image, git_repo_url, git_branch, git_source_id, build_strategy, start_cmd, build_env_vars, git_webhook_secret)
+             VALUES (?1, ?2, ?3, ?4, 'compose', 'deploying', ?5, ?6, ?7, ?8, ?9, ?10, 'railpack', ?11, ?12, ?13)",
             rusqlite::params![
                 service_id,
                 body.project_id,
@@ -2644,6 +2656,7 @@ async fn create_railpack_app(
                 source_id,
                 start_cmd,
                 build_env_vars,
+                super::sources::service_webhook_secret(db, source_id.as_deref()),
             ],
         )?;
         let port_specs = vec![("primary".to_string(), container_port)];
@@ -2688,7 +2701,7 @@ async fn create_railpack_app(
     let commit = crate::deploy::CommitInfo {
         sha: format!("manual-{}", &uuid::Uuid::new_v4().to_string()[..8]),
         message: "Initial Railpack deployment".to_string(),
-        branch: branch.clone(),
+        git_ref: crate::deploy::GitRef::Branch(branch.clone()),
     };
     tokio::spawn(async move {
         crate::deploy::run_pipeline(state_clone, sid, commit, "manual").await;
@@ -3097,13 +3110,18 @@ pub async fn get(
             })
         })
         .collect();
-    // The port a domain without a compose service routes to: the Ports list
-    // shows such domains next to it.
-    let route_port = crate::api::domains::default_route_port(
+    // Where a domain without a compose service goes: the panel shows such
+    // domains next to that port and names that service.
+    let (route_port, route_service) = crate::api::domains::default_route(
         &db,
         &id,
+        &crate::deploy::parse_compose_services(
+            resource["compose_content"].as_str().unwrap_or_default(),
+            &std::collections::HashMap::new(),
+        ),
         template_item.is_some_and(|i| !i.ports.is_empty()),
-    );
+    )
+    .map_or((None, None), |(port, service)| (Some(port), service));
 
     // Get public IP for connection URLs
     let public_ip = db
@@ -3177,6 +3195,7 @@ pub async fn get(
     let mut result = resource;
     result["ports"] = serde_json::json!(ports_json);
     result["route_port"] = serde_json::json!(route_port);
+    result["route_service"] = serde_json::json!(route_service);
     result["pgvector"] = serde_json::json!(pgvector_state);
     result["public_ip"] = serde_json::json!(public_ip);
     result["container_name"] = serde_json::json!(container_name);
@@ -3718,13 +3737,13 @@ pub async fn redeploy(
 ) -> AppResult<impl IntoResponse> {
     enforce_resource_role(&state, &user, &id, ProjectRole::Editor)?;
     let no_cache = params.get("no_cache").map(|v| v == "true").unwrap_or(false);
-    let (name, yaml, git_repo_url, git_branch, catalog_id) = {
+    let (name, yaml, git_repo_url, catalog_id) = {
         let db = state
             .db
             .lock()
             .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
         db.query_row(
-            "SELECT name, compose_content, git_repo_url, git_branch, catalog_id FROM services WHERE id = ?1",
+            "SELECT name, compose_content, git_repo_url, catalog_id FROM services WHERE id = ?1",
             [&id],
             |row| {
                 Ok((
@@ -3732,7 +3751,6 @@ pub async fn redeploy(
                     row.get::<_, Option<String>>(1)?,
                     row.get::<_, Option<String>>(2)?,
                     row.get::<_, Option<String>>(3)?,
-                    row.get::<_, Option<String>>(4)?,
                 ))
             },
         )
@@ -3747,11 +3765,10 @@ pub async fn redeploy(
     // Git-based services: run full pipeline (clone + build + deploy)
     if let Some(repo_url) = &git_repo_url {
         if !repo_url.is_empty() {
-            let branch = git_branch.unwrap_or_else(|| "main".to_string());
             let commit = crate::deploy::CommitInfo {
                 sha: "redeploy".to_string(),
                 message: "Redeploy".to_string(),
-                branch: branch.clone(),
+                git_ref: super::deployments::configured_ref_or_error(&state, &id)?,
             };
             // Set deploying status
             {
@@ -5038,7 +5055,7 @@ async fn load_balance_compose(
     // New replicas join the route only once they listen: routed earlier, they
     // answer 502 while the app starts.
     let replicas = compose_scale::replica_containers(&yaml, &stack_name, &service, total);
-    let port = crate::api::domains::build_target_url(state, id, Some(&service))
+    let port = crate::api::domains::build_target_url(state, id, Some(&service), None)
         .ok()
         .and_then(|u| compose_scale::url_port(&u));
     let silent = match port {
@@ -5263,7 +5280,7 @@ pub async fn get_git_config(
 
     let config = db
         .query_row(
-            "SELECT git_repo_url, git_branch, git_source_id, build_strategy, git_webhook_secret, root_path, watch_paths, compose_path
+            "SELECT git_repo_url, git_branch, git_source_id, build_strategy, git_webhook_secret, root_path, watch_paths, compose_path, deploy_strategy, git_tag_pattern, last_deployed_tag
              FROM services WHERE id = ?1",
             [&id],
             |row| {
@@ -5276,12 +5293,63 @@ pub async fn get_git_config(
                     "root_path": row.get::<_, Option<String>>(5)?,
                     "watch_paths": row.get::<_, Option<String>>(6)?,
                     "compose_path": row.get::<_, Option<String>>(7)?,
+                    "deploy_strategy": row.get::<_, String>(8)?,
+                    "git_tag_pattern": row.get::<_, Option<String>>(9)?,
+                    "last_deployed_tag": row.get::<_, Option<String>>(10)?,
                 }))
             },
         )
         .map_err(|_| AppError::NotFound(crate::i18n::te_args("errors.resources.service_not_found", &[("id", &id)])))?;
 
     Ok(Json(config))
+}
+
+/// GET /api/v1/resources/{id}/git/tags — tags of the service's repository,
+/// newest version first. A tag service only gets those its pattern matches.
+pub async fn list_git_tags(
+    State(state): State<SharedState>,
+    axum::Extension(user): axum::Extension<AuthUser>,
+    Path(id): Path<String>,
+) -> AppResult<impl IntoResponse> {
+    enforce_resource_role(&state, &user, &id, ProjectRole::Viewer)?;
+    let (repo_url, strategy, pattern) = {
+        let db = state
+            .db
+            .lock()
+            .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+        db.query_row(
+            "SELECT git_repo_url, deploy_strategy, git_tag_pattern FROM services WHERE id = ?1",
+            [&id],
+            |row| {
+                Ok((
+                    row.get::<_, Option<String>>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, Option<String>>(2)?,
+                ))
+            },
+        )
+        .map_err(|_| {
+            AppError::NotFound(crate::i18n::te_args(
+                "errors.resources.service_not_found",
+                &[("id", &id)],
+            ))
+        })?
+    };
+    if repo_url.as_deref().unwrap_or("").is_empty() {
+        return Err(AppError::BadRequest(crate::i18n::te(
+            "errors.deployments.git_not_configured",
+        )));
+    }
+
+    let mut tags = crate::deploy::list_remote_tags(&state, &id)
+        .await
+        .map_err(|e| AppError::OperationFailed(e.to_string()))?;
+    if strategy == git_ref::STRATEGY_TAG {
+        if let Some(matcher) = pattern.and_then(|p| git_ref::tag_matcher(&p).ok()) {
+            tags.retain(|tag| matcher.is_match(tag));
+        }
+    }
+    Ok(Json(serde_json::json!({ "tags": tags })))
 }
 
 /// Minimum length for an operator-supplied webhook secret. Auto-generated ones
@@ -5320,10 +5388,51 @@ pub async fn update_git_config(
         }
     };
 
+    if let Some(strategy) = body.deploy_strategy.as_deref() {
+        if ![git_ref::STRATEGY_BRANCH, git_ref::STRATEGY_TAG].contains(&strategy) {
+            return Err(AppError::BadRequest(crate::i18n::te_args(
+                "errors.resources.unknown_deploy_strategy",
+                &[("v", strategy)],
+            )));
+        }
+    }
+    let tag_pattern = body
+        .git_tag_pattern
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    if let Some(pattern) = tag_pattern {
+        if git_ref::tag_matcher(pattern).is_err() {
+            return Err(AppError::BadRequest(crate::i18n::te_args(
+                "errors.resources.invalid_tag_pattern",
+                &[("v", pattern)],
+            )));
+        }
+    }
+
     let db = state
         .db
         .lock()
         .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+
+    // Strategy and pattern are kept when a caller does not send them, so a
+    // script written before they existed cannot switch a service to branches.
+    // Without a pattern a tag service would never deploy.
+    let has_pattern = match &body.git_tag_pattern {
+        Some(_) => tag_pattern.is_some(),
+        None => db
+            .query_row(
+                "SELECT COALESCE(git_tag_pattern, '') != '' FROM services WHERE id = ?1",
+                [&id],
+                |row| row.get::<_, bool>(0),
+            )
+            .unwrap_or(false),
+    };
+    if body.deploy_strategy.as_deref() == Some(git_ref::STRATEGY_TAG) && !has_pattern {
+        return Err(AppError::BadRequest(crate::i18n::te(
+            "errors.resources.tag_pattern_required",
+        )));
+    }
 
     // Normalize blank → NULL so an empty root/watch means "repo root" and
     // "watch everything" (the back-compat defaults), not a literal empty path.
@@ -5350,7 +5459,9 @@ pub async fn update_git_config(
         .map(|s| s.to_string());
 
     let rows = db.execute(
-        "UPDATE services SET git_repo_url = ?1, git_branch = ?2, git_source_id = ?3, build_strategy = ?4, git_webhook_secret = ?5, root_path = ?6, watch_paths = ?7, compose_path = ?8, updated_at = datetime('now')
+        "UPDATE services SET git_repo_url = ?1, git_branch = ?2, git_source_id = ?3, build_strategy = ?4, git_webhook_secret = ?5, root_path = ?6, watch_paths = ?7, compose_path = ?8,
+                deploy_strategy = COALESCE(?10, deploy_strategy), git_tag_pattern = COALESCE(?11, git_tag_pattern),
+                updated_at = datetime('now')
          WHERE id = ?9",
         rusqlite::params![
             body.git_repo_url,
@@ -5362,6 +5473,8 @@ pub async fn update_git_config(
             watch_paths,
             compose_path,
             id,
+            body.deploy_strategy,
+            tag_pattern,
         ],
     )?;
 
@@ -5395,6 +5508,12 @@ pub struct UpdateGitConfigRequest {
     /// relative to `root_path`. May carry a leading `/`. Blank/absent →
     /// `docker-compose.yml` in the build context root.
     pub compose_path: Option<String>,
+    /// `branch` (a push to `git_branch` deploys) or `tag` (a pushed tag that
+    /// matches `git_tag_pattern` deploys). Absent → unchanged.
+    pub deploy_strategy: Option<String>,
+    /// Tag name or glob, e.g. `v*`. Absent → unchanged; the `tag` strategy
+    /// rejects a blank one.
+    pub git_tag_pattern: Option<String>,
 }
 
 /// PUT /api/v1/resources/{id}/port-public — toggle public exposure of one

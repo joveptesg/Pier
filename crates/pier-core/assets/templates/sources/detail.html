@@ -15,7 +15,7 @@
             </div>
         </div>
         <div class="flex items-center gap-2">
-            <button @click="saveSource()" class="px-3 py-1.5 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg">{{ t('sources_detail.save') }}</button>
+            <button @click="saveSource()" :disabled="saving" class="px-3 py-1.5 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg">{{ t('sources_detail.save') }}</button>
             <button @click="deleteSource()" class="px-3 py-1.5 text-sm font-medium bg-red-600 hover:bg-red-700 text-white rounded-lg">{{ t('sources_detail.delete') }}</button>
         </div>
     </div>
@@ -26,7 +26,7 @@
             <div>
                 <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{{ t('sources_detail.app_name') }}</label>
                 <div class="flex items-center gap-2">
-                    <input x-model="source.name" type="text"
+                    <input x-model="source.name" :class="tried && !String(source.name || '').trim() && '!border-red-500'" type="text"
                            class="flex-1 px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-sm text-gray-900 dark:text-gray-100">
                     <a x-show="source.type === 'github-app' && source.app_id"
                        :href="'https://github.com/settings/apps/' + source.name?.replace('GitHub App: ', '')"
@@ -109,8 +109,15 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{{ t('sources_detail.base_url') }}</label>
-                    <input :value="source.url" disabled
-                           class="w-full px-3 py-2 bg-gray-100 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-sm font-mono text-gray-900 dark:text-gray-100">
+                    <input x-model="source.url" :class="tried && !String(source.url || '').trim() && '!border-red-500'" type="text"
+                           class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-sm font-mono text-gray-900 dark:text-gray-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{{ t('sources_detail.new_token') }}</label>
+                    <input x-model="newToken" type="password" autocomplete="new-password"
+                           :placeholder="source.has_token ? '{{ t('sources_detail.new_token_keep') }}' : '{{ t('sources_detail.new_token_none') }}'"
+                           class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-sm font-mono text-gray-900 dark:text-gray-100">
+                    <p class="text-xs text-gray-400 mt-1">{{ t('sources_detail.new_token_hint') }}</p>
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{{ t('sources_detail.created') }}</label>
@@ -119,33 +126,6 @@
                 </div>
             </div>
         </template>
-    </div>
-
-    <!-- Repositories (from GitHub API) -->
-    <div x-show="source.type === 'github-app' && source.installation_id" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800/50 rounded-xl p-5">
-        <div class="flex items-center justify-between mb-3">
-            <div>
-                <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">{{ t('sources_detail.repositories') }}</h3>
-                <p class="text-xs text-gray-400">{{ t('sources_detail.repositories_accessible') }}</p>
-            </div>
-            <button @click="loadRepos()" :disabled="loadingRepos"
-                    class="px-3 py-1.5 text-xs font-medium bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg transition-colors">
-                <span x-text="loadingRepos ? '{{ t('common.loading') }}' : '{{ t('sources_detail.refresh') }}'"></span>
-            </button>
-        </div>
-        <div x-show="repos.length > 0" class="space-y-1 max-h-[300px] overflow-y-auto">
-            <template x-for="repo in repos" :key="repo.full_name">
-                <div class="flex items-center justify-between py-1.5 px-2 rounded hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <svg class="w-4 h-4 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
-                        <a :href="repo.url" target="_blank" class="text-sm text-blue-600 dark:text-blue-400 hover:underline truncate" x-text="repo.full_name"></a>
-                        <span x-show="repo.is_private" class="text-[10px] px-1 py-0.5 bg-gray-100 dark:bg-gray-800 text-gray-500 rounded">{{ t('sources_detail.private') }}</span>
-                    </div>
-                    <span class="text-[10px] text-gray-400 shrink-0 ml-2" x-text="repo.default_branch"></span>
-                </div>
-            </template>
-        </div>
-        <p x-show="repos.length === 0 && !loadingRepos" class="text-sm text-gray-400 text-center py-4">{{ t('sources_detail.no_repositories') }}</p>
     </div>
 
     <!-- Installation needed notice -->
@@ -157,10 +137,120 @@
            class="px-3 py-1.5 text-xs font-medium bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg inline-block">{{ t('sources_detail.install_on_repositories') }} →</a>
     </div>
 
+    <!-- Webhook: the fields of the provider's form with the value for each. A GitHub App has its own webhook. -->
+    <template x-if="source.webhook_secret && ['github', 'gitlab'].includes(source.type)">
+        <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800/50 rounded-xl p-5">
+            <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">{{ t('sources_detail.webhook') }}</h3>
+            <p class="text-xs text-gray-400 mb-4">{{ t('sources_detail.webhook_note') }}</p>
+            <div x-show="source.type === 'github'">
+                <p class="text-sm text-gray-700 dark:text-gray-300 mb-1">1. {{ t('sources_detail.webhook_github_open') }}</p>
+                <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">2. {{ t('sources_detail.webhook_fill') }}</p>
+                <div class="divide-y divide-gray-100 dark:divide-gray-800 border-y border-gray-100 dark:border-gray-800 mb-3">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-1 py-2.5 items-center">
+                    <div class="text-xs font-medium text-gray-700 dark:text-gray-300">Payload URL</div>
+                    <div class="md:col-span-2 min-w-0">
+                        <div class="flex items-center gap-2">
+                            <code class="flex-1 min-w-0 text-xs font-mono bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 rounded-lg overflow-x-auto" x-text="webhookUrl"></code>
+                            <button @click="copyText(webhookUrl)" class="shrink-0 px-3 py-2 text-xs bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded-lg text-gray-600 dark:text-gray-300 transition-colors">{{ t('common.copy') }}</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-1 py-2.5 items-center">
+                    <div class="text-xs font-medium text-gray-700 dark:text-gray-300">Content type</div>
+                    <div class="md:col-span-2 min-w-0">
+                        <span class="text-sm font-medium text-gray-900 dark:text-gray-100">application/json</span>
+                        <span class="text-xs text-gray-400 ml-2">{{ t('sources_detail.webhook_type_hint') }}</span>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-1 py-2.5 items-center">
+                    <div class="text-xs font-medium text-gray-700 dark:text-gray-300">Secret</div>
+                    <div class="md:col-span-2 min-w-0">
+                        <div class="flex items-center gap-2">
+                            <code class="flex-1 min-w-0 text-xs font-mono bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 rounded-lg overflow-x-auto" x-text="showSecrets.webhook ? source.webhook_secret : '••••••••••••••••'"></code>
+                            <button @click="showSecrets.webhook = !showSecrets.webhook" class="shrink-0 px-3 py-2 text-xs bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded-lg text-gray-600 dark:text-gray-300 transition-colors" x-text="showSecrets.webhook ? '{{ t('resources_detail.hide') }}' : '{{ t('resources_detail.show') }}'"></button>
+                            <button @click="copyText(source.webhook_secret)" class="shrink-0 px-3 py-2 text-xs bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded-lg text-gray-600 dark:text-gray-300 transition-colors">{{ t('common.copy') }}</button>
+                        </div>
+                    </div>
+                </div>
+                <div x-show="webhookTls !== 'none'" class="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-1 py-2.5 items-center">
+                    <div class="text-xs font-medium text-gray-700 dark:text-gray-300">SSL verification</div>
+                    <div class="md:col-span-2 min-w-0">
+                        <span class="text-sm font-medium text-gray-900 dark:text-gray-100" x-text="webhookTls === 'self-signed' ? 'Disable' : 'Enable SSL verification'"></span>
+                        <span x-show="webhookTls === 'self-signed'" class="text-xs text-gray-400 ml-2">{{ t('sources_detail.webhook_ssl_hint') }}</span>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-1 py-2.5 items-center">
+                    <div class="text-xs font-medium text-gray-700 dark:text-gray-300">Which events would you like to trigger this webhook?</div>
+                    <div class="md:col-span-2 min-w-0">
+                        <span class="text-sm font-medium text-gray-900 dark:text-gray-100">Just the push event</span>
+                        <span class="text-xs text-gray-400 ml-2">{{ t('sources_detail.webhook_events_hint') }}</span>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-1 py-2.5 items-center">
+                    <div class="text-xs font-medium text-gray-700 dark:text-gray-300">Active</div>
+                    <div class="md:col-span-2 min-w-0">
+                        <span class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ t('sources_detail.webhook_on') }}</span>
+                    </div>
+                </div>
+                </div>
+                <p class="text-sm text-gray-700 dark:text-gray-300">3. {{ t('sources_detail.webhook_github_done') }}</p>
+            </div>
+            <div x-show="source.type === 'gitlab'">
+                <p class="text-sm text-gray-700 dark:text-gray-300 mb-1">1. {{ t('sources_detail.webhook_gitlab_open') }}</p>
+                <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">2. {{ t('sources_detail.webhook_fill') }}</p>
+                <div class="divide-y divide-gray-100 dark:divide-gray-800 border-y border-gray-100 dark:border-gray-800 mb-3">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-1 py-2.5 items-center">
+                    <div class="text-xs font-medium text-gray-700 dark:text-gray-300">URL</div>
+                    <div class="md:col-span-2 min-w-0">
+                        <div class="flex items-center gap-2">
+                            <code class="flex-1 min-w-0 text-xs font-mono bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 rounded-lg overflow-x-auto" x-text="webhookUrl"></code>
+                            <button @click="copyText(webhookUrl)" class="shrink-0 px-3 py-2 text-xs bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded-lg text-gray-600 dark:text-gray-300 transition-colors">{{ t('common.copy') }}</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-1 py-2.5 items-center">
+                    <div class="text-xs font-medium text-gray-700 dark:text-gray-300">Secret token</div>
+                    <div class="md:col-span-2 min-w-0">
+                        <div class="flex items-center gap-2">
+                            <code class="flex-1 min-w-0 text-xs font-mono bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 rounded-lg overflow-x-auto" x-text="showSecrets.webhook ? source.webhook_secret : '••••••••••••••••'"></code>
+                            <button @click="showSecrets.webhook = !showSecrets.webhook" class="shrink-0 px-3 py-2 text-xs bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded-lg text-gray-600 dark:text-gray-300 transition-colors" x-text="showSecrets.webhook ? '{{ t('resources_detail.hide') }}' : '{{ t('resources_detail.show') }}'"></button>
+                            <button @click="copyText(source.webhook_secret)" class="shrink-0 px-3 py-2 text-xs bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded-lg text-gray-600 dark:text-gray-300 transition-colors">{{ t('common.copy') }}</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-1 py-2.5 items-center">
+                    <div class="text-xs font-medium text-gray-700 dark:text-gray-300">Trigger</div>
+                    <div class="md:col-span-2 min-w-0">
+                        <span class="text-sm font-medium text-gray-900 dark:text-gray-100">Push events, Tag push events</span>
+                        <span class="text-xs text-gray-400 ml-2">{{ t('sources_detail.webhook_tags_hint') }}</span>
+                    </div>
+                </div>
+                <div x-show="webhookTls !== 'none'" class="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-1 py-2.5 items-center">
+                    <div class="text-xs font-medium text-gray-700 dark:text-gray-300">SSL verification: Enable SSL verification</div>
+                    <div class="md:col-span-2 min-w-0">
+                        <span class="text-sm font-medium text-gray-900 dark:text-gray-100" x-text="webhookTls === 'self-signed' ? '{{ t('sources_detail.webhook_off') }}' : '{{ t('sources_detail.webhook_on') }}'"></span>
+                        <span x-show="webhookTls === 'self-signed'" class="text-xs text-gray-400 ml-2">{{ t('sources_detail.webhook_ssl_hint') }}</span>
+                    </div>
+                </div>
+                </div>
+                <p class="text-sm text-gray-700 dark:text-gray-300">3. {{ t('sources_detail.webhook_gitlab_done') }}</p>
+            </div>
+        </div>
+    </template>
+
+    <div class="grid grid-cols-1 gap-6 items-start" :class="listsRepos && 'md:grid-cols-2'">
     <!-- Resources using this source -->
     <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800/50 rounded-xl p-5">
-        <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">{{ t('sources_detail.resources') }}</h3>
-        <p class="text-xs text-gray-400 mb-3">{{ t('sources_detail.resources_note') }}</p>
+        <div class="flex items-center justify-between mb-3">
+            <div>
+                <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">{{ t('sources_detail.resources') }}</h3>
+                <p class="text-xs text-gray-400">{{ t('sources_detail.resources_note') }}</p>
+            </div>
+            <button @click="loadResources()" :disabled="loadingResources"
+                    class="px-3 py-1.5 text-xs font-medium bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg transition-colors">
+                <span x-text="loadingResources ? '{{ t('common.loading') }}' : '{{ t('sources_detail.refresh') }}'"></span>
+            </button>
+        </div>
         <div x-show="resources.length > 0" class="overflow-x-auto">
             <table class="w-full text-sm">
                 <thead>
@@ -191,6 +281,42 @@
         </div>
         <p x-show="resources.length === 0" class="text-sm text-gray-400 text-center py-4">{{ t('sources_detail.no_resources') }}</p>
     </div>
+
+    <!-- Repositories (from GitHub API) -->
+    <div x-show="listsRepos" x-cloak class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800/50 rounded-xl p-5">
+        <div class="flex items-center justify-between mb-3">
+            <div>
+                <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">{{ t('sources_detail.repositories') }}</h3>
+                <p class="text-xs text-gray-400"><span x-text="source.type === 'github-app' ? '{{ t('sources_detail.repositories_accessible') }}' : '{{ t('sources_detail.repositories_accessible_token') }}'"></span></p>
+            </div>
+            <button @click="loadRepos()" :disabled="loadingRepos"
+                    class="px-3 py-1.5 text-xs font-medium bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg transition-colors">
+                <span x-text="loadingRepos ? '{{ t('common.loading') }}' : '{{ t('sources_detail.refresh') }}'"></span>
+            </button>
+        </div>
+        <div x-show="repos.length > 0" class="space-y-1 max-h-[300px] overflow-y-auto">
+            <template x-for="(repo, i) in repos" :key="repo.full_name">
+                <div>
+                <p x-show="i === publicFrom" class="text-xs text-gray-400 px-2 pt-3 pb-1">{{ t('sources_detail.public_repositories_note') }}</p>
+                <div class="flex items-center justify-between py-1.5 px-2 rounded hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <svg class="w-4 h-4 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+                        <a :href="repo.url" target="_blank" class="text-sm text-blue-600 dark:text-blue-400 hover:underline truncate" x-text="repo.full_name"></a>
+                        <span x-show="repo.is_private" class="text-[10px] px-1 py-0.5 bg-gray-100 dark:bg-gray-800 text-gray-500 rounded">{{ t('sources_detail.private') }}</span>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0 ml-2">
+                        <a x-show="source.type !== 'github-app'" :href="repo.url + (source.type === 'gitlab' ? '/-/hooks' : '/settings/hooks/new')" target="_blank" class="text-xs text-blue-500 hover:text-blue-400 whitespace-nowrap">{{ t('sources_detail.webhook_add') }} ↗</a>
+                        <span class="text-[10px] text-gray-400" x-text="repo.default_branch"></span>
+                    </div>
+                </div>
+                </div>
+            </template>
+        </div>
+        <p x-show="reposError" x-cloak class="text-sm text-red-600 dark:text-red-400 py-4 break-words" x-text="reposError"></p>
+        <p x-show="repos.length === 0 && !loadingRepos && !reposError" class="text-sm text-gray-400 text-center py-4"
+           x-text="source.type === 'github-app' ? '{{ t('sources_detail.no_repositories') }}' : '{{ t('sources_detail.no_repositories_token') }}'"></p>
+    </div>
+    </div>
 </div>
 
 <script>
@@ -198,27 +324,74 @@ function sourceDetail(sourceId) {
     return {
         source: {},
         resources: [],
+        loadingResources: false,
         repos: [],
         loadingRepos: false,
+        reposError: '',
+        newToken: '',
+        tried: false, // Save was pressed: mark the required fields left empty
+        saving: false,
+        // Where the public repositories start in the list. GitHub opens those
+        // to every token, so they say nothing about what the token was given.
+        get publicFrom() {
+            return this.source.type === 'github' && this.source.has_token ? this.repos.findIndex(r => !r.is_private) : -1;
+        },
+        // Sources whose repositories Pier can list: a GitHub App once it is
+        // installed, GitHub and GitLab by URL and token.
+        get listsRepos() {
+            return this.source.type === 'github-app' ? !!this.source.installation_id : ['github', 'gitlab'].includes(this.source.type);
+        },
+        // The panel's own port answers with a self-signed certificate; behind the
+        // proxy, on 443, the certificate is a real one.
+        get webhookTls() {
+            if (location.protocol !== 'https:') return 'none';
+            return location.port ? 'self-signed' : 'trusted';
+        },
+        get webhookUrl() { return location.origin + '/api/v1/webhooks/' + this.source.type; },
         showSecrets: { client_id: false, client_secret: false, webhook: false },
         async init() {
             try {
-                const data = await fetch('/api/v1/sources/' + sourceId).then(r => r.json());
-                this.source = data.source || {};
-                this.resources = data.resources || [];
-                if (this.source.installation_id) this.loadRepos();
+                await this.loadSource();
+                if (this.listsRepos) this.loadRepos();
             } catch (e) { toast('{{ t('sources_detail.failed_to_load_source') }}', 'error'); }
+        },
+        async loadSource() {
+            const data = await api('/api/v1/sources/' + sourceId);
+            this.source = data.source || {};
+            this.resources = data.resources || [];
+        },
+        async loadResources() {
+            this.loadingResources = true;
+            try {
+                this.resources = (await api('/api/v1/sources/' + sourceId)).resources || [];
+            } catch (e) { toast(e.message, 'error'); }
+            this.loadingResources = false;
         },
         async loadRepos() {
             this.loadingRepos = true;
+            this.reposError = '';
             try {
-                this.repos = await fetch('/api/v1/sources/' + sourceId + '/repos').then(r => r.ok ? r.json() : []);
-            } catch { this.repos = []; }
+                const repos = await api('/api/v1/sources/' + sourceId + '/repos');
+                this.repos = [...repos.filter(r => r.is_private), ...repos.filter(r => !r.is_private)];
+            } catch (e) { this.repos = []; this.reposError = e.message; }
             this.loadingRepos = false;
         },
         async saveSource() {
-            // For now just save the name
-            toast('{{ t('sources_detail.source_saved') }}');
+            this.tried = true;
+            const name = String(this.source.name || '').trim();
+            const url = String(this.source.url || '').trim();
+            if (!name) { toast('{{ t('sources_list.err_name_required') }}', 'error'); return; }
+            if (!url && this.source.type !== 'github-app') { toast('{{ t('sources_list.err_url_required') }}', 'error'); return; }
+            this.saving = true;
+            try {
+                await api('/api/v1/sources/' + sourceId, { method: 'PUT', body: JSON.stringify({ name, url, token: this.newToken }) });
+                this.newToken = '';
+                this.tried = false;
+                await this.loadSource();
+                toast('{{ t('sources_detail.source_saved') }}');
+                if (this.listsRepos) this.loadRepos();
+            } catch (e) { toast(e.message, 'error'); }
+            this.saving = false;
         },
         async deleteSource() {
             const name = this.source.name || '';

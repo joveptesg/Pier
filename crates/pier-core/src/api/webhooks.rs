@@ -12,7 +12,7 @@ use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 use subtle::ConstantTimeEq;
 
-use crate::deploy::{self, CommitInfo};
+use crate::deploy::{self, git_ref, CommitInfo, GitRef};
 use crate::error::{AppError, AppResult};
 use crate::state::SharedState;
 
@@ -93,8 +93,11 @@ pub async fn github(
         .or_else(|| payload["repository"]["clone_url"].as_str())
         .unwrap_or("");
 
-    let full_ref = payload["ref"].as_str().unwrap_or("");
-    let branch = full_ref.strip_prefix("refs/heads/").unwrap_or(full_ref);
+    let Some(pushed) = pushed_ref(&payload) else {
+        return Ok(Json(
+            serde_json::json!({"ok": true, "skipped": "nothing to deploy for this ref"}),
+        ));
+    };
 
     let commit_sha = payload["after"].as_str().unwrap_or("");
     let before = payload["before"].as_str();
@@ -115,7 +118,7 @@ pub async fn github(
     let resp = dispatch_push(
         &state,
         repo_url,
-        branch,
+        &pushed,
         commit_sha,
         before,
         commit_message,
@@ -137,7 +140,7 @@ pub async fn gitlab(
         .and_then(|v| v.to_str().ok())
         .unwrap_or("");
 
-    if event != "Push Hook" {
+    if event != "Push Hook" && event != "Tag Push Hook" {
         return Ok(Json(
             serde_json::json!({"ok": true, "skipped": "not a push event"}),
         ));
@@ -158,8 +161,11 @@ pub async fn gitlab(
 
     let repo_url = payload["project"]["web_url"].as_str().unwrap_or("");
 
-    let full_ref = payload["ref"].as_str().unwrap_or("");
-    let branch = full_ref.strip_prefix("refs/heads/").unwrap_or(full_ref);
+    let Some(pushed) = pushed_ref(&payload) else {
+        return Ok(Json(
+            serde_json::json!({"ok": true, "skipped": "nothing to deploy for this ref"}),
+        ));
+    };
 
     let commit_sha = payload["after"].as_str().unwrap_or("");
     let before = payload["before"].as_str();
@@ -183,7 +189,7 @@ pub async fn gitlab(
     let resp = dispatch_push(
         &state,
         repo_url,
-        branch,
+        &pushed,
         commit_sha,
         before,
         commit_message,
@@ -194,10 +200,23 @@ pub async fn gitlab(
     Ok(Json(resp))
 }
 
-/// Per-service webhook authenticity check. The secret is stored per service, so
-/// under monorepo fan-out we verify the SAME push body/token against EACH
-/// candidate service's secret — only services whose secret validates (or that
-/// have none configured) are eligible to deploy.
+/// The branch or tag a push created or moved. `None` when there is nothing to
+/// deploy: the ref was deleted (GitHub and GitLab send an all-zero `after`), or
+/// it is neither a branch nor a tag.
+fn pushed_ref(payload: &serde_json::Value) -> Option<GitRef> {
+    let after = payload["after"].as_str().unwrap_or("");
+    let deleted = payload["deleted"].as_bool().unwrap_or(false)
+        || (!after.is_empty() && after.bytes().all(|b| b == b'0'));
+    if deleted {
+        return None;
+    }
+    GitRef::from_full(payload["ref"].as_str().unwrap_or("")).filter(GitRef::is_valid)
+}
+
+/// Per-service webhook authenticity check. Under monorepo fan-out we verify the
+/// SAME push body/token against the secrets of EACH candidate service — its own
+/// and that of its git source — and only services that accept it (or have no
+/// secret configured) are eligible to deploy.
 enum SignatureCheck<'a> {
     GitHub { body: &'a [u8], signature: &'a str },
     GitLab { token: &'a str },
@@ -229,38 +248,62 @@ enum ChangedPaths {
     Everything,
 }
 
-/// One service matched to an incoming push (by repo URL + branch).
+/// One service matched to an incoming push (by repo URL + branch or tag).
 struct ServiceMatch {
     id: String,
     webhook_secret: Option<String>,
+    /// Secret of the git source the service is deployed from. A repository's
+    /// webhook has one secret, so this is what lets it reach every service of
+    /// that repository.
+    source_secret: Option<String>,
     auto_deploy: bool,
     root_path: Option<String>,
     watch_paths: Option<String>,
     last_deployed_sha: Option<String>,
-    #[allow(dead_code)]
     git_branch: Option<String>,
 }
 
-/// Fan out one push to every service backing the repo+branch.
+impl ServiceMatch {
+    /// Whether the push is signed with the service's own secret or its source's.
+    fn accepts(&self, sig: &SignatureCheck<'_>) -> bool {
+        [&self.webhook_secret, &self.source_secret]
+            .into_iter()
+            .flatten()
+            .any(|secret| !secret.is_empty() && sig.verify(secret))
+    }
+}
+
+/// Fan out one push to every service following that branch or tag of the repo.
 ///
 /// For each matched service in order: verify the push against the service's own
-/// secret, honor its `auto_deploy` flag, then deploy it only if the push
-/// touched a path it watches. Returns a JSON summary of started/skipped
+/// secret or its source's, honor its `auto_deploy` flag, then deploy it only if the push
+/// touched a path it watches. A tag push names no changed files, so there the
+/// tag pattern alone decides. Returns a JSON summary of started/skipped
 /// services (the detail is also useful for debugging monorepo path rules).
 #[allow(clippy::too_many_arguments)]
 async fn dispatch_push(
     state: &SharedState,
     repo_url: &str,
-    branch: &str,
+    pushed: &GitRef,
     after: &str,
     before: Option<&str>,
     message: &str,
     changed_from_payload: Option<HashSet<String>>,
     sig: SignatureCheck<'_>,
 ) -> AppResult<serde_json::Value> {
-    let services = find_services_by_repo(state, repo_url, branch)?;
+    let services = {
+        let db = state
+            .db
+            .lock()
+            .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+        find_services_by_repo(&db, repo_url, pushed)?
+    };
     if services.is_empty() {
-        tracing::debug!("No matching service for {repo_url} branch {branch}");
+        tracing::debug!(
+            "No matching service for {repo_url} {} {}",
+            pushed.kind(),
+            pushed.name()
+        );
         return Ok(serde_json::json!({"ok": true, "skipped": "no matching service"}));
     }
 
@@ -272,7 +315,7 @@ async fn dispatch_push(
     let mut accepted: Vec<ServiceMatch> = Vec::new();
     for svc in services {
         let sig_ok = match svc.webhook_secret.as_deref() {
-            Some(secret) if !secret.is_empty() => sig.verify(secret),
+            Some(secret) if !secret.is_empty() => svc.accepts(&sig),
             _ => {
                 // Back-compat: services configured before webhook secrets
                 // existed have none, and deploy on any push that names their
@@ -292,7 +335,7 @@ async fn dispatch_push(
             tracing::warn!(
                 service = %svc.id,
                 repo = %repo_url,
-                branch = %branch,
+                git_ref = %pushed.name(),
                 "Webhook rejected: secret mismatch"
             );
         }
@@ -306,8 +349,12 @@ async fn dispatch_push(
 
     // Compute the change set ONCE for the whole push (shared across the
     // services that accepted it).
-    let changed =
-        compute_changed_paths(state, changed_from_payload, before, after, &accepted).await;
+    let changed = match pushed {
+        GitRef::Tag(_) => ChangedPaths::Everything,
+        GitRef::Branch(_) => {
+            compute_changed_paths(state, changed_from_payload, before, after, &accepted).await
+        }
+    };
 
     let mut started: Vec<String> = Vec::new();
     let mut skipped: Vec<serde_json::Value> = Vec::new();
@@ -329,7 +376,14 @@ async fn dispatch_push(
         let commit = CommitInfo {
             sha: after.to_string(),
             message: message.to_string(),
-            branch: branch.to_string(),
+            // A service without a branch matches every branch push but has
+            // always built `main`.
+            git_ref: match pushed {
+                GitRef::Tag(_) => pushed.clone(),
+                GitRef::Branch(_) => {
+                    GitRef::Branch(svc.git_branch.clone().unwrap_or_else(|| "main".to_string()))
+                }
+            },
         };
         let state_clone = Arc::clone(state);
         let sid = svc.id.clone();
@@ -343,16 +397,16 @@ async fn dispatch_push(
     // too. An explicit operator-declared edge IS the consent, so we don't
     // re-check each dependent's auto_deploy or webhook signature here. Only
     // git-backed dependents are deployable; the rest are skipped. Each redeploys
-    // on its OWN branch with a synthetic `dep-…` marker (its source didn't
+    // on its OWN branch or deployed tag with a synthetic `dep-…` marker (its source didn't
     // change — only a dependency did), so it never overwrites last_deployed_sha.
     let mut dependents: Vec<String> = Vec::new();
     if !started.is_empty() {
-        for (dep_id, branch) in deployable_dependents(state, &started) {
+        for (dep_id, git_ref) in deployable_dependents(state, &started) {
             let short = &after[..after.len().min(8)];
             let commit = CommitInfo {
                 sha: format!("dep-{short}"),
                 message: "Redeployed: a declared dependency changed".to_string(),
-                branch,
+                git_ref,
             };
             let state_clone = Arc::clone(state);
             let sid = dep_id.clone();
@@ -382,8 +436,9 @@ async fn dispatch_push(
 
 /// Resolve the deployable dependents of the given seed services: the reverse-
 /// dependency closure (excluding the seeds), filtered to services that have git
-/// configured (others can't be redeployed from a push). Returns `(id, branch)`.
-fn deployable_dependents(state: &SharedState, seeds: &[String]) -> Vec<(String, String)> {
+/// configured (others can't be redeployed from a push). A tag service that has
+/// not deployed a tag yet has nothing to redeploy and is left out.
+fn deployable_dependents(state: &SharedState, seeds: &[String]) -> Vec<(String, GitRef)> {
     let db = match state.db.lock() {
         Ok(db) => db,
         Err(_) => return Vec::new(),
@@ -401,70 +456,84 @@ fn deployable_dependents(state: &SharedState, seeds: &[String]) -> Vec<(String, 
         if seed_set.contains(dep_id) {
             continue;
         }
-        let row = db
+        let url: Option<String> = db
             .query_row(
-                "SELECT git_repo_url, git_branch FROM services WHERE id = ?1",
+                "SELECT git_repo_url FROM services WHERE id = ?1",
                 [dep_id],
-                |r| {
-                    Ok((
-                        r.get::<_, Option<String>>(0)?,
-                        r.get::<_, Option<String>>(1)?,
-                    ))
-                },
+                |r| r.get(0),
             )
-            .ok();
-        if let Some((Some(url), branch)) = row {
-            if !url.is_empty() {
-                out.push((dep_id.clone(), branch.unwrap_or_else(|| "main".to_string())));
-            }
+            .unwrap_or_default();
+        if url.is_none_or(|u| u.is_empty()) {
+            continue;
+        }
+        if let Ok(Some(git_ref)) = git_ref::configured_ref(&db, dep_id) {
+            out.push((dep_id.clone(), git_ref));
         }
     }
     out
 }
 
-/// Find ALL services matching the given repo URL and branch.
+/// Find ALL services of the given repo that follow the pushed branch or tag.
 ///
 /// A single repo can back many services (monorepo) — unlike the old single-row
 /// lookup, this returns every match so the caller can fan out. URL is matched
 /// in three normalized forms (`url`, stripped `.git`, re-suffixed `.git`).
 fn find_services_by_repo(
-    state: &SharedState,
+    db: &rusqlite::Connection,
     repo_url: &str,
-    branch: &str,
+    pushed: &GitRef,
 ) -> AppResult<Vec<ServiceMatch>> {
-    let db = state
-        .db
-        .lock()
-        .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
-
     // Normalize URL: strip trailing .git
     let normalized = repo_url.trim_end_matches(".git");
 
     let mut stmt = db.prepare(
-        "SELECT id, git_webhook_secret, auto_deploy, root_path, watch_paths, last_deployed_sha, git_branch
+        "SELECT id, git_webhook_secret, auto_deploy, root_path, watch_paths, last_deployed_sha, git_branch, git_tag_pattern,
+                (SELECT webhook_secret FROM git_sources WHERE git_sources.id = services.git_source_id)
          FROM services
          WHERE (git_repo_url = ?1 OR git_repo_url = ?2 OR git_repo_url = ?3)
-           AND (git_branch = ?4 OR git_branch IS NULL)",
+           AND deploy_strategy = ?4
+           AND (?4 = 'tag' OR git_branch = ?5 OR git_branch IS NULL)",
     )?;
 
     let rows = stmt.query_map(
-        rusqlite::params![repo_url, normalized, format!("{normalized}.git"), branch],
+        rusqlite::params![
+            repo_url,
+            normalized,
+            format!("{normalized}.git"),
+            pushed.kind(),
+            pushed.name()
+        ],
         |row| {
-            Ok(ServiceMatch {
-                id: row.get(0)?,
-                webhook_secret: row.get(1)?,
-                auto_deploy: row.get::<_, Option<bool>>(2)?.unwrap_or(true),
-                root_path: row.get(3)?,
-                watch_paths: row.get(4)?,
-                last_deployed_sha: row.get(5)?,
-                git_branch: row.get(6)?,
-            })
+            Ok((
+                ServiceMatch {
+                    id: row.get(0)?,
+                    webhook_secret: row.get(1)?,
+                    source_secret: row.get(8)?,
+                    auto_deploy: row.get::<_, Option<bool>>(2)?.unwrap_or(true),
+                    root_path: row.get(3)?,
+                    watch_paths: row.get(4)?,
+                    last_deployed_sha: row.get(5)?,
+                    git_branch: row.get(6)?,
+                },
+                row.get::<_, Option<String>>(7)?,
+            ))
         },
     )?;
 
     let mut out = Vec::new();
     for r in rows {
-        out.push(r?);
+        let (svc, pattern) = r?;
+        if let GitRef::Tag(tag) = pushed {
+            // Patterns are validated when saved; one that is missing or does
+            // not compile matches nothing, a release must never go out by luck.
+            let hit = pattern
+                .and_then(|p| git_ref::tag_matcher(&p).ok())
+                .is_some_and(|m| m.is_match(tag));
+            if !hit {
+                continue;
+            }
+        }
+        out.push(svc);
     }
     Ok(out)
 }
@@ -536,7 +605,7 @@ async fn git_diff_paths(
     base: &str,
     after: &str,
 ) -> Option<HashSet<String>> {
-    let (clone_url, _branch) = deploy::resolve_clone_url_for_service(state, service_id)
+    let clone_url = deploy::resolve_clone_url_for_service(state, service_id)
         .await
         .ok()?;
     let tmp = state
@@ -780,6 +849,7 @@ mod tests {
         ServiceMatch {
             id: "s1".into(),
             webhook_secret: None,
+            source_secret: None,
             auto_deploy: true,
             root_path: root.map(|s| s.into()),
             watch_paths: watch.map(|s| s.into()),
@@ -945,6 +1015,109 @@ mod tests {
         let s = svc(None, Some("services/bot/*"));
         assert!(!service_wants(&s, &known(&["services/bot/src/main.rs"])));
         assert!(service_wants(&s, &known(&["services/bot/Dockerfile"])));
+    }
+
+    #[test]
+    fn pushed_ref_reads_branches_and_tags_and_ignores_deletions() {
+        let sha = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2";
+        let zeros = "0000000000000000000000000000000000000000";
+        assert_eq!(
+            pushed_ref(&json!({"ref": "refs/heads/main", "after": sha})),
+            Some(GitRef::Branch("main".into()))
+        );
+        assert_eq!(
+            pushed_ref(&json!({"ref": "refs/tags/v1.2.0", "after": sha, "deleted": false})),
+            Some(GitRef::Tag("v1.2.0".into()))
+        );
+        for gone in [
+            json!({"ref": "refs/tags/v1.2.0", "after": zeros}),
+            json!({"ref": "refs/heads/main", "after": zeros, "deleted": true}),
+            json!({"ref": "refs/notes/commits", "after": sha}),
+            json!({"ref": "refs/tags/v1:refs/heads/x", "after": sha}),
+        ] {
+            assert_eq!(pushed_ref(&gone), None, "{gone}");
+        }
+    }
+
+    #[test]
+    fn a_push_reaches_only_services_following_that_ref() {
+        let db = rusqlite::Connection::open_in_memory().unwrap();
+        crate::db::schema::run_migrations(&db).unwrap();
+        for (id, strategy, branch, pattern) in [
+            ("staging", "branch", Some("main"), None),
+            ("nobranch", "branch", None, None),
+            ("prod", "tag", Some("main"), Some("v*")),
+            ("front", "tag", Some("main"), Some("frontend-v*")),
+            ("any", "tag", Some("main"), Some("*")),
+            ("unset", "tag", Some("main"), None),
+        ] {
+            db.execute(
+                "INSERT INTO services (id, name, service_type, git_repo_url, deploy_strategy, git_branch, git_tag_pattern)
+                 VALUES (?1, ?1, 'app', 'https://github.com/acme/app.git', ?2, ?3, ?4)",
+                rusqlite::params![id, strategy, branch, pattern],
+            )
+            .unwrap();
+        }
+        let hits = |pushed: GitRef| {
+            let mut ids: Vec<String> =
+                find_services_by_repo(&db, "https://github.com/acme/app", &pushed)
+                    .unwrap()
+                    .into_iter()
+                    .map(|s| s.id)
+                    .collect();
+            ids.sort();
+            ids
+        };
+        assert_eq!(hits(GitRef::Branch("main".into())), ["nobranch", "staging"]);
+        assert_eq!(hits(GitRef::Tag("v1.2.0".into())), ["any", "prod"]);
+        assert_eq!(
+            hits(GitRef::Tag("frontend-v1.2.0".into())),
+            ["any", "front"]
+        );
+        // A tag named like the branch is still a tag.
+        assert_eq!(hits(GitRef::Tag("main".into())), ["any"]);
+    }
+
+    #[test]
+    fn one_source_secret_reaches_every_service_of_the_repository() {
+        let db = rusqlite::Connection::open_in_memory().unwrap();
+        crate::db::schema::run_migrations(&db).unwrap();
+        db.execute(
+            "INSERT INTO git_sources (id, name, source_type, base_url, webhook_secret)
+             VALUES ('src', 'src', 'github', 'https://github.com/acme', 'shared')",
+            [],
+        )
+        .unwrap();
+        for (id, source, secret) in [
+            ("one", Some("src"), "own-one"),
+            ("two", Some("src"), "own-two"),
+            ("foreign", None, "own-foreign"),
+        ] {
+            db.execute(
+                "INSERT INTO services (id, name, service_type, git_repo_url, git_branch, git_source_id, git_webhook_secret)
+                 VALUES (?1, ?1, 'app', 'https://github.com/acme/app', 'main', ?2, ?3)",
+                rusqlite::params![id, source, secret],
+            )
+            .unwrap();
+        }
+        let accepted = |token: &str| {
+            let mut ids: Vec<String> = find_services_by_repo(
+                &db,
+                "https://github.com/acme/app",
+                &GitRef::Branch("main".into()),
+            )
+            .unwrap()
+            .into_iter()
+            .filter(|s| s.accepts(&SignatureCheck::GitLab { token }))
+            .map(|s| s.id)
+            .collect();
+            ids.sort();
+            ids
+        };
+        assert_eq!(accepted("shared"), ["one", "two"]);
+        assert_eq!(accepted("own-one"), ["one"]);
+        assert!(accepted("").is_empty());
+        assert!(accepted("wrong").is_empty());
     }
 
     #[test]

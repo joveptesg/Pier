@@ -567,12 +567,12 @@ resources_create:
   railpack_first_build_body: "Railpack télécharge les dépendances et compile votre projet depuis les sources. Pic d’utilisation de la RAM : Node ~3 GB, Python ~4 GB, Rust ~8 GB. Le conteneur buildkit conserve le cache des couches entre les builds, les déploiements suivants sont donc beaucoup plus rapides."
   railpack_low_ram_title: "Votre serveur n’a que %{ram} GB de RAM"
   railpack_low_ram_body: 'Les builds Railpack échoueront probablement par manque de mémoire sur cet hôte. Recommandé : <strong>4 GB+ de RAM</strong> (8 GB pour les projets Rust). Alternatives plus légères qui fonctionnent bien sur un petit VPS : <a href="/resources/new/dockerfile" class="underline hover:no-underline">Dockerfile</a>, <a href="/resources/new/docker-image" class="underline hover:no-underline">Image Docker</a> ou <a href="/resources/new/docker-compose" class="underline hover:no-underline">Docker Compose</a>.'
-  railpack_pick_github: Choisir depuis une GitHub App connectée
+  railpack_pick_github: "Choisir depuis une source Git connectée"
   railpack_pick_github_note: (facultatif — laissez vide pour les dépôts publics)
-  github_app_source_label: Source GitHub App
+  github_app_source_label: "Source Git"
   source_none_option: "— Aucune (dépôt public, ou collez l’URL ci-dessous) —"
   add_source_button: + Ajouter
-  railpack_no_sources: 'Aucune source GitHub App configurée. <a href="/sources" class="underline">Connectez-en une</a> pour déployer des dépôts privés.'
+  railpack_no_sources: 'Aucune source Git configurée. <a href="/sources" class="underline">Connectez-en une</a> pour déployer des dépôts privés.'
   repository_label: Dépôt
   select_repository_option: Sélectionnez un dépôt...
   private_suffix: (privé)
@@ -592,14 +592,14 @@ resources_create:
   node_primary: Primaire
   node_replica: Réplique
   local_suffix: (local)
-  select_github_app_label: Sélectionnez une GitHub App
-  select_github_app_source_option: Sélectionnez une source GitHub App...
-  wizard_no_sources: 'Aucune source GitHub App. <a href="/sources" class="underline">Connectez-en une d’abord</a>.'
+  select_github_app_label: "Sélectionnez une source"
+  select_github_app_source_option: "Sélectionnez une source..."
+  wizard_no_sources: 'Aucune source Git : il faut une GitHub App ou un jeton d’accès. <a href="/sources" class="underline">Connectez-en une d’abord</a>.'
   pick_from_list_button: Choisir dans la liste
   enter_url_manually_button: Saisir l’URL manuellement
   already_deployed_suffix: "— déjà déployé"
   change_repos_github: Modifier les dépôts sur GitHub ↗
-  manual_url_hint: Doit être un dépôt accessible par l’installation de votre GitHub App. L’authentification utilise la source sélectionnée ci-dessus.
+  manual_url_hint: "La source sélectionnée doit avoir accès à ce dépôt. Le clonage utilise ses identifiants."
   configuration_heading: Configuration
   branch_label: Branche
   loading_branches: Chargement des branches...
@@ -627,7 +627,7 @@ resources_create:
   btn_deploy: Déployer
   toast_load_failed: Impossible de charger le modèle
   toast_name_required: Le nom est obligatoire
-  toast_select_source_first: Sélectionnez d’abord une source GitHub App
+  toast_select_source_first: "Sélectionnez d’abord une source"
   err_invalid_url: Saisissez une URL HTTPS complète, par ex.
   toast_repo_url_invalid: URL du dépôt invalide
   toast_deployed_success: déployé avec succès
@@ -915,6 +915,17 @@ resources_detail:
   git_configuration: Configuration Git
   repository_url: URL du dépôt
   branch: Branche
+  deploy_strategy: Déployer lors du
+  strategy_branch: Push sur une branche
+  strategy_tag: Push d’un tag
+  tag: Tag
+  tag_pattern: Nom ou motif de tag
+  tag_pattern_hint: "v*, frontend-v* ou * pour tous les tags. Les chemins surveillés ne s’appliquent pas aux tags. GitHub n’envoie pas de webhook si plus de trois tags sont poussés à la fois ; dans GitLab, activez Tag push events pour le webhook."
+  deploy_existing_tag: Déployer un tag existant
+  select_tag: Sélectionnez un tag
+  no_matching_tags: Le dépôt n’a aucun tag correspondant au motif.
+  deploy_tag_again: Déployer à nouveau
+  confirm_deploy_tag: Déployer ce tag maintenant ?
   build_strategy: Stratégie de build
   git_source_optional: Source Git (facultatif)
   none_public_repo: Aucune (dépôt public)
@@ -1011,6 +1022,9 @@ resources_detail:
   strip_unchecked_text_prefix: le backend reçoit
   strip_unchecked_text_suffix: tel quel. Utilisez cette option quand le routeur de votre backend écoute lui-même sur ce chemin (bots à webhook de type Telegram).
   edit_domain: Modifier le domaine
+  domain_target: "Diriger vers"
+  domain_target_auto: "Automatique"
+  domain_target_hint: "Le service et le port que le domaine ouvre. En automatique, le port web est choisi et les bases de données sont ignorées."
   path_prefix: Préfixe de chemin
   path_prefix_placeholder: /api/v1 (ou vide)
   path_prefix_hint: Ne route que les requêtes correspondant à ce chemin. Vide = tout l’hôte.
@@ -1241,12 +1255,33 @@ sources_detail:
   created: Créée le
   repositories: Dépôts
   repositories_accessible: Dépôts accessibles via cette GitHub App.
+  repositories_accessible_token: "Dépôts que cette source peut ouvrir."
   refresh: Actualiser
   private: privé
   no_repositories: Aucun dépôt. Cliquez sur Actualiser ou mettez à jour l’installation.
+  no_repositories_token: "Aucun dépôt. Vérifiez à quels dépôts le jeton a accès, puis cliquez sur « Actualiser »."
   installation_required: Installation requise
   installation_required_note: Cette GitHub App doit être installée sur vos dépôts. Après l’installation, l’ID d’installation sera enregistré automatiquement via webhook.
   install_on_repositories: Installer sur les dépôts
+  new_token: "Nouveau jeton"
+  new_token_keep: "laisser vide pour garder le jeton actuel"
+  new_token_none: "aucun jeton, dépôts publics uniquement"
+  new_token_hint: "Collez-en un nouveau si l’ancien a expiré ou a été régénéré. Les services l’utilisent dès le prochain déploiement."
+  public_repositories_note: "Dépôts publics. GitHub les ouvre à tous les jetons, même créés pour d’autres dépôts."
+  webhook: "Webhook"
+  webhook_note: "Grâce à un webhook, GitHub ou GitLab signale chaque push à Pier et les services se déploient tout seuls. Ajoutez-le une fois par dépôt : il sert à tous les services de cette source."
+  webhook_add: "Ajouter un webhook"
+  webhook_github_open: "Le webhook s’ajoute dans les réglages du dépôt, pas du compte : Settings → Webhooks → Add webhook. Le lien « Ajouter un webhook » à côté d’un dépôt ci-dessous ouvre cette page."
+  webhook_gitlab_open: "Le webhook s’ajoute dans les réglages du projet, pas du compte : Settings → Webhooks → Add new webhook. Le lien « Ajouter un webhook » à côté d’un dépôt ci-dessous ouvre la page des webhooks."
+  webhook_fill: "Remplissez le formulaire comme indiqué ici, champ par champ."
+  webhook_type_hint: "Pas application/x-www-form-urlencoded, présélectionné : Pier ne lit que le JSON."
+  webhook_ssl_hint: "Ce panneau a un certificat auto-signé : avec la vérification, aucun envoi n’arriverait."
+  webhook_events_hint: "Déjà sélectionné. Comprend les branches et les tags."
+  webhook_tags_hint: "Le second sert au déploiement par tag."
+  webhook_on: "Activé"
+  webhook_off: "Désactivé"
+  webhook_github_done: "Cliquez sur Add webhook. Une coche verte à côté de lui dans la liste signifie que GitHub a joint ce panneau."
+  webhook_gitlab_done: "Cliquez sur Add webhook. Test → Push events dans la liste envoie une requête d’essai."
   resources: Ressources
   resources_note: Services déployés depuis cette source.
   col_name: Nom
@@ -2505,14 +2540,17 @@ errors:
     dockerfile_content_required: Le contenu du Dockerfile est requis
     repository_url_required: L’URL du dépôt est requise
     webhook_secret_too_short: Le secret du webhook doit comporter au moins %{min} caractères. Laissez-le vide pour en générer un robuste.
+    unknown_deploy_strategy: "Stratégie de déploiement inconnue : %{v}. Utilisez branch ou tag."
+    invalid_tag_pattern: "Motif de tag invalide : %{v}"
+    tag_pattern_required: Indiquez un nom ou un motif de tag, par exemple v*.
     ssh_deploy_key_required: La clé de déploiement SSH est requise
     dockerfile_not_found_in_repo: "Dockerfile introuvable à l’emplacement « %{path} » dans le dépôt"
-    source_id_required_for_github_app: source_id est requis pour un déploiement via GitHub App
-    github_app_source_not_found: Source GitHub App %{source_id} introuvable
+    source_id_required_for_github_app: "source_id est requis pour un déploiement depuis une source Git"
+    github_app_source_not_found: "Source Git %{source_id} introuvable"
     source_missing_app_id: app_id manquant dans la source
     source_missing_installation_id: installation_id manquant dans la source
     source_missing_private_key: private_key manquant dans la source
-    github_app_requires_https: GitHub App nécessite une URL HTTPS
+    github_app_requires_https: "L’URL du dépôt doit commencer par https://"
     resource_not_found: Ressource %{id} introuvable
     service_has_databases: Le service a encore %{count} base(s) de données. Supprimez-les d’abord.
     no_compose_content: Aucun contenu Compose trouvé
@@ -2605,6 +2643,7 @@ errors:
     already_registered: Le domaine %{name} est déjà enregistré
     row_already_uses: Une autre entrée de domaine utilise déjà %{name}
     no_port_for_compose_service: "Le service %{name} n’a aucun port attribué pour le service Compose « %{service} »"
+    unknown_target_port: "Le service n’a pas de port %{port}"
   federation:
     peer_not_paired: "le pair %{server_id} n’est pas appairé pour la fédération — définissez son jeton dans /servers/<id>"
     name_and_yaml_required: name et yaml sont requis
@@ -2819,6 +2858,8 @@ errors:
     deployment_not_in_progress: Le déploiement n’est pas en cours
     service_not_found: Service %{v} introuvable
     git_not_configured: Git n’est pas configuré pour ce service. Définissez d’abord git_repo_url.
+    no_tag_deployed: Ce service se déploie par tag et aucun tag n’a encore été déployé. Poussez un tag correspondant ou choisissez-en un dans l’onglet Git.
+    invalid_ref: "Nom de branche ou de tag invalide : %{v}"
     service_not_found_in_project: "Service « %{v} » introuvable dans le projet"
   tasks:
     name_required: Le nom est requis

@@ -1,12 +1,12 @@
 [meta]
 id = "git-github-app"
-name = "Private Repository (GitHub App)"
-description = "Deploy public & private repositories through your GitHub Apps"
+name = "Private Repository (GitHub App or token)"
+description = "Deploy public & private repositories through your GitHub App or a GitHub / GitLab access token"
 category = "git"
 icon = "github"
-tags = ["git", "github", "app", "private", "repository", "oauth"]
+tags = ["git", "github", "gitlab", "app", "token", "private", "repository", "oauth"]
 long_description = """
-Deploy private (and public) GitHub repositories using a GitHub App you own. Install the app on your org or selected repos, paste the app credentials into Pier, and clone any of those repos without per-repo deploy keys. The recommended auth method for teams deploying many private repos to one Pier instance.
+Deploy private (and public) GitHub repositories using a GitHub App you own. Install the app on your org or selected repos, paste the app credentials into Pier, and clone any of those repos without per-repo deploy keys. The recommended auth method for teams deploying many private repos to one Pier instance. A GitHub or GitLab access token added under Sources works here too.
 
 Use it for orgs with many private repos (one app authorizes any number of repos), polyglot monorepo decomposition with N services from N private repos, continuous deploy for product teams, audit-conscious deployments (the audit trail lives on GitHub), and replacing Personal Access Tokens that grant repo-wide account access.
 

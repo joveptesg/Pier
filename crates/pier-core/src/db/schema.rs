@@ -1710,6 +1710,28 @@ const MIGRATIONS: &[&str] = &[
     WHERE catalog_id = 'amneziawg'
       AND compose_content LIKE '%:51820"%';
     "#,
+    // Migration 77: tag-based deployments. `deploy_strategy` is 'branch' (a
+    // push to `git_branch` deploys, as before) or 'tag' (a pushed tag matching
+    // the glob `git_tag_pattern` deploys). `last_deployed_tag` is what Redeploy
+    // builds for a tag service. `deployments.branch` holds the ref name and
+    // `ref_type` says whether it is a branch or a tag.
+    r#"
+    ALTER TABLE services ADD COLUMN deploy_strategy TEXT NOT NULL DEFAULT 'branch';
+    ALTER TABLE services ADD COLUMN git_tag_pattern TEXT;
+    ALTER TABLE services ADD COLUMN last_deployed_tag TEXT;
+    ALTER TABLE deployments ADD COLUMN ref_type TEXT NOT NULL DEFAULT 'branch';
+    "#,
+    // Migration 78: the container port the operator chose for a domain. NULL
+    // leaves the choice to Pier.
+    r#"
+    ALTER TABLE domains ADD COLUMN target_port INTEGER;
+    "#,
+    // Migration 79: a webhook secret for sources added by token, shown on the
+    // source page. GitHub Apps already have the one GitHub gave them.
+    r#"
+    UPDATE git_sources SET webhook_secret = lower(hex(randomblob(32)))
+     WHERE source_type != 'github-app' AND COALESCE(webhook_secret, '') = '';
+    "#,
 ];
 
 /// One-time cleanup of `port_allocations` rows that repeat a container port.

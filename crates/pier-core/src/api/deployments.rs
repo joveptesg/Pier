@@ -10,7 +10,7 @@ use axum::Json;
 use crate::auth::audit::{self, AuthEvent};
 use crate::auth::middleware::AuthUser;
 use crate::auth::rbac::{enforce_resource_role, ProjectRole};
-use crate::deploy::{self, rollback, CommitInfo};
+use crate::deploy::{self, git_ref, rollback, CommitInfo, GitRef};
 use crate::error::{AppError, AppResult};
 use crate::state::SharedState;
 
@@ -27,7 +27,7 @@ pub async fn list(
         .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
 
     let mut stmt = db.prepare(
-        "SELECT id, commit_sha, commit_message, branch, status, image_tag, triggered_by, duration_secs, started_at, finished_at
+        "SELECT id, commit_sha, commit_message, branch, status, image_tag, triggered_by, duration_secs, started_at, finished_at, ref_type
          FROM deployments WHERE service_id = ?1
          ORDER BY started_at DESC LIMIT 50",
     )?;
@@ -45,6 +45,7 @@ pub async fn list(
                 "duration_secs": row.get::<_, Option<i64>>(7)?,
                 "started_at": row.get::<_, String>(8)?,
                 "finished_at": row.get::<_, Option<String>>(9)?,
+                "ref_type": row.get::<_, String>(10)?,
             }))
         })?
         .filter_map(|r| r.ok())
@@ -67,7 +68,7 @@ pub async fn get(
 
     let deployment = db
         .query_row(
-            "SELECT id, commit_sha, commit_message, branch, status, build_log, image_tag, triggered_by, duration_secs, started_at, finished_at
+            "SELECT id, commit_sha, commit_message, branch, status, build_log, image_tag, triggered_by, duration_secs, started_at, finished_at, ref_type
              FROM deployments WHERE id = ?1 AND service_id = ?2",
             rusqlite::params![dep_id, id],
             |row| {
@@ -83,6 +84,7 @@ pub async fn get(
                     "duration_secs": row.get::<_, Option<i64>>(8)?,
                     "started_at": row.get::<_, String>(9)?,
                     "finished_at": row.get::<_, Option<String>>(10)?,
+                    "ref_type": row.get::<_, String>(11)?,
                 }))
             },
         )
@@ -153,20 +155,15 @@ pub async fn manual_deploy(
 ) -> AppResult<impl IntoResponse> {
     enforce_resource_role(&state, &user, &id, ProjectRole::Editor)?;
     // Verify service exists and has git configured
-    let (git_repo_url, git_branch) = {
+    let git_repo_url = {
         let db = state
             .db
             .lock()
             .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
         db.query_row(
-            "SELECT git_repo_url, git_branch FROM services WHERE id = ?1",
+            "SELECT git_repo_url FROM services WHERE id = ?1",
             [&id],
-            |row| {
-                Ok((
-                    row.get::<_, Option<String>>(0)?,
-                    row.get::<_, Option<String>>(1)?,
-                ))
-            },
+            |row| row.get::<_, Option<String>>(0),
         )
         .map_err(|_| {
             AppError::NotFound(crate::i18n::te_args(
@@ -182,18 +179,14 @@ pub async fn manual_deploy(
         )));
     }
 
-    let branch = body
-        .branch
-        .filter(|b| !b.is_empty())
-        .or(git_branch)
-        .unwrap_or_else(|| "main".to_string());
+    let git_ref = requested_ref(&state, &id, body.tag, body.branch)?;
 
     let commit = CommitInfo {
         sha: format!("manual-{}", &uuid::Uuid::new_v4().to_string()[..8]),
         message: body
             .message
             .unwrap_or_else(|| "Manual deployment".to_string()),
-        branch,
+        git_ref,
     };
 
     let state_clone = Arc::clone(&state);
@@ -228,9 +221,45 @@ pub async fn rollback(
     }
 }
 
+/// The ref a deploy request builds: its tag, its branch, or what the service is
+/// configured to run.
+fn requested_ref(
+    state: &SharedState,
+    service_id: &str,
+    tag: Option<String>,
+    branch: Option<String>,
+) -> AppResult<GitRef> {
+    let given = |v: Option<String>| v.map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+    let requested = match (given(tag), given(branch)) {
+        (Some(tag), _) => GitRef::Tag(tag.strip_prefix("refs/tags/").unwrap_or(&tag).to_string()),
+        (None, Some(branch)) => GitRef::from_input(&branch),
+        (None, None) => return configured_ref_or_error(state, service_id),
+    };
+    if !requested.is_valid() {
+        return Err(AppError::BadRequest(crate::i18n::te_args(
+            "errors.deployments.invalid_ref",
+            &[("v", requested.name())],
+        )));
+    }
+    Ok(requested)
+}
+
+/// [`git_ref::configured_ref`] for request handlers: a tag service that has not
+/// deployed a tag yet is told to pick one.
+pub(crate) fn configured_ref_or_error(state: &SharedState, service_id: &str) -> AppResult<GitRef> {
+    let db = state
+        .db
+        .lock()
+        .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+    git_ref::configured_ref(&db, service_id)?
+        .ok_or_else(|| AppError::BadRequest(crate::i18n::te("errors.deployments.no_tag_deployed")))
+}
+
 #[derive(serde::Deserialize)]
 pub struct ManualDeployRequest {
     pub branch: Option<String>,
+    /// Existing tag to deploy; wins over `branch`.
+    pub tag: Option<String>,
     pub message: Option<String>,
 }
 
@@ -239,8 +268,11 @@ pub struct ManualDeployRequest {
 pub struct ApiDeployRequest {
     /// Real commit SHA to record (traceability). Absent → synthetic `api-…` id.
     pub commit_sha: Option<String>,
-    /// Branch to deploy. `ref` is accepted as an alias for CI ergonomics.
+    /// Branch to deploy. `ref` is accepted as an alias for CI ergonomics, also
+    /// in its full form (`refs/heads/main`, `refs/tags/v1.2.0`).
     pub branch: Option<String>,
+    /// Existing tag to deploy; wins over `branch`/`ref`.
+    pub tag: Option<String>,
     #[serde(rename = "ref")]
     pub git_ref: Option<String>,
     pub message: Option<String>,
@@ -309,20 +341,15 @@ async fn do_api_deploy(
     enforce_resource_role(state, user, &id, ProjectRole::Editor)?;
 
     // Verify the service exists and has git configured (mirrors manual_deploy).
-    let (git_repo_url, git_branch) = {
+    let git_repo_url = {
         let db = state
             .db
             .lock()
             .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
         db.query_row(
-            "SELECT git_repo_url, git_branch FROM services WHERE id = ?1",
+            "SELECT git_repo_url FROM services WHERE id = ?1",
             [&id],
-            |row| {
-                Ok((
-                    row.get::<_, Option<String>>(0)?,
-                    row.get::<_, Option<String>>(1)?,
-                ))
-            },
+            |row| row.get::<_, Option<String>>(0),
         )
         .map_err(|_| {
             AppError::NotFound(crate::i18n::te_args(
@@ -337,12 +364,7 @@ async fn do_api_deploy(
         )));
     }
 
-    let branch = body
-        .git_ref
-        .or(body.branch)
-        .filter(|b| !b.is_empty())
-        .or(git_branch)
-        .unwrap_or_else(|| "main".to_string());
+    let git_ref = requested_ref(state, &id, body.tag, body.git_ref.or(body.branch))?;
 
     // Use the supplied commit SHA verbatim when present (so it's traceable and
     // gets recorded as last_deployed_sha); otherwise synthesize a marker id.
@@ -354,7 +376,7 @@ async fn do_api_deploy(
     let commit = CommitInfo {
         sha: sha.clone(),
         message: body.message.unwrap_or_else(|| "API deploy".to_string()),
-        branch,
+        git_ref,
     };
 
     // Pre-generate the deployment id so we can return it before the build runs.

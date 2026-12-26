@@ -556,12 +556,12 @@ resources_create:
   railpack_first_build_body: "Railpackは依存関係をダウンロードし、プロジェクトをソースからコンパイルします。ピーク時のRAM使用量：Node 約3 GB、Python 約4 GB、Rust 約8 GB。buildkitコンテナはビルド間でレイヤーキャッシュを保持するため、2回目以降のデプロイは大幅に速くなります。"
   railpack_low_ram_title: "このサーバーのRAMは%{ram} GBしかありません"
   railpack_low_ram_body: 'このホストでは、Railpackのビルドがメモリ不足で失敗する可能性が高いです。推奨：<strong>4 GB以上のRAM</strong>（Rustプロジェクトは8 GB）。小規模なVPSでも問題なく動作する軽量な代替手段：<a href="/resources/new/dockerfile" class="underline hover:no-underline">Dockerfile</a>、<a href="/resources/new/docker-image" class="underline hover:no-underline">Dockerイメージ</a>、<a href="/resources/new/docker-compose" class="underline hover:no-underline">Docker Compose</a>。'
-  railpack_pick_github: 接続済みのGitHub Appから選択
+  railpack_pick_github: "接続済みのGitソースから選択"
   railpack_pick_github_note: （任意 — 公開リポジトリの場合は空欄のまま）
-  github_app_source_label: GitHub Appソース
+  github_app_source_label: "Gitソース"
   source_none_option: "— なし（公開リポジトリ、または下にURLを貼り付け） —"
   add_source_button: + 追加
-  railpack_no_sources: 'GitHub Appソースが設定されていません。非公開リポジトリをデプロイするには<a href="/sources" class="underline">接続</a>してください。'
+  railpack_no_sources: 'Gitソースが設定されていません。非公開リポジトリをデプロイするには<a href="/sources" class="underline">接続</a>してください。'
   repository_label: リポジトリ
   select_repository_option: リポジトリを選択…
   private_suffix: （非公開）
@@ -581,14 +581,14 @@ resources_create:
   node_primary: プライマリ
   node_replica: レプリカ
   local_suffix: （ローカル）
-  select_github_app_label: GitHub Appを選択
-  select_github_app_source_option: GitHub Appソースを選択…
-  wizard_no_sources: 'GitHub Appソースがありません。<a href="/sources" class="underline">先に接続してください</a>。'
+  select_github_app_label: "ソースを選択"
+  select_github_app_source_option: "ソースを選択…"
+  wizard_no_sources: 'Gitソースがありません。GitHub Appまたはアクセストークンが必要です。<a href="/sources" class="underline">先に接続してください</a>。'
   pick_from_list_button: 一覧から選択
   enter_url_manually_button: URLを手動で入力
   already_deployed_suffix: "— デプロイ済み"
   change_repos_github: GitHubでリポジトリを変更 ↗
-  manual_url_hint: GitHub Appのインストールがアクセスできるリポジトリである必要があります。認証には上で選択したソースが使用されます。
+  manual_url_hint: "選択したソースがこのリポジトリにアクセスできる必要があります。クローンにはソースの認証情報が使用されます。"
   configuration_heading: 構成
   branch_label: ブランチ
   loading_branches: ブランチを読み込み中…
@@ -616,7 +616,7 @@ resources_create:
   btn_deploy: デプロイ
   toast_load_failed: テンプレートの読み込みに失敗しました
   toast_name_required: 名前を入力してください
-  toast_select_source_first: 先にGitHub Appソースを選択してください
+  toast_select_source_first: "先にソースを選択してください"
   err_invalid_url: 完全なHTTPS URLを入力してください。例：
   toast_repo_url_invalid: リポジトリURLが無効です
   toast_deployed_success: のデプロイに成功しました
@@ -902,6 +902,17 @@ resources_detail:
   git_configuration: Gitの設定
   repository_url: リポジトリURL
   branch: ブランチ
+  deploy_strategy: デプロイのタイミング
+  strategy_branch: ブランチへのpush
+  strategy_tag: タグのpush
+  tag: タグ
+  tag_pattern: タグ名またはパターン
+  tag_pattern_hint: "v*、frontend-v*、すべてのタグなら * 。監視パスはタグには適用されません。GitHubは一度に4つ以上のタグがpushされるとWebhookを送信しません。GitLabではWebhookのTag push eventsを有効にしてください。"
+  deploy_existing_tag: 既存のタグをデプロイ
+  select_tag: タグを選択
+  no_matching_tags: パターンに一致するタグがリポジトリにありません。
+  deploy_tag_again: 再度デプロイ
+  confirm_deploy_tag: このタグを今すぐデプロイしますか？
   build_strategy: ビルド方式
   git_source_optional: Gitソース（任意）
   none_public_repo: なし（公開リポジトリ）
@@ -998,6 +1009,9 @@ resources_detail:
   strip_unchecked_text_prefix: バックエンドは
   strip_unchecked_text_suffix: をそのまま受け取ります。バックエンドのルーター自体がそのパスで待ち受けている場合に使用します（Telegram型のWebhookボットなど）。
   edit_domain: ドメインを編集
+  domain_target: "転送先"
+  domain_target_auto: "自動"
+  domain_target_hint: "ドメインで開くサービスとポートです。自動ではウェブ用のポートが選ばれ、データベースは対象外になります。"
   path_prefix: パスのプレフィックス
   path_prefix_placeholder: /api/v1（または空欄）
   path_prefix_hint: このパスに一致するリクエストのみをルーティングします。空欄 = ホスト全体。
@@ -1214,12 +1228,33 @@ sources_detail:
   created: 作成日時
   repositories: リポジトリ
   repositories_accessible: このGitHub Appからアクセスできるリポジトリです。
+  repositories_accessible_token: "このソースで開けるリポジトリです。"
   refresh: 更新
   private: プライベート
   no_repositories: リポジトリがありません。「更新」をクリックするか、インストールを更新してください。
+  no_repositories_token: "リポジトリがありません。トークンにアクセスが許可されているリポジトリを確認し、「更新」をクリックしてください。"
   installation_required: インストールが必要です
   installation_required_note: このGitHub Appをリポジトリにインストールする必要があります。インストール後、Installation IDはWebhook経由で自動的に保存されます。
   install_on_repositories: リポジトリにインストール
+  new_token: "新しいトークン"
+  new_token_keep: "変更しない場合は空のままにします"
+  new_token_none: "トークンなし（公開リポジトリのみ）"
+  new_token_hint: "古いトークンの期限が切れた場合や再生成した場合は、新しいトークンを貼り付けます。サービスは次のデプロイから使用します。"
+  public_repositories_note: "公開リポジトリです。GitHub では、他のリポジトリ用に作成したトークンでも開けます。"
+  webhook: "Webhook"
+  webhook_note: "Webhook を使うと、GitHub や GitLab が push のたびに Pier へ通知し、サービスが自動でデプロイされます。リポジトリごとに一度だけ追加すれば、このソースのすべてのサービスで使われます。"
+  webhook_add: "Webhook を追加"
+  webhook_github_open: "Webhook はアカウントではなくリポジトリの設定で追加します：Settings → Webhooks → Add webhook。下の一覧でリポジトリの横にある「Webhook を追加」からそのページを開けます。"
+  webhook_gitlab_open: "Webhook はアカウントではなくプロジェクトの設定で追加します：Settings → Webhooks → Add new webhook。下の一覧でリポジトリの横にある「Webhook を追加」から Webhook ページを開けます。"
+  webhook_fill: "フォームの各項目を、以下のとおりに入力します。"
+  webhook_type_hint: "最初に選択されている application/x-www-form-urlencoded ではありません。Pier が読み取れるのは JSON だけです。"
+  webhook_ssl_hint: "このパネルは自己署名証明書を使用しているため、検証を有効にするとリクエストが届きません。"
+  webhook_events_hint: "最初から選択されています。ブランチとタグの両方が対象です。"
+  webhook_tags_hint: "2 つ目はタグでのデプロイに必要です。"
+  webhook_on: "オン"
+  webhook_off: "オフ"
+  webhook_github_done: "Add webhook をクリックします。一覧で横に緑のチェックマークが付けば、GitHub からこのパネルに届いています。"
+  webhook_gitlab_done: "Add webhook をクリックします。一覧の Test → Push events でテストリクエストを送信できます。"
   resources: リソース
   resources_note: このソースを使用してデプロイされたサービスです。
   col_name: 名前
@@ -2468,14 +2503,17 @@ errors:
     dockerfile_content_required: Dockerfileの内容を入力してください
     repository_url_required: リポジトリURLを入力してください
     webhook_secret_too_short: Webhookシークレットは%{min}文字以上にしてください。空欄にすると強力なシークレットが自動生成されます。
+    unknown_deploy_strategy: "不明なデプロイ方式: %{v}。branch または tag を指定してください。"
+    invalid_tag_pattern: "無効なタグパターン: %{v}"
+    tag_pattern_required: "タグ名またはパターンを入力してください（例: v*）。"
     ssh_deploy_key_required: SSHデプロイキーを入力してください
     dockerfile_not_found_in_repo: "リポジトリの「%{path}」にDockerfileが見つかりません"
-    source_id_required_for_github_app: GitHub Appでデプロイするにはsource_idが必要です
-    github_app_source_not_found: GitHub Appソース%{source_id}が見つかりません
+    source_id_required_for_github_app: "Gitソースからデプロイするにはsource_idが必要です"
+    github_app_source_not_found: "Gitソース%{source_id}が見つかりません"
     source_missing_app_id: ソースにapp_idが設定されていません
     source_missing_installation_id: ソースにinstallation_idが設定されていません
     source_missing_private_key: ソースにprivate_keyが設定されていません
-    github_app_requires_https: GitHub AppにはHTTPSのURLが必要です
+    github_app_requires_https: "リポジトリのURLはhttps://で始まる必要があります"
     resource_not_found: リソース%{id}が見つかりません
     service_has_databases: このサービスには%{count}個のデータベースがあります。先に削除してください。
     no_compose_content: Composeの内容が見つかりません
@@ -2568,6 +2606,7 @@ errors:
     already_registered: ドメイン%{name}はすでに登録されています
     row_already_uses: "%{name}は別のドメインエントリですでに使用されています"
     no_port_for_compose_service: "サービス%{name}のComposeサービス「%{service}」にポートが割り当てられていません"
+    unknown_target_port: "このサービスにポート%{port}はありません"
   federation:
     peer_not_paired: "ピア%{server_id}はフェデレーション用にペアリングされていません。/servers/<id>でトークンを設定してください"
     name_and_yaml_required: nameとyamlが必要です
@@ -2782,6 +2821,8 @@ errors:
     deployment_not_in_progress: デプロイは進行中ではありません
     service_not_found: サービス%{v}が見つかりません
     git_not_configured: このサービスにはGitが設定されていません。先にgit_repo_urlを設定してください。
+    no_tag_deployed: このサービスはタグでデプロイされますが、まだタグがデプロイされていません。一致するタグをpushするか、Gitタブで選択してください。
+    invalid_ref: "無効なブランチ名またはタグ名: %{v}"
     service_not_found_in_project: "プロジェクト内にサービス「%{v}」が見つかりません"
   tasks:
     name_required: 名前を入力してください

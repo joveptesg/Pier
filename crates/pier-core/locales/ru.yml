@@ -588,12 +588,12 @@ resources_create:
   railpack_first_build_body: "Railpack загружает зависимости и компилирует проект из исходников. Пиковое потребление RAM: Node ~3 GB, Python ~4 GB, Rust ~8 GB. Контейнер buildkit хранит кэш слоёв между сборками, поэтому последующие деплои проходят гораздо быстрее."
   railpack_low_ram_title: "На сервере всего %{ram} GB RAM"
   railpack_low_ram_body: 'Сборки Railpack на этом хосте, скорее всего, будут падать из-за нехватки памяти. Рекомендуется: <strong>4 GB+ RAM</strong> (8 GB для проектов на Rust). Более лёгкие альтернативы, которые нормально работают на небольших VPS: <a href="/resources/new/dockerfile" class="underline hover:no-underline">Dockerfile</a>, <a href="/resources/new/docker-image" class="underline hover:no-underline">Docker Image</a> или <a href="/resources/new/docker-compose" class="underline hover:no-underline">Docker Compose</a>.'
-  railpack_pick_github: Выбрать из подключённого GitHub App
+  railpack_pick_github: "Выбрать из подключённого Git-источника"
   railpack_pick_github_note: (необязательно — для публичных репозиториев оставьте пустым)
-  github_app_source_label: Источник GitHub App
+  github_app_source_label: "Git-источник"
   source_none_option: "— Нет (публичный репозиторий или URL ниже) —"
   add_source_button: + Добавить
-  railpack_no_sources: 'Источники GitHub App не настроены. <a href="/sources" class="underline">Подключите источник</a>, чтобы развёртывать приватные репозитории.'
+  railpack_no_sources: 'Git-источники не настроены. <a href="/sources" class="underline">Подключите источник</a>, чтобы развёртывать приватные репозитории.'
   repository_label: Репозиторий
   select_repository_option: Выберите репозиторий…
   private_suffix: (приватный)
@@ -613,14 +613,14 @@ resources_create:
   node_primary: Основной
   node_replica: Реплика
   local_suffix: (локальный)
-  select_github_app_label: Выберите GitHub App
-  select_github_app_source_option: Выберите источник GitHub App…
-  wizard_no_sources: 'Нет источников GitHub App. <a href="/sources" class="underline">Сначала подключите источник</a>.'
+  select_github_app_label: "Выберите источник"
+  select_github_app_source_option: "Выберите источник…"
+  wizard_no_sources: 'Нет Git-источников: нужен GitHub App или токен доступа. <a href="/sources" class="underline">Сначала подключите источник</a>.'
   pick_from_list_button: Выбрать из списка
   enter_url_manually_button: Ввести URL вручную
   already_deployed_suffix: "— уже развёрнут"
   change_repos_github: Изменить репозитории на GitHub ↗
-  manual_url_hint: Репозиторий должен быть доступен вашей установке GitHub App. Для аутентификации используется источник, выбранный выше.
+  manual_url_hint: "У выбранного источника должен быть доступ к этому репозиторию: клонирование идёт с его учётными данными."
   configuration_heading: Конфигурация
   branch_label: Ветка
   loading_branches: Загрузка веток…
@@ -648,7 +648,7 @@ resources_create:
   btn_deploy: Развернуть
   toast_load_failed: Не удалось загрузить шаблон
   toast_name_required: Укажите имя
-  toast_select_source_first: Сначала выберите источник GitHub App
+  toast_select_source_first: "Сначала выберите источник"
   err_invalid_url: Укажите полный HTTPS URL, например
   toast_repo_url_invalid: Некорректный URL репозитория
   toast_deployed_success: успешно развёрнут
@@ -940,6 +940,17 @@ resources_detail:
   git_configuration: Настройки Git
   repository_url: URL репозитория
   branch: Ветка
+  deploy_strategy: Когда развёртывать
+  strategy_branch: Push в ветку
+  strategy_tag: Push тега
+  tag: Тег
+  tag_pattern: Имя тега или шаблон
+  tag_pattern_hint: "v*, frontend-v* или * для любого тега. Отслеживаемые пути к тегам не применяются. GitHub не отправляет вебхук, если за раз запушено больше трёх тегов; в GitLab включите для вебхука Tag push events."
+  deploy_existing_tag: Развернуть существующий тег
+  select_tag: Выберите тег
+  no_matching_tags: В репозитории нет тегов, подходящих под шаблон.
+  deploy_tag_again: Развернуть снова
+  confirm_deploy_tag: Развернуть этот тег сейчас?
   build_strategy: Способ сборки
   git_source_optional: Источник Git (необязательно)
   none_public_repo: Нет (публичный репозиторий)
@@ -1036,6 +1047,9 @@ resources_detail:
   strip_unchecked_text_prefix: бэкенд получает
   strip_unchecked_text_suffix: без изменений. Используйте этот вариант, если маршрутизатор бэкенда сам обслуживает этот путь (вебхук-боты в стиле Telegram).
   edit_domain: Изменить домен
+  domain_target: "Куда направить"
+  domain_target_auto: "Автоматически"
+  domain_target_hint: "Сервис и порт, которые открывает домен. Автоматически выбирается веб-порт, базы данных пропускаются."
   path_prefix: Префикс пути
   path_prefix_placeholder: /api/v1 (или пусто)
   path_prefix_hint: Маршрутизируются только запросы с этим путём. Пусто = весь хост.
@@ -1294,12 +1308,33 @@ sources_detail:
   created: Создан
   repositories: Репозитории
   repositories_accessible: Репозитории, доступные через это GitHub App.
+  repositories_accessible_token: "Репозитории, которые открывает этот источник."
   refresh: Обновить
   private: приватный
   no_repositories: Нет репозиториев. Нажмите «Обновить» или обновите установку.
+  no_repositories_token: "Нет репозиториев. Проверьте, к каким репозиториям токену дан доступ, и нажмите «Обновить»."
   installation_required: Требуется установка
   installation_required_note: Это GitHub App нужно установить в ваши репозитории. После установки ID установки сохранится автоматически через вебхук.
   install_on_repositories: Установить в репозитории
+  new_token: "Новый токен"
+  new_token_keep: "оставьте пустым, чтобы не менять"
+  new_token_none: "токена нет, только публичные репозитории"
+  new_token_hint: "Вставьте новый, если старый истёк или был перевыпущен. Сервисы возьмут его при следующем деплое."
+  public_repositories_note: "Публичные репозитории. GitHub открывает их любому токену, даже если он создан для других репозиториев."
+  webhook: "Вебхук"
+  webhook_note: "Через вебхук GitHub или GitLab сообщает Pier о каждом push, и сервисы развёртываются сами. Добавьте его один раз для каждого репозитория: он работает для всех сервисов из этого источника."
+  webhook_add: "Добавить вебхук"
+  webhook_github_open: "Вебхук добавляется в настройках самого репозитория, а не аккаунта: Settings → Webhooks → Add webhook. Эту страницу открывает ссылка «Добавить вебхук» у репозитория в списке ниже."
+  webhook_gitlab_open: "Вебхук добавляется в настройках самого проекта, а не аккаунта: Settings → Webhooks → Add new webhook. Страницу вебхуков открывает ссылка «Добавить вебхук» у репозитория в списке ниже."
+  webhook_fill: "Заполните форму, как показано здесь, поле за полем."
+  webhook_type_hint: "Не application/x-www-form-urlencoded, который выбран сразу: Pier читает только JSON."
+  webhook_ssl_hint: "У этой панели самоподписанный сертификат, с проверкой не дойдёт ни один запрос."
+  webhook_events_hint: "Уже выбрано. Сюда входят и ветки, и теги."
+  webhook_tags_hint: "Второе нужно для деплоя по тегам."
+  webhook_on: "Включено"
+  webhook_off: "Выключено"
+  webhook_github_done: "Нажмите Add webhook. Зелёная галочка рядом с ним в списке значит, что GitHub достучался до панели."
+  webhook_gitlab_done: "Нажмите Add webhook. Test → Push events в списке отправит пробный запрос."
   resources: Ресурсы
   resources_note: Сервисы, развёрнутые из этого источника.
   col_name: Название
@@ -2578,14 +2613,17 @@ errors:
     dockerfile_content_required: Укажите содержимое Dockerfile
     repository_url_required: Укажите URL репозитория
     webhook_secret_too_short: Секрет вебхука должен быть не короче %{min} символов. Оставьте поле пустым, чтобы сгенерировать надёжный.
+    unknown_deploy_strategy: "Неизвестная стратегия деплоя: %{v}. Используйте branch или tag."
+    invalid_tag_pattern: "Недопустимый шаблон тега: %{v}"
+    tag_pattern_required: Укажите имя тега или шаблон, например v*.
     ssh_deploy_key_required: Укажите SSH-ключ для деплоя
     dockerfile_not_found_in_repo: "Dockerfile не найден в репозитории по пути «%{path}»"
-    source_id_required_for_github_app: Для деплоя через GitHub App нужен source_id
-    github_app_source_not_found: Источник GitHub App %{source_id} не найден
+    source_id_required_for_github_app: "Для деплоя из Git-источника нужен source_id"
+    github_app_source_not_found: "Git-источник %{source_id} не найден"
     source_missing_app_id: В источнике не указан app_id
     source_missing_installation_id: В источнике не указан installation_id
     source_missing_private_key: В источнике не указан private_key
-    github_app_requires_https: Для GitHub App нужен URL с HTTPS
+    github_app_requires_https: "URL репозитория должен начинаться с https://"
     resource_not_found: Ресурс %{id} не найден
     service_has_databases: "Баз данных в сервисе: %{count}. Сначала удалите их."
     no_compose_content: Содержимое Compose не найдено
@@ -2678,6 +2716,7 @@ errors:
     already_registered: Домен %{name} уже зарегистрирован
     row_already_uses: Другая запись домена уже использует %{name}
     no_port_for_compose_service: "У сервиса %{name} не назначен порт для compose-сервиса «%{service}»"
+    unknown_target_port: "У сервиса нет порта %{port}"
   federation:
     peer_not_paired: "Пир %{server_id} не сопряжён для федерации — задайте его токен в /servers/<id>"
     name_and_yaml_required: Укажите name и yaml
@@ -2892,6 +2931,8 @@ errors:
     deployment_not_in_progress: Деплой не выполняется
     service_not_found: Сервис %{v} не найден
     git_not_configured: Git для этого сервиса не настроен. Сначала задайте git_repo_url.
+    no_tag_deployed: Сервис развёртывается по тегам, но ни один тег ещё не развёрнут. Запушьте подходящий тег или выберите его на вкладке Git.
+    invalid_ref: "Недопустимое имя ветки или тега: %{v}"
     service_not_found_in_project: "Сервис «%{v}» не найден в проекте"
   tasks:
     name_required: Укажите имя
