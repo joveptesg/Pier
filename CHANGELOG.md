@@ -9,6 +9,17 @@ Update a running panel from **Settings → Updates**.
 
 ## [Unreleased]
 
+### Fixed
+- **Start**, **Restart**, **Redeploy**, **Force deploy** and the button on the
+  "Environment changes not applied" banner now deploy catalog services with the
+  environment variables you saved. Only **Save & Redeploy** did; the others
+  started the service with the old values, and a deploy that had failed because
+  of a quote in a value kept failing after the update to 1.10.0.
+- Centrifugo: `CENTRIFUGO_CLIENT_ALLOWED_ORIGINS` can be a list with commas.
+  Centrifugo splits it on spaces only, so with commas it let in just the last
+  origin and refused the others with 403. For a service that already runs with
+  such a list, press **Save & Redeploy** on its Environment tab.
+
 ## [1.10.0] - 2026-12-26
 
 ### Added

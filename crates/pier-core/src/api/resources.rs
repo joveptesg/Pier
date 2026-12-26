@@ -3615,6 +3615,7 @@ pub async fn start(
             .db
             .lock()
             .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+        crate::api::env::apply_pending_env(&db, &state.catalog, &id)?;
         db.query_row(
             "SELECT name, compose_content FROM services WHERE id = ?1",
             [&id],
@@ -3677,6 +3678,7 @@ pub async fn restart(
             .db
             .lock()
             .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+        crate::api::env::apply_pending_env(&db, &state.catalog, &id)?;
         db.query_row(
             "SELECT name, compose_content FROM services WHERE id = ?1",
             [&id],
@@ -3742,6 +3744,7 @@ pub async fn redeploy(
             .db
             .lock()
             .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+        crate::api::env::apply_pending_env(&db, &state.catalog, &id)?;
         db.query_row(
             "SELECT name, compose_content, git_repo_url, catalog_id FROM services WHERE id = ?1",
             [&id],

@@ -107,6 +107,10 @@ pub struct EnvVar {
     /// `SECRET_KEY` under 50 characters, longer than the 24 `{{password}}` gets.
     #[serde(default)]
     pub generate: Option<usize>,
+    /// The service reads this variable as a list separated by spaces. A list
+    /// typed with commas is converted when the compose file is written.
+    #[serde(default)]
+    pub space_separated: bool,
 }
 
 impl EnvVar {
@@ -322,6 +326,14 @@ fn yaml_quoted(value: &str) -> String {
     serde_json::Value::from(value).to_string()
 }
 
+/// `a, b,c` as `a b c`.
+fn spaces_for_commas(list: &str) -> String {
+    list.split(|c: char| c == ',' || c.is_whitespace())
+        .filter(|entry| !entry.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// Generate a random password of the given length.
 pub fn generate_password(len: usize) -> String {
     use rand::RngExt;
@@ -524,7 +536,12 @@ pub fn build_compose_yaml_scaled(
         if !env_entries.is_empty() {
             yaml.push_str("    environment:\n");
             for (key, val) in &env_entries {
-                yaml.push_str(&format!("      {key}: {}\n", yaml_quoted(val)));
+                let val = if item.env.get(*key).is_some_and(|v| v.space_separated) {
+                    yaml_quoted(&spaces_for_commas(val))
+                } else {
+                    yaml_quoted(val)
+                };
+                yaml.push_str(&format!("      {key}: {val}\n"));
             }
         }
 
@@ -712,6 +729,7 @@ label = "Alpha"
             description: None,
             secret: true,
             generate,
+            space_separated: false,
         };
 
         let key = env(None, Some(64)).initial_value(&vars);
@@ -841,6 +859,37 @@ label = "Alpha"
             build_from_template(r#"KEY: "{{key}}""#, &vars),
             r#"KEY: "a\"b""#
         );
+    }
+
+    /// Centrifugo splits its origins on spaces only: with commas it starts, but
+    /// answers 403 to every origin except the last. Other values keep commas.
+    #[test]
+    fn origins_may_be_separated_by_commas() {
+        let origins = |list: &str| {
+            let vars = HashMap::from([
+                (
+                    "CENTRIFUGO_CLIENT_ALLOWED_ORIGINS".to_string(),
+                    list.to_string(),
+                ),
+                ("CENTRIFUGO_ADMIN_PASSWORD".to_string(), "a, b".to_string()),
+            ]);
+            build_compose_yaml(&item("centrifugo"), "svc-1", "c", &vars, &[], None)
+        };
+        let expected =
+            r#"CENTRIFUGO_CLIENT_ALLOWED_ORIGINS: "https://a.example https://b.example""#;
+        for list in [
+            "https://a.example, https://b.example",
+            "https://a.example,https://b.example,",
+            "https://a.example https://b.example",
+        ] {
+            let yaml = origins(list);
+            assert!(yaml.contains(expected), "{list}: {yaml}");
+            assert!(
+                yaml.contains(r#"CENTRIFUGO_ADMIN_PASSWORD: "a, b""#),
+                "{yaml}"
+            );
+        }
+        assert!(origins("*").contains(r#"CENTRIFUGO_CLIENT_ALLOWED_ORIGINS: "*""#));
     }
 
     /// UDP ports must be published as UDP — without `/udp` Docker maps TCP and

@@ -1,11 +1,13 @@
 use axum::extract::{Path, State};
 use axum::response::IntoResponse;
 use axum::Json;
+use rusqlite::{Connection, OptionalExtension};
 use serde::Deserialize;
 use std::collections::HashMap;
 
 use crate::auth::middleware::AuthUser;
 use crate::auth::rbac::{enforce_resource_role, ProjectRole};
+use crate::catalog::CatalogItem;
 use crate::docker;
 use crate::error::{AppError, AppResult};
 use crate::state::SharedState;
@@ -74,22 +76,18 @@ fn is_template_var(key: &str) -> bool {
 /// `image: mongo:{{version}}` and the redeploy failed. Keys the caller sends
 /// explicitly still win.
 fn keep_template_vars(
-    state: &SharedState,
+    db: &Connection,
+    catalog: &[CatalogItem],
     id: &str,
     mut env: HashMap<String, String>,
-) -> AppResult<HashMap<String, String>> {
-    let (stored, image, catalog_id): (Option<String>, Option<String>, Option<String>) = {
-        let db = state
-            .db
-            .lock()
-            .map_err(|e| AppError::Internal(anyhow::anyhow!("DB lock: {e}")))?;
-        db.query_row(
+) -> HashMap<String, String> {
+    let (stored, image, catalog_id): (Option<String>, Option<String>, Option<String>) = db
+        .query_row(
             "SELECT env_json, image, catalog_id FROM services WHERE id = ?1",
             [id],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
         )
-        .unwrap_or((None, None, None))
-    };
+        .unwrap_or((None, None, None));
     let stored: HashMap<String, String> =
         serde_json::from_str(&crate::crypto::decrypt_env_json(stored.as_deref()))
             .unwrap_or_default();
@@ -104,7 +102,7 @@ fn keep_template_vars(
     if !env.contains_key("version") {
         let item = catalog_id
             .as_deref()
-            .and_then(|cid| state.catalog.iter().find(|i| i.meta.id == cid));
+            .and_then(|cid| catalog.iter().find(|i| i.meta.id == cid));
         let template = item
             .and_then(|item| item.docker.as_ref())
             .map(|d| d.image.as_str());
@@ -127,7 +125,7 @@ fn keep_template_vars(
             env.insert("version".to_string(), v);
         }
     }
-    Ok(env)
+    env
 }
 
 /// The `{{version}}` part of `image`, matched against the catalog's `template`.
@@ -135,6 +133,142 @@ fn version_from_image(template: &str, image: &str) -> Option<String> {
     let (prefix, suffix) = template.split_once("{{version}}")?;
     let v = image.strip_prefix(prefix)?.strip_suffix(suffix)?;
     (!v.is_empty()).then(|| v.to_string())
+}
+
+/// Regenerate a catalog service's compose YAML from `env` and store it in
+/// `services.compose_content`. `yaml` is the stored one.
+fn rebuild_compose(
+    db: &Connection,
+    catalog: &[CatalogItem],
+    id: &str,
+    name: &str,
+    catalog_id: Option<&str>,
+    env: &HashMap<String, String>,
+    yaml: &str,
+) -> AppResult<String> {
+    let catalog_item = catalog_id.and_then(|cid| catalog.iter().find(|i| i.meta.id == cid));
+
+    // Get ports — include the public_port flag so the rebuilt compose
+    // YAML keeps the operator-toggled `0.0.0.0:{public}:{container}`
+    // mapping. Without this, an env-redeploy would silently drop the
+    // public Docker port binding.
+    let ports: Vec<crate::catalog::ReplicaPortMapping> = {
+        let mut stmt = db.prepare(
+            "SELECT port_name, host_port, container_port, is_public, public_port \
+             FROM port_allocations WHERE service_id = ?1",
+        )?;
+        let result: Vec<crate::catalog::ReplicaPortMapping> = stmt
+            .query_map([id], |row| {
+                let is_public: i64 = row.get(3)?;
+                let public_port: Option<i64> = row.get(4)?;
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, i64>(1)? as u16,
+                    row.get::<_, i64>(2)? as u16,
+                    if is_public == 1 {
+                        public_port.map(|p| p as u16)
+                    } else {
+                        None
+                    },
+                ))
+            })?
+            .filter_map(|r| r.ok())
+            .collect();
+        result
+    };
+
+    // Resolve network name
+    let network_name: Option<String> = db
+        .query_row(
+            "SELECT n.name FROM networks n JOIN services s ON s.network_id = n.id WHERE s.id = ?1",
+            [id],
+            |row| row.get(0),
+        )
+        .ok();
+
+    // Build new compose YAML. Passthrough catalog types (e.g.
+    // "docker-compose") have no generator — the stored YAML *is* the
+    // source of truth. Regenerating them would call
+    // `build_compose_yaml`, which returns "" when the catalog item has
+    // no `[docker]` section, wiping the user's compose. So keep the
+    // stored YAML untouched for those.
+    let new_yaml = match catalog_item {
+        Some(item) if item.compose.is_some() => {
+            crate::catalog::build_from_template(&item.compose.as_ref().unwrap().template, env)
+        }
+        Some(item) if item.docker.is_some() => {
+            crate::catalog::build_compose_yaml(item, id, name, env, &ports, network_name.as_deref())
+        }
+        // Passthrough compose stacks are deployed as-is and would otherwise
+        // carry no Pier identity labels, so container discovery (logs,
+        // port-sync, recreate) can't correlate them. Inject the labels into
+        // the persisted YAML. Idempotent: a no-op if they already exist.
+        _ => crate::deploy::inject_pier_labels(yaml, id, catalog_id.unwrap_or("docker-compose")),
+    };
+
+    // Belt-and-suspenders: never persist an empty compose. This can
+    // only happen via a future generator regression, but the cost of
+    // guarding is trivial next to the cost of destroying user YAML.
+    if new_yaml.trim().is_empty() {
+        return Err(AppError::Internal(anyhow::anyhow!(
+            "refusing to persist empty compose YAML for service {id}"
+        )));
+    }
+
+    // Keep `services.image` in step with the regenerated compose:
+    // a version change (e.g. switching to pgvector) changes it, and
+    // version recovery reads it back.
+    let image = catalog_item.and_then(|item| crate::catalog::resolve_image(item, env));
+    db.execute(
+        "UPDATE services SET compose_content = ?1, image = COALESCE(?3, image), \
+         updated_at = datetime('now') WHERE id = ?2",
+        rusqlite::params![new_yaml, id, image],
+    )?;
+    Ok(new_yaml)
+}
+
+/// Bring a catalog service's stored compose YAML up to date with env vars that
+/// were saved but not deployed yet (`env_dirty`). Start, Restart and Redeploy
+/// call this first: they deploy the stored YAML, which holds the env values.
+///
+/// Clusters and services on other servers are left alone: their compose comes
+/// from other generators.
+pub(crate) fn apply_pending_env(
+    db: &Connection,
+    catalog: &[CatalogItem],
+    id: &str,
+) -> AppResult<()> {
+    let pending = db
+        .query_row(
+            "SELECT name, compose_content, catalog_id, env_json FROM services \
+             WHERE id = ?1 AND env_dirty = 1 AND compose_content IS NOT NULL \
+               AND COALESCE(git_repo_url, '') = '' \
+               AND COALESCE(cluster_mode, '') <> 'cluster' \
+               AND COALESCE(server_id, 'local') IN ('', 'local')",
+            [id],
+            |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, Option<String>>(2)?,
+                    row.get::<_, Option<String>>(3)?,
+                ))
+            },
+        )
+        .optional()?;
+    let Some((name, yaml, catalog_id, env_json)) = pending else {
+        return Ok(());
+    };
+    let env: HashMap<String, String> =
+        serde_json::from_str(&crate::crypto::decrypt_env_json(env_json.as_deref()))
+            .unwrap_or_default();
+    // Nothing readable: the stored YAML is better than one without values.
+    if env.is_empty() {
+        return Ok(());
+    }
+    let env = keep_template_vars(db, catalog, id, env);
+    rebuild_compose(db, catalog, id, &name, catalog_id.as_deref(), &env, &yaml)?;
+    Ok(())
 }
 
 /// Persist a service's env vars (encrypted), keep the on-disk `.env` in step,
@@ -161,7 +295,13 @@ pub(crate) async fn apply_env_update(
 ) -> AppResult<()> {
     let state = state.clone();
     let id = id.to_string();
-    let env = keep_template_vars(&state, &id, env)?;
+    let env = {
+        let db = state
+            .db
+            .lock()
+            .map_err(|e| AppError::Internal(anyhow::anyhow!("DB lock: {e}")))?;
+        keep_template_vars(&db, &state.catalog, &id, env)
+    };
     let body = UpdateEnvRequest { env, redeploy };
 
     let env_json_plain = serde_json::to_string(&body.env)
@@ -235,124 +375,26 @@ pub(crate) async fn apply_env_update(
 
         // Catalog-based services: use compose YAML
         if let Some(yaml) = &compose_content {
-            // Rebuild compose YAML with new env vars
-            let catalog_item = catalog_id
-                .as_ref()
-                .and_then(|cid| state.catalog.iter().find(|i| i.meta.id == *cid));
-
-            // Get ports — include the public_port flag so the rebuilt compose
-            // YAML keeps the operator-toggled `0.0.0.0:{public}:{container}`
-            // mapping. Without this, an env-redeploy would silently drop the
-            // public Docker port binding.
-            let ports: Vec<crate::catalog::ReplicaPortMapping> = {
+            let new_yaml = {
                 let db = state
                     .db
                     .lock()
                     .map_err(|e| AppError::Internal(anyhow::anyhow!("DB lock: {e}")))?;
-                let mut stmt = db.prepare(
-                    "SELECT port_name, host_port, container_port, is_public, public_port \
-                     FROM port_allocations WHERE service_id = ?1",
-                )?;
-                let result: Vec<crate::catalog::ReplicaPortMapping> = stmt
-                    .query_map([&id], |row| {
-                        let is_public: i64 = row.get(3)?;
-                        let public_port: Option<i64> = row.get(4)?;
-                        Ok((
-                            row.get::<_, String>(0)?,
-                            row.get::<_, i64>(1)? as u16,
-                            row.get::<_, i64>(2)? as u16,
-                            if is_public == 1 {
-                                public_port.map(|p| p as u16)
-                            } else {
-                                None
-                            },
-                        ))
-                    })?
-                    .filter_map(|r| r.ok())
-                    .collect();
-                result
-            };
-
-            // Resolve network name
-            let network_name: Option<String> = {
-                let db = state
-                    .db
-                    .lock()
-                    .map_err(|e| AppError::Internal(anyhow::anyhow!("DB lock: {e}")))?;
-                db.query_row(
-                    "SELECT n.name FROM networks n JOIN services s ON s.network_id = n.id WHERE s.id = ?1",
-                    [&id],
-                    |row| row.get(0),
-                )
-                .ok()
-            };
-
-            // Build new compose YAML. Passthrough catalog types (e.g.
-            // "docker-compose") have no generator — the stored YAML *is* the
-            // source of truth. Regenerating them would call
-            // `build_compose_yaml`, which returns "" when the catalog item has
-            // no `[docker]` section, wiping the user's compose. So keep the
-            // stored YAML untouched for those.
-            let is_passthrough = catalog_item
-                .map(|item| item.compose.is_none() && item.docker.is_none())
-                .unwrap_or(true);
-            let new_yaml = match catalog_item {
-                Some(item) if item.compose.is_some() => crate::catalog::build_from_template(
-                    &item.compose.as_ref().unwrap().template,
-                    &body.env,
-                ),
-                Some(item) if item.docker.is_some() => crate::catalog::build_compose_yaml(
-                    item,
+                let new_yaml = rebuild_compose(
+                    &db,
+                    &state.catalog,
                     &id,
                     &name,
+                    catalog_id.as_deref(),
                     &body.env,
-                    &ports,
-                    network_name.as_deref(),
-                ),
-                // Passthrough catalog / non-catalog: preserve the user's YAML.
-                _ => yaml.clone(),
-            };
-
-            // Passthrough compose stacks are deployed as-is and would otherwise
-            // carry no Pier identity labels, so container discovery (logs,
-            // port-sync, recreate) can't correlate them. Inject the labels into
-            // the persisted YAML. Idempotent: a no-op if they already exist.
-            let new_yaml = if is_passthrough {
-                crate::deploy::inject_pier_labels(
-                    &new_yaml,
-                    &id,
-                    catalog_id.as_deref().unwrap_or("docker-compose"),
-                )
-            } else {
+                    yaml,
+                )?;
+                db.execute(
+                    "UPDATE services SET status = 'deploying' WHERE id = ?1",
+                    [&id],
+                )?;
                 new_yaml
             };
-
-            // Belt-and-suspenders: never persist an empty compose. This can
-            // only happen via a future generator regression, but the cost of
-            // guarding is trivial next to the cost of destroying user YAML.
-            if new_yaml.trim().is_empty() {
-                return Err(AppError::Internal(anyhow::anyhow!(
-                    "refusing to persist empty compose YAML for service {id}"
-                )));
-            }
-
-            // Update compose_content in DB
-            {
-                let db = state
-                    .db
-                    .lock()
-                    .map_err(|e| AppError::Internal(anyhow::anyhow!("DB lock: {e}")))?;
-                // Keep `services.image` in step with the regenerated compose:
-                // a version change (e.g. switching to pgvector) changes it, and
-                // version recovery reads it back.
-                let image =
-                    catalog_item.and_then(|item| crate::catalog::resolve_image(item, &body.env));
-                db.execute(
-                    "UPDATE services SET compose_content = ?1, status = 'deploying', \
-                     image = COALESCE(?3, image), updated_at = datetime('now') WHERE id = ?2",
-                    rusqlite::params![new_yaml, id, image],
-                )?;
-            }
 
             // Redeploy. Detached unless the caller needs the outcome: a pull can
             // take minutes, and when the client went away mid-way axum dropped
@@ -450,5 +492,54 @@ mod tests {
         );
         assert_eq!(version_from_image("mongo:{{version}}", "redis:8.4"), None);
         assert_eq!(version_from_image("nginx:latest", "nginx:latest"), None);
+    }
+
+    /// A Centrifugo service whose stored compose predates its saved env.
+    fn service_db(env_dirty: i64, cluster_mode: Option<&str>) -> Connection {
+        let db = Connection::open_in_memory().unwrap();
+        crate::db::schema::run_migrations(&db).unwrap();
+        let env =
+            r#"{"version":"v6.10.6","CENTRIFUGO_CHANNEL_NAMESPACES":"[{\"name\":\"demo\"}]"}"#;
+        db.execute(
+            "INSERT INTO services (id, name, service_type, catalog_id, compose_content, env_json, env_dirty, cluster_mode) \
+             VALUES ('s1', 'cf', 'service', 'centrifugo', 'old', ?1, ?2, ?3)",
+            rusqlite::params![env, env_dirty, cluster_mode],
+        )
+        .unwrap();
+        db
+    }
+
+    fn stored_compose(db: &Connection) -> String {
+        db.query_row(
+            "SELECT compose_content FROM services WHERE id = 's1'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn redeploy_picks_up_saved_env() {
+        let catalog = crate::catalog::load_catalog();
+        let db = service_db(1, None);
+        apply_pending_env(&db, &catalog, "s1").unwrap();
+        let yaml = stored_compose(&db);
+        assert!(
+            yaml.contains(r#"CENTRIFUGO_CHANNEL_NAMESPACES: "[{\"name\":\"demo\"}]""#),
+            "yaml = {yaml}"
+        );
+        assert!(
+            yaml.contains("centrifugo/centrifugo:v6.10.6"),
+            "yaml = {yaml}"
+        );
+    }
+
+    #[test]
+    fn redeploy_keeps_the_stored_compose_without_pending_env() {
+        let catalog = crate::catalog::load_catalog();
+        for db in [service_db(0, None), service_db(1, Some("cluster"))] {
+            apply_pending_env(&db, &catalog, "s1").unwrap();
+            assert_eq!(stored_compose(&db), "old");
+        }
     }
 }

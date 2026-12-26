@@ -10,7 +10,7 @@ Centrifugo is a self-hosted real-time messaging server. Browsers and mobile apps
 
 How it works on Pier — Centrifugo on port 8000 behind Traefik with TLS: clients connect to wss://your-domain/connection/websocket, the backend calls https://your-domain/api/publish with the X-API-Key header, and the admin web UI is at the domain root. Pier generates the token HMAC secret, the API key and the admin password; all three are on the service's Environment tab. Clients authenticate with a JWT signed by CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY (claim sub = user id). Subscribing to a channel needs either a subscription JWT (claims sub + channel, same key) or the channel listed in the connection token's channels claim — client-side subscriptions are off by default.
 
-Browser origins — CENTRIFUGO_CLIENT_ALLOWED_ORIGINS starts as * (any site), which is safe while connections are authenticated by JWT. Set it to your app's origins, space-separated (https://app.example.com https://admin.example.com), especially if you ever forward cookies through a connect proxy.
+Browser origins — CENTRIFUGO_CLIENT_ALLOWED_ORIGINS starts as * (any site), which is safe while connections are authenticated by JWT. Set it to your app's origins, separated by commas or spaces (https://app.example.com, https://admin.example.com), especially if you ever forward cookies through a connect proxy.
 
 Scaling and history — the default memory engine keeps channel history and presence in the process, so they reset on restart and Centrifugo runs as one node. To keep them across restarts, or to run several nodes, deploy Redis from the Pier catalog, set CENTRIFUGO_ENGINE_TYPE to redis and CENTRIFUGO_ENGINE_REDIS_ADDRESS to redis://:password@pier-<redis-name>:6379, then Save & Redeploy.
 
@@ -34,7 +34,7 @@ CENTRIFUGO_HTTP_API_KEY = { generate = 32, description = "Server API key — sen
 CENTRIFUGO_ADMIN_ENABLED = { default = "true", description = "Admin web UI at the service root" }
 CENTRIFUGO_ADMIN_PASSWORD = { default = "{{password}}", description = "Admin web UI password", secret = true }
 CENTRIFUGO_ADMIN_SECRET = { generate = 64, description = "Signs admin UI session tokens", secret = true }
-CENTRIFUGO_CLIENT_ALLOWED_ORIGINS = { default = "*", description = "Browser origins allowed to connect, space-separated (https://app.example.com); * allows any" }
+CENTRIFUGO_CLIENT_ALLOWED_ORIGINS = { default = "*", description = "Browser origins allowed to connect, separated by commas or spaces (https://app.example.com); * allows any", space_separated = true }
 CENTRIFUGO_HEALTH_ENABLED = { default = "true", description = "Serves /health for the container healthcheck" }
 CENTRIFUGO_ENGINE_TYPE = { default = "memory", description = "memory (single node) or redis (history and presence survive restarts, several nodes)" }
 CENTRIFUGO_ENGINE_REDIS_ADDRESS = { default = "", description = "With engine redis: redis://:password@pier-<redis-name>:6379" }
