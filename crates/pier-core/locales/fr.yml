@@ -387,10 +387,6 @@ servers_list:
   toast_agent_created: Agent créé — exécutez la commande d’installation
   toast_peer_registered: Pair enregistré
   toast_server_online: Le serveur est en ligne
-  remove_confirm_prefix: Saisissez
-  remove_confirm_suffix: "pour confirmer le retrait :"
-  toast_name_mismatch: Le nom ne correspond pas
-  toast_server_removed: Serveur retiré
   toast_renamed: Renommé
   configure_aborted: Configuration interrompue sur un pair. Consultez les lignes des pairs ci-dessous pour plus de détails.
   toast_mesh_active: Mesh actif
@@ -518,8 +514,9 @@ servers_detail:
   toast_promotion_started: Promotion lancée sur le serveur cible
   err_bundle_export: Échec de l’export du bundle
   toast_bundle_downloaded: Bundle téléchargé
-  prompt_confirm_removal: "Saisissez \"%{name}\" pour confirmer le retrait :"
-  toast_name_mismatch: Le nom ne correspond pas
+  delete_title: "Retirer le serveur"
+  delete_warning: "Le serveur sera définitivement retiré de ce panneau. Rien n’est arrêté ni désinstallé sur le serveur lui-même."
+  delete_services_warning: "Des services tournent sur ce serveur. Leurs conteneurs continueront de fonctionner, mais le panneau ne les gérera plus et leur prochain déploiement se fera sur le serveur du panneau :"
   toast_server_removed: Serveur retiré
   expires_soon: bientôt
   expires_now: "maintenant (expiré — supprimez et recréez l’agent)"
@@ -1859,7 +1856,7 @@ settings_index:
   audit_log: Journal d’audit
   delete_confirmation: Confirmation de suppression
   require_account_password: Exiger le mot de passe du compte
-  require_account_password_desc: Demande votre mot de passe lors de la suppression de projets, de services, de bases de données ou de sources Git. S’applique à tous les administrateurs de cette instance.
+  require_account_password_desc: Demande votre mot de passe lors de la suppression de projets, de services, de bases de données, de serveurs ou de sources Git. S’applique à tous les administrateurs de cette instance.
   danger_zone: Zone de danger
   reset_data: Réinitialiser les données
   reset_data_desc: Supprimer tous les projets, ressources et paramètres

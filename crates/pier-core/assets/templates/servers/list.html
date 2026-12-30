@@ -473,7 +473,7 @@
                     </div>
                     <div x-show="!srv.is_local" class="flex items-center gap-2">
                         <button @click="testServer(srv.id)" class="text-xs text-blue-500 hover:text-blue-700">{{ t('servers_list.test') }}</button>
-                        <button @click="removeServer(srv.id, srv.name)" class="text-xs text-red-500 hover:text-red-700">{{ t('servers_list.remove') }}</button>
+                        <button @click="$dispatch('delete-item', { kind: 'server', id: srv.id })" class="text-xs text-red-500 hover:text-red-700">{{ t('servers_list.remove') }}</button>
                     </div>
                 </div>
 
@@ -650,6 +650,8 @@
     </div>
 </div>
 
+{% include "partials/delete_modal.html" %}
+
 <script>
 function serversData() {
     return {
@@ -813,12 +815,6 @@ function serversData() {
         async testServer(id) {
             try { await api('/api/v1/servers/' + id + '/test', { method: 'POST' }); toast('{{ t('servers_list.toast_server_online') }}'); await this.refreshServers(); }
             catch (e) { toast(e.message, 'error'); await this.refreshServers(); }
-        },
-        async removeServer(id, name) {
-            const input = prompt('{{ t('servers_list.remove_confirm_prefix') }} "' + name + '" {{ t('servers_list.remove_confirm_suffix') }}');
-            if (input !== name) { if (input !== null) toast('{{ t('servers_list.toast_name_mismatch') }}', 'error'); return; }
-            try { await api('/api/v1/servers/' + id, { method: 'DELETE' }); toast('{{ t('servers_list.toast_server_removed') }}'); await this.refreshServers(); }
-            catch (e) { toast(e.message, 'error'); }
         },
         async renameServer(id, newName) {
             if (!newName || !newName.trim()) return;

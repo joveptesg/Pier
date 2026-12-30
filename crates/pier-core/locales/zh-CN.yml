@@ -379,10 +379,6 @@ servers_list:
   toast_agent_created: 代理已创建 —— 请运行安装命令
   toast_peer_registered: Peer 已注册
   toast_server_online: 服务器已上线
-  remove_confirm_prefix: 输入
-  remove_confirm_suffix: "以确认移除："
-  toast_name_mismatch: 名称不匹配
-  toast_server_removed: 服务器已移除
   toast_renamed: 已重命名
   configure_aborted: 在某个 peer 上配置已中止。请查看下方 peer 行了解详情。
   toast_mesh_active: Mesh 已激活
@@ -506,8 +502,9 @@ servers_detail:
   toast_promotion_started: 升级已在目标服务器上启动
   err_bundle_export: 捆绑包导出失败
   toast_bundle_downloaded: 捆绑包已下载
-  prompt_confirm_removal: "输入 \"%{name}\" 以确认移除："
-  toast_name_mismatch: 名称不匹配
+  delete_title: "移除服务器"
+  delete_warning: "这将从此面板中永久移除该服务器。服务器本身不会停止或卸载任何内容。"
+  delete_services_warning: "有服务正在此服务器上运行。其容器会继续运行，但面板将不再管理它们，下一次部署会转到面板所在的服务器："
   toast_server_removed: 服务器已移除
   expires_soon: 即将
   expires_now: "现在（已过期 —— 请删除并重新创建代理）"
@@ -1820,7 +1817,7 @@ settings_index:
   audit_log: 审计日志
   delete_confirmation: 删除确认
   require_account_password: 要求账户密码
-  require_account_password_desc: 删除项目、服务、数据库或 Git 源时提示输入密码。适用于此实例上的每个管理员。
+  require_account_password_desc: 删除项目、服务、数据库、服务器或 Git 源时提示输入密码。适用于此实例上的每个管理员。
   danger_zone: 危险区域
   reset_data: 重置数据
   reset_data_desc: 删除所有项目、资源和设置

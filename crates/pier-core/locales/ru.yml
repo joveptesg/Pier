@@ -396,10 +396,6 @@ servers_list:
   toast_agent_created: Агент создан — выполните команду установки
   toast_peer_registered: Пир зарегистрирован
   toast_server_online: Сервер в сети
-  remove_confirm_prefix: Введите
-  remove_confirm_suffix: "для подтверждения удаления:"
-  toast_name_mismatch: Имя не совпадает
-  toast_server_removed: Сервер удалён
   toast_renamed: Переименовано
   configure_aborted: Настройка прервана на одном из пиров. Подробности — в строках пиров ниже.
   toast_mesh_active: Mesh-сеть активна
@@ -535,8 +531,9 @@ servers_detail:
   toast_promotion_started: Перевод запущен на целевом сервере
   err_bundle_export: Не удалось экспортировать бандл
   toast_bundle_downloaded: Бандл скачан
-  prompt_confirm_removal: "Введите \"%{name}\" для подтверждения удаления:"
-  toast_name_mismatch: Имя не совпадает
+  delete_title: "Удалить сервер"
+  delete_warning: "Сервер будет безвозвратно удалён из этой панели. На самом сервере ничего не остановится и не удалится."
+  delete_services_warning: "На этом сервере работают сервисы. Их контейнеры продолжат работать, но панель перестанет ими управлять, а следующий деплой пойдёт на сервер самой панели:"
   toast_server_removed: Сервер удалён
   expires_soon: скоро
   expires_now: "сейчас (истёк — удалите и создайте агента заново)"
@@ -1920,7 +1917,7 @@ settings_index:
   audit_log: Журнал аудита
   delete_confirmation: Подтверждение удаления
   require_account_password: Запрашивать пароль аккаунта
-  require_account_password_desc: Запрашивать ваш пароль при удалении проектов, сервисов, баз данных или Git-источников. Действует для всех администраторов этого экземпляра.
+  require_account_password_desc: Запрашивать ваш пароль при удалении проектов, сервисов, баз данных, серверов или Git-источников. Действует для всех администраторов этого экземпляра.
   danger_zone: Опасная зона
   reset_data: Сбросить данные
   reset_data_desc: Удалить все проекты, ресурсы и настройки

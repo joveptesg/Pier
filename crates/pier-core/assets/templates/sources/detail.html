@@ -16,7 +16,7 @@
         </div>
         <div class="flex items-center gap-2">
             <button @click="saveSource()" :disabled="saving" class="px-3 py-1.5 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg">{{ t('sources_detail.save') }}</button>
-            <button @click="$dispatch('delete-source', sourceId)" class="px-3 py-1.5 text-sm font-medium bg-red-600 hover:bg-red-700 text-white rounded-lg">{{ t('sources_detail.delete') }}</button>
+            <button @click="$dispatch('delete-item', { kind: 'source', id: sourceId })" class="px-3 py-1.5 text-sm font-medium bg-red-600 hover:bg-red-700 text-white rounded-lg">{{ t('sources_detail.delete') }}</button>
         </div>
     </div>
 
@@ -319,7 +319,7 @@
     </div>
 </div>
 
-{% include "partials/delete_source_modal.html" %}
+{% include "partials/delete_modal.html" %}
 
 <script>
 function sourceDetail(sourceId) {

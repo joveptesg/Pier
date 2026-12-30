@@ -9,6 +9,14 @@ Update a running panel from **Settings → Updates**.
 
 ## [Unreleased]
 
+## [1.10.3] - 2026-12-30
+
+### Changed
+- Removing a server opens the same form as the other deletions: type the name
+  and, unless **Settings → Security** says otherwise, your account password. The
+  form lists the services on that server, which the panel would no longer manage.
+  `DELETE /api/v1/servers/{id}` now takes the password in its JSON body.
+
 ## [1.10.2] - 2026-12-30
 
 ### Changed
@@ -601,7 +609,8 @@ Update a running panel from **Settings → Updates**.
 
 First versioned release.
 
-[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.10.2...HEAD
+[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.10.3...HEAD
+[1.10.3]: https://github.com/joveptesg/Pier/compare/v1.10.2...v1.10.3
 [1.10.2]: https://github.com/joveptesg/Pier/compare/v1.10.1...v1.10.2
 [1.10.1]: https://github.com/joveptesg/Pier/compare/v1.10.0...v1.10.1
 [1.10.0]: https://github.com/joveptesg/Pier/compare/v1.9.0...v1.10.0

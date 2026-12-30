@@ -382,10 +382,6 @@ servers_list:
   toast_agent_created: エージェントを作成しました — インストールコマンドを実行してください
   toast_peer_registered: ピアを登録しました
   toast_server_online: サーバーはオンラインです
-  remove_confirm_prefix: 削除するには
-  remove_confirm_suffix: "と入力してください："
-  toast_name_mismatch: 名前が一致しません
-  toast_server_removed: サーバーを削除しました
   toast_renamed: 名前を変更しました
   configure_aborted: ピアで設定が中断されました。詳細は下のピアの行を確認してください。
   toast_mesh_active: メッシュが有効になりました
@@ -509,8 +505,9 @@ servers_detail:
   toast_promotion_started: 対象サーバーで昇格を開始しました
   err_bundle_export: バンドルのエクスポートに失敗しました
   toast_bundle_downloaded: バンドルをダウンロードしました
-  prompt_confirm_removal: "削除するには「%{name}」と入力してください："
-  toast_name_mismatch: 名前が一致しません
+  delete_title: "サーバーを削除"
+  delete_warning: "このサーバーはこのパネルから完全に削除されます。サーバー上では何も停止されず、アンインストールもされません。"
+  delete_services_warning: "このサーバーではサービスが動作しています。コンテナは動き続けますが、パネルからは管理できなくなり、次回のデプロイはパネル自身のサーバーに対して行われます："
   toast_server_removed: サーバーを削除しました
   expires_soon: まもなく
   expires_now: "期限切れ（エージェントを削除して作成し直してください）"
@@ -1828,7 +1825,7 @@ settings_index:
   audit_log: 監査ログ
   delete_confirmation: 削除の確認
   require_account_password: アカウントのパスワードを要求
-  require_account_password_desc: プロジェクト、サービス、データベース、Gitソースを削除する際にパスワードの入力を求めます。このインスタンスのすべての管理者に適用されます。
+  require_account_password_desc: プロジェクト、サービス、データベース、サーバー、Gitソースを削除する際にパスワードの入力を求めます。このインスタンスのすべての管理者に適用されます。
   danger_zone: 危険な操作
   reset_data: データをリセット
   reset_data_desc: すべてのプロジェクト、リソース、設定を削除します

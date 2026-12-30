@@ -386,10 +386,6 @@ servers_list:
   toast_agent_created: Agent erstellt — führe den Installationsbefehl aus
   toast_peer_registered: Peer registriert
   toast_server_online: Server ist online
-  remove_confirm_prefix: Gib
-  remove_confirm_suffix: "ein, um das Entfernen zu bestätigen:"
-  toast_name_mismatch: Name stimmt nicht überein
-  toast_server_removed: Server entfernt
   toast_renamed: Umbenannt
   configure_aborted: Konfiguration auf einem Peer abgebrochen. Details stehen in den Peer-Zeilen unten.
   toast_mesh_active: Mesh aktiv
@@ -517,8 +513,9 @@ servers_detail:
   toast_promotion_started: Hochstufung auf dem Zielserver gestartet
   err_bundle_export: Bundle-Export fehlgeschlagen
   toast_bundle_downloaded: Bundle heruntergeladen
-  prompt_confirm_removal: "Gib \"%{name}\" ein, um das Entfernen zu bestätigen:"
-  toast_name_mismatch: Name stimmt nicht überein
+  delete_title: "Server entfernen"
+  delete_warning: "Dadurch wird der Server endgültig aus diesem Panel entfernt. Auf dem Server selbst wird nichts gestoppt oder deinstalliert."
+  delete_services_warning: "Auf diesem Server laufen Services. Ihre Container laufen weiter, aber das Panel verwaltet sie nicht mehr, und ihr nächstes Deployment landet auf dem Server des Panels:"
   toast_server_removed: Server entfernt
   expires_soon: bald
   expires_now: "jetzt (abgelaufen — Agent löschen und neu anlegen)"
@@ -1858,7 +1855,7 @@ settings_index:
   audit_log: Audit-Log
   delete_confirmation: Löschbestätigung
   require_account_password: Kontopasswort verlangen
-  require_account_password_desc: Beim Löschen von Projekten, Services, Datenbanken oder Git-Quellen nach deinem Passwort fragen. Gilt für alle Admins dieser Instanz.
+  require_account_password_desc: Beim Löschen von Projekten, Services, Datenbanken, Servern oder Git-Quellen nach deinem Passwort fragen. Gilt für alle Admins dieser Instanz.
   danger_zone: Gefahrenzone
   reset_data: Daten zurücksetzen
   reset_data_desc: Alle Projekte, Ressourcen und Einstellungen löschen

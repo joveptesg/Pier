@@ -5,7 +5,9 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::Deserialize;
 
-use crate::auth::middleware::PEER_TOKEN_HEADER;
+use super::security::{self, DeleteRequest};
+use crate::auth::middleware::{AuthUser, PEER_TOKEN_HEADER};
+use crate::auth::rbac::GlobalRole;
 use crate::auth::server_token;
 use crate::error::{AppError, AppResult};
 use crate::state::SharedState;
@@ -571,15 +573,19 @@ pub async fn handshake(
     })))
 }
 
-/// DELETE /api/v1/servers/{id}
+/// DELETE /api/v1/servers/{id} — asks for the account password like the other
+/// deletions do, unless that is switched off in the security settings.
 pub async fn remove(
     State(state): State<SharedState>,
+    axum::Extension(user): axum::Extension<AuthUser>,
     Path(id): Path<String>,
+    Json(body): Json<DeleteRequest>,
 ) -> AppResult<impl IntoResponse> {
     let db = state
         .db
         .lock()
         .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+    security::verify_delete_password(&db, &user.id, body.password.as_deref())?;
     let rows = db.execute("DELETE FROM servers WHERE id = ?1 AND is_local = 0", [&id])?;
     if rows == 0 {
         return Err(AppError::BadRequest(crate::i18n::te(
@@ -1221,6 +1227,7 @@ pub struct RenameServerRequest {
 /// GET /api/v1/servers/{id} — server detail with full metadata
 pub async fn get(
     State(state): State<SharedState>,
+    axum::Extension(user): axum::Extension<AuthUser>,
     Path(id): Path<String>,
 ) -> AppResult<impl IntoResponse> {
     let db = state
@@ -1289,6 +1296,22 @@ pub async fn get(
 
     let mut result = server;
     result["service_count"] = serde_json::json!(service_count);
+    // Named in the form that deletes the server. Admins only: other users may
+    // not be members of the projects these services belong to.
+    if user.global_role.at_least(GlobalRole::Admin) {
+        let mut stmt =
+            db.prepare("SELECT id, name FROM services WHERE server_id = ?1 ORDER BY name")?;
+        let services: Vec<serde_json::Value> = stmt
+            .query_map([&id], |row| {
+                Ok(serde_json::json!({
+                    "id": row.get::<_, String>(0)?,
+                    "name": row.get::<_, String>(1)?,
+                }))
+            })?
+            .filter_map(|r| r.ok())
+            .collect();
+        result["services"] = serde_json::json!(services);
+    }
     Ok(Json(result))
 }
 

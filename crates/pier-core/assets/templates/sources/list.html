@@ -46,7 +46,7 @@
                             <p class="text-xs text-gray-500" x-text="src.type + ' · ' + src.url"></p>
                         </div>
                     </div>
-                    <button @click="$dispatch('delete-source', src.id)" class="text-xs text-red-500 hover:text-red-700 transition-colors">{{ t('sources_list.remove') }}</button>
+                    <button @click="$dispatch('delete-item', { kind: 'source', id: src.id })" class="text-xs text-red-500 hover:text-red-700 transition-colors">{{ t('sources_list.remove') }}</button>
                 </div>
             </div>
         </template>
@@ -157,7 +157,7 @@
     </div>
 </div>
 
-{% include "partials/delete_source_modal.html" %}
+{% include "partials/delete_modal.html" %}
 
 <script>
 function sourcesData() {

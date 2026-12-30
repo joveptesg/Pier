@@ -392,10 +392,6 @@ servers_list:
   toast_agent_created: Agent created — run the install command
   toast_peer_registered: Peer registered
   toast_server_online: Server is online
-  remove_confirm_prefix: Type
-  remove_confirm_suffix: "to confirm removal:"
-  toast_name_mismatch: Name does not match
-  toast_server_removed: Server removed
   toast_renamed: Renamed
   configure_aborted: Configure aborted on a peer. Check the peer rows below for details.
   toast_mesh_active: Mesh active
@@ -523,8 +519,9 @@ servers_detail:
   toast_promotion_started: Promotion started on target server
   err_bundle_export: Bundle export failed
   toast_bundle_downloaded: Bundle downloaded
-  prompt_confirm_removal: "Type \"%{name}\" to confirm removal:"
-  toast_name_mismatch: Name does not match
+  delete_title: "Remove server"
+  delete_warning: "This will permanently remove the server from this panel. Nothing on the server itself is stopped or uninstalled."
+  delete_services_warning: "Services run on this server. Their containers keep running, but the panel will no longer manage them, and their next deploy will go to the panel’s own server:"
   toast_server_removed: Server removed
   expires_soon: soon
   expires_now: "now (expired — delete and recreate the agent)"
@@ -1864,7 +1861,7 @@ settings_index:
   audit_log: Audit log
   delete_confirmation: Delete confirmation
   require_account_password: Require account password
-  require_account_password_desc: Prompt for your password when deleting projects, services, databases, or Git sources. Applies to every admin on this instance.
+  require_account_password_desc: Prompt for your password when deleting projects, services, databases, servers, or Git sources. Applies to every admin on this instance.
   danger_zone: Danger Zone
   reset_data: Reset Data
   reset_data_desc: Delete all projects, resources, and settings

@@ -384,10 +384,6 @@ servers_list:
   toast_agent_created: Agente creado — ejecuta el comando de instalación
   toast_peer_registered: Peer registrado
   toast_server_online: El servidor está en línea
-  remove_confirm_prefix: Escribe
-  remove_confirm_suffix: "para confirmar la eliminación:"
-  toast_name_mismatch: El nombre no coincide
-  toast_server_removed: Servidor eliminado
   toast_renamed: Renombrado
   configure_aborted: Configuración abortada en un peer. Consulta las filas de peers de abajo para más detalles.
   toast_mesh_active: Mesh activo
@@ -515,8 +511,9 @@ servers_detail:
   toast_promotion_started: Promoción iniciada en el servidor de destino
   err_bundle_export: La exportación del paquete falló
   toast_bundle_downloaded: Paquete descargado
-  prompt_confirm_removal: "Escribe \"%{name}\" para confirmar la eliminación:"
-  toast_name_mismatch: El nombre no coincide
+  delete_title: "Quitar servidor"
+  delete_warning: "Esto quitará permanentemente el servidor de este panel. En el propio servidor no se detiene ni se desinstala nada."
+  delete_services_warning: "Hay servicios en este servidor. Sus contenedores seguirán funcionando, pero el panel dejará de gestionarlos y su próximo despliegue irá al servidor del panel:"
   toast_server_removed: Servidor eliminado
   expires_soon: pronto
   expires_now: "ahora (caducado — elimina y vuelve a crear el agente)"
@@ -1850,7 +1847,7 @@ settings_index:
   audit_log: Registro de auditoría
   delete_confirmation: Confirmación de eliminación
   require_account_password: Exigir la contraseña de la cuenta
-  require_account_password_desc: Solicita tu contraseña al eliminar proyectos, servicios, bases de datos o fuentes Git. Se aplica a todos los administradores de esta instancia.
+  require_account_password_desc: Solicita tu contraseña al eliminar proyectos, servicios, bases de datos, servidores o fuentes Git. Se aplica a todos los administradores de esta instancia.
   danger_zone: Zona de peligro
   reset_data: Restablecer datos
   reset_data_desc: Eliminar todos los proyectos, recursos y ajustes

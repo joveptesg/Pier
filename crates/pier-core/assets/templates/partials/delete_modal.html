@@ -1,22 +1,23 @@
-<!-- Delete Source Modal: opened with $dispatch('delete-source', source id) -->
-<div x-data="deleteSourceModal()" @delete-source.window="open($event.detail)">
+<!-- Delete Modal for a Git source or a server: opened with
+     $dispatch('delete-item', { kind: 'source' | 'server', id }) -->
+<div x-data="deleteModal()" @delete-item.window="open($event.detail)">
     <div x-show="show" x-cloak
          class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50"
          style="top:0;left:0"
          @click.self="show = false">
         <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-6 w-full max-w-md shadow-xl">
-            <h3 class="text-lg font-semibold text-red-600 dark:text-red-400 mb-2">{{ t('sources_detail.delete_title') }}</h3>
-            <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">{{ t('sources_detail.delete_warning') }}</p>
+            <h3 class="text-lg font-semibold text-red-600 dark:text-red-400 mb-2" x-text="text.title"></h3>
+            <p class="text-sm text-gray-600 dark:text-gray-400 mb-3" x-text="text.warning"></p>
 
             <div x-show="services.length > 0">
-                <p class="text-sm text-red-600 dark:text-red-400 mb-2">{{ t('sources_detail.delete_services_warning') }}</p>
+                <p class="text-sm text-red-600 dark:text-red-400 mb-2" x-text="text.services"></p>
                 <div class="bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg p-3 mb-3 max-h-40 overflow-y-auto">
                     <ul class="text-sm font-mono text-gray-700 dark:text-gray-300 space-y-1">
                         <template x-for="s in services" :key="s.id">
                             <li class="flex items-center justify-between gap-3">
                                 <span x-text="s.name" class="truncate"></span>
                                 <a :href="'/resources/' + s.id"
-                                   class="text-xs text-blue-600 dark:text-blue-400 hover:underline shrink-0">{{ t('sources_detail.open') }} →</a>
+                                   class="text-xs text-blue-600 dark:text-blue-400 hover:underline shrink-0">{{ t('projects_detail.open') }} →</a>
                             </li>
                         </template>
                     </ul>
@@ -49,7 +50,7 @@
                         :disabled="!canDelete || deleting"
                         :class="canDelete && !deleting ? 'bg-red-600 hover:bg-red-700 text-white' : 'bg-gray-200 dark:bg-gray-700 text-gray-400 cursor-not-allowed'"
                         class="px-4 py-2 text-sm font-medium rounded-lg transition-colors">
-                    <span x-text="deleting ? '{{ t('projects_detail.deleting') }}' : '{{ t('sources_detail.delete') }}'"></span>
+                    <span x-text="deleting ? '{{ t('projects_detail.deleting') }}' : '{{ t('projects_detail.delete') }}'"></span>
                 </button>
             </div>
         </div>
@@ -57,9 +58,26 @@
 </div>
 
 <script>
-function deleteSourceModal() {
+function deleteModal() {
+    const KINDS = {
+        source: {
+            url: '/sources',
+            title: '{{ t('sources_detail.delete_title') }}',
+            warning: '{{ t('sources_detail.delete_warning') }}',
+            services: '{{ t('sources_detail.delete_services_warning') }}',
+            done: '{{ t('sources_detail.source_deleted') }}',
+        },
+        server: {
+            url: '/servers',
+            title: '{{ t('servers_detail.delete_title') }}',
+            warning: '{{ t('servers_detail.delete_warning') }}',
+            services: '{{ t('servers_detail.delete_services_warning') }}',
+            done: '{{ t('servers_detail.toast_server_removed') }}',
+        },
+    };
     return {
         show: false,
+        text: {},
         id: '',
         name: '',
         services: [],
@@ -67,13 +85,14 @@ function deleteSourceModal() {
         password: '',
         requirePw: true,
         deleting: false,
-        async open(id) {
+        async open({ kind, id }) {
             // The name comes from the server: the page may hold an unsaved edit of it.
             try {
-                const data = await api('/api/v1/sources/' + id);
+                const data = await api('/api/v1' + KINDS[kind].url + '/' + id);
+                this.text = KINDS[kind];
                 this.id = id;
-                this.name = data.source.name;
-                this.services = data.resources || [];
+                this.name = kind === 'source' ? data.source.name : data.name;
+                this.services = (kind === 'source' ? data.resources : data.services) || [];
             } catch (e) { toast(e.message, 'error'); return; }
             try {
                 this.requirePw = !!(await api('/api/v1/security/settings')).require_password_on_delete;
@@ -93,13 +112,13 @@ function deleteSourceModal() {
             if (!this.canDelete || this.deleting) return;
             this.deleting = true;
             try {
-                await api('/api/v1/sources/' + this.id, {
+                await api('/api/v1' + this.text.url + '/' + this.id, {
                     method: 'DELETE',
                     body: JSON.stringify({ password: this.password || null }),
                 });
                 this.show = false;
-                toast('{{ t('sources_detail.source_deleted') }}');
-                window.location.href = '/sources';
+                toast(this.text.done);
+                window.location.href = this.text.url;
             } catch (e) { toast(e.message, 'error'); }
             this.deleting = false;
         },

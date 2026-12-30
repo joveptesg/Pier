@@ -387,10 +387,6 @@ servers_list:
   toast_agent_created: Agente criado — execute o comando de instalação
   toast_peer_registered: Peer registrado
   toast_server_online: O servidor está online
-  remove_confirm_prefix: Digite
-  remove_confirm_suffix: "para confirmar a remoção:"
-  toast_name_mismatch: O nome não confere
-  toast_server_removed: Servidor removido
   toast_renamed: Renomeado
   configure_aborted: Configuração abortada em um peer. Veja os detalhes nas linhas dos peers abaixo.
   toast_mesh_active: Mesh ativa
@@ -518,8 +514,9 @@ servers_detail:
   toast_promotion_started: Promoção iniciada no servidor de destino
   err_bundle_export: Falha ao exportar o bundle
   toast_bundle_downloaded: Bundle baixado
-  prompt_confirm_removal: "Digite \"%{name}\" para confirmar a remoção:"
-  toast_name_mismatch: O nome não confere
+  delete_title: "Remover servidor"
+  delete_warning: "Isso removerá permanentemente o servidor deste painel. Nada é parado ou desinstalado no próprio servidor."
+  delete_services_warning: "Há serviços neste servidor. Os contêineres continuam em execução, mas o painel deixará de gerenciá-los, e o próximo deploy irá para o servidor do painel:"
   toast_server_removed: Servidor removido
   expires_soon: em breve
   expires_now: "agora (expirado — exclua e crie o agente novamente)"
@@ -1859,7 +1856,7 @@ settings_index:
   audit_log: Log de auditoria
   delete_confirmation: Confirmação de exclusão
   require_account_password: Exigir a senha da conta
-  require_account_password_desc: Pedir sua senha ao excluir projetos, serviços, bancos de dados ou fontes Git. Vale para todos os administradores desta instância.
+  require_account_password_desc: Pedir sua senha ao excluir projetos, serviços, bancos de dados, servidores ou fontes Git. Vale para todos os administradores desta instância.
   danger_zone: Zona de perigo
   reset_data: Redefinir dados
   reset_data_desc: Excluir todos os projetos, recursos e configurações
