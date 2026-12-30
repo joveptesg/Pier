@@ -1176,6 +1176,13 @@ sources_list:
   heading: ソース
   subtitle: アプリケーション用のGitソース
   connect_github: GitHubを接続
+  github_owner_help: "リポジトリはどこにありますか？PierはそのアカウントにGitHub Appを作成します。アクセスできるのは、そのアカウントのリポジトリだけです。"
+  github_personal: "個人アカウント"
+  github_org: "組織"
+  github_org_label: "組織名またはリンク"
+  github_org_help: "組織のオーナー権限が必要です。組織ごとに別のソースとして追加され、既存のソースは変わりません。"
+  github_continue: "GitHubに進む"
+  err_github_org: "github.comのアドレスにある組織名を入力してください"
   add_source: ソースを追加
   empty_title: ソースが設定されていません
   empty_description: Gitリポジトリを接続すると、ソースコードから直接アプリケーションをデプロイできます。

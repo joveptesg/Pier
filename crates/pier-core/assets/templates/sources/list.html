@@ -10,7 +10,7 @@
             <p class="text-sm text-gray-500 mt-0.5">{{ t('sources_list.subtitle') }}</p>
         </div>
         <div class="flex items-center gap-2">
-            <button @click="connectGitHub()"
+            <button @click="showGitHub = true"
                     class="px-4 py-2 text-sm font-medium bg-gray-900 dark:bg-white dark:text-gray-900 hover:bg-gray-800 dark:hover:bg-gray-100 text-white rounded-lg transition-colors flex items-center gap-2">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/></svg>
                 {{ t('sources_list.connect_github') }}
@@ -127,6 +127,33 @@
                 </div>
             </div>
         </div>
+
+    <!-- Connect GitHub Modal: an App can only be installed on the account that owns it -->
+    <div x-show="showGitHub" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/30 dark:bg-black/50 backdrop-blur-sm" @click.self="closeGitHub()">
+            <form @submit.prevent="connectGitHub()" class="bg-white dark:bg-gray-900 rounded-xl shadow-2xl w-full max-w-md p-5 space-y-3 border border-gray-200 dark:border-gray-800 max-h-[85vh] overflow-y-auto">
+                <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ t('sources_list.connect_github') }}</h3>
+                <p class="text-xs text-gray-500">{{ t('sources_list.github_owner_help') }}</p>
+                <div class="flex rounded-lg border border-gray-300 dark:border-gray-700 p-0.5 bg-gray-50 dark:bg-gray-800">
+                    <button type="button" @click="github.owner = 'personal'"
+                            :class="github.owner === 'personal' ? 'bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 shadow-sm' : 'text-gray-500 dark:text-gray-400'"
+                            class="flex-1 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors">{{ t('sources_list.github_personal') }}</button>
+                    <button type="button" @click="github.owner = 'org'"
+                            :class="github.owner === 'org' ? 'bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 shadow-sm' : 'text-gray-500 dark:text-gray-400'"
+                            class="flex-1 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors">{{ t('sources_list.github_org') }}</button>
+                </div>
+                <div x-show="github.owner === 'org'">
+                    <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-0.5">{{ t('sources_list.github_org_label') }}</label>
+                    <input x-model="github.org" :class="github.tried && !githubOrg && '!border-red-500'" type="text" placeholder="my-org"
+                           class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <p x-show="github.tried && !githubOrg" x-cloak class="text-xs text-red-600 dark:text-red-400 mt-1">{{ t('sources_list.err_github_org') }}</p>
+                    <p class="text-xs text-gray-500 mt-1">{{ t('sources_list.github_org_help') }}</p>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" @click="closeGitHub()" class="px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200">{{ t('common.cancel') }}</button>
+                    <button type="submit" class="px-4 py-2 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors">{{ t('sources_list.github_continue') }}</button>
+                </div>
+            </form>
+    </div>
     </div>
 </div>
 
@@ -137,6 +164,8 @@ function sourcesData() {
         projects: [],
         loading: true,
         showAdd: false,
+        showGitHub: false,
+        github: { owner: 'personal', org: '', tried: false },
         tried: false, // Save was pressed: mark the required fields left empty
         newSource: { name: '', type: 'github', url: '', token: '', app_id: '', installation_id: '', private_key: '', project_id: '' },
         async init() {
@@ -178,14 +207,28 @@ function sourcesData() {
                 await this.init();
             } catch (e) { toast(e.message, 'error'); }
         },
+        // The organization's login, also out of a pasted link. '' when there is none.
+        get githubOrg() {
+            const org = this.github.org.trim()
+                .replace(/^(https?:\/\/)?(www\.)?github\.com\/((orgs|organizations)\/)?/i, '')
+                .split(/[/?#]/)[0];
+            return /^[a-z\d][a-z\d-]*$/i.test(org) ? org : '';
+        },
+        closeGitHub() {
+            this.showGitHub = false;
+            this.github.tried = false;
+        },
         async connectGitHub() {
+            const forOrg = this.github.owner === 'org';
+            this.github.tried = true;
+            if (forOrg && !this.githubOrg) return;
             try {
                 const data = await fetch('/api/v1/sources/github/manifest').then(r => r.json());
                 if (data.error) { toast(data.error, 'error'); return; }
                 // Create a form and POST manifest to GitHub
                 const form = document.createElement('form');
                 form.method = 'POST';
-                form.action = data.redirect_url;
+                form.action = forOrg ? 'https://github.com/organizations/' + this.githubOrg + '/settings/apps/new' : data.redirect_url;
                 const input = document.createElement('input');
                 input.type = 'hidden';
                 input.name = 'manifest';

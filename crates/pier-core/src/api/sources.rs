@@ -481,6 +481,16 @@ fn resolve_webhook_insecure_ssl(state: &SharedState) -> &'static str {
     }
 }
 
+/// The URL stored for a GitHub App: it names the organization that owns the App,
+/// so the panel can tell such sources apart and link to the App's settings.
+fn github_app_url(owner_login: &str, owner_is_org: bool) -> String {
+    if owner_is_org && !owner_login.is_empty() {
+        format!("https://github.com/{owner_login}")
+    } else {
+        "https://github.com".to_string()
+    }
+}
+
 /// GET /api/v1/sources/github/callback?code=CODE — GitHub App Manifest callback
 pub async fn github_callback(
     State(state): State<SharedState>,
@@ -499,13 +509,14 @@ pub async fn github_callback(
             // Save to database
             let id = uuid::Uuid::new_v4().to_string();
             let name = format!("GitHub App: {}", result.slug);
+            let base_url = github_app_url(&result.owner_login, result.owner_is_org);
 
             if let Ok(db) = state.db.lock() {
                 let _ = db.execute(
                     "INSERT INTO git_sources (id, name, source_type, base_url, app_id, private_key, webhook_secret, client_id, client_secret)
-                     VALUES (?1, ?2, 'github-app', 'https://github.com', ?3, ?4, ?5, ?6, ?7)",
+                     VALUES (?1, ?2, 'github-app', ?3, ?4, ?5, ?6, ?7, ?8)",
                     rusqlite::params![
-                        id, name, result.app_id, result.pem, result.webhook_secret, result.client_id, result.client_secret
+                        id, name, base_url, result.app_id, result.pem, result.webhook_secret, result.client_id, result.client_secret
                     ],
                 );
                 tracing::info!(
@@ -625,6 +636,13 @@ mod tests {
         assert!(service_webhook_secret(&db, Some("token")).is_some_and(|s| s.len() == 64));
         assert_eq!(service_webhook_secret(&db, Some("app")), None);
         assert_eq!(service_webhook_secret(&db, None), None);
+    }
+
+    #[test]
+    fn a_github_app_url_names_only_an_organization() {
+        assert_eq!(github_app_url("acme", true), "https://github.com/acme");
+        assert_eq!(github_app_url("octocat", false), "https://github.com");
+        assert_eq!(github_app_url("", true), "https://github.com");
     }
 
     #[test]

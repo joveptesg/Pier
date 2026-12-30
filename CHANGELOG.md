@@ -9,6 +9,15 @@ Update a running panel from **Settings → Updates**.
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-12-30
+
+### Added
+- **Connect GitHub** can connect an organization: choose **Organization**, enter
+  its name, and Pier creates the GitHub App there, so its repositories appear in
+  the list. Before, the App always went to your personal account and saw only
+  the repositories of that account. You have to be an owner of the organization;
+  each one becomes a source of its own.
+
 ### Fixed
 - **Start**, **Restart**, **Redeploy**, **Force deploy** and the button on the
   "Environment changes not applied" banner now deploy catalog services with the
@@ -583,7 +592,8 @@ Update a running panel from **Settings → Updates**.
 
 First versioned release.
 
-[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.10.0...HEAD
+[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.10.1...HEAD
+[1.10.1]: https://github.com/joveptesg/Pier/compare/v1.10.0...v1.10.1
 [1.10.0]: https://github.com/joveptesg/Pier/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/joveptesg/Pier/compare/v1.8.2...v1.9.0
 [1.8.2]: https://github.com/joveptesg/Pier/compare/v1.8.1...v1.8.2

@@ -1202,6 +1202,13 @@ sources_list:
   heading: Quellen
   subtitle: Git-Quellen für deine Anwendungen
   connect_github: GitHub verbinden
+  github_owner_help: "Wo liegen die Repositorys? Pier erstellt in diesem Konto eine GitHub App, die nur die Repositorys dieses Kontos sieht."
+  github_personal: "Persönliches Konto"
+  github_org: "Organisation"
+  github_org_label: "Name oder Link der Organisation"
+  github_org_help: "Du musst Owner der Organisation sein. Jede Organisation wird als eigene Quelle angelegt; vorhandene Quellen bleiben unverändert."
+  github_continue: "Weiter zu GitHub"
+  err_github_org: "Gib den Namen der Organisation wie in ihrer github.com-Adresse ein"
   add_source: Quelle hinzufügen
   empty_title: Keine Quellen konfiguriert
   empty_description: Verbinde deine Git-Repositorys, um Anwendungen direkt aus dem Quellcode zu deployen.

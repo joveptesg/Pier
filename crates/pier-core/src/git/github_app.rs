@@ -228,6 +228,7 @@ pub async fn exchange_manifest_code(code: &str) -> Result<ManifestExchangeResult
         client_id: data["client_id"].as_str().unwrap_or("").to_string(),
         client_secret: data["client_secret"].as_str().unwrap_or("").to_string(),
         owner_login: data["owner"]["login"].as_str().unwrap_or("").to_string(),
+        owner_is_org: data["owner"]["type"].as_str() == Some("Organization"),
         html_url: data["html_url"].as_str().unwrap_or("").to_string(),
     })
 }
@@ -329,5 +330,6 @@ pub struct ManifestExchangeResult {
     pub client_id: String,
     pub client_secret: String,
     pub owner_login: String,
+    pub owner_is_org: bool,
     pub html_url: String,
 }

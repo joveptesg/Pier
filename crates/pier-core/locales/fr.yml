@@ -1203,6 +1203,13 @@ sources_list:
   heading: Sources
   subtitle: Sources Git pour vos applications
   connect_github: Connecter GitHub
+  github_owner_help: "Où se trouvent les dépôts ? Pier crée une GitHub App dans ce compte ; elle ne voit que les dépôts de ce compte."
+  github_personal: "Compte personnel"
+  github_org: "Organisation"
+  github_org_label: "Nom ou lien de l’organisation"
+  github_org_help: "Vous devez être propriétaire de l’organisation. Chaque organisation devient une source distincte ; les sources existantes ne changent pas."
+  github_continue: "Continuer sur GitHub"
+  err_github_org: "Indiquez le nom de l’organisation tel qu’il figure dans son adresse github.com"
   add_source: Ajouter une source
   empty_title: Aucune source configurée
   empty_description: Connectez vos dépôts Git pour déployer des applications directement depuis le code source.

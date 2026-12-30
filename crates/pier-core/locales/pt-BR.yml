@@ -1203,6 +1203,13 @@ sources_list:
   heading: Fontes
   subtitle: Fontes Git para suas aplicações
   connect_github: Conectar GitHub
+  github_owner_help: "Onde estão os repositórios? O Pier cria um GitHub App nessa conta, e ele só vê os repositórios dessa conta."
+  github_personal: "Conta pessoal"
+  github_org: "Organização"
+  github_org_label: "Nome ou link da organização"
+  github_org_help: "Você precisa ser proprietário da organização. Cada organização vira uma fonte separada; as fontes existentes não mudam."
+  github_continue: "Continuar no GitHub"
+  err_github_org: "Informe o nome da organização como aparece no endereço do github.com"
   add_source: Adicionar fonte
   empty_title: Nenhuma fonte configurada
   empty_description: Conecte seus repositórios Git para implantar aplicações direto do código-fonte.

@@ -1208,6 +1208,13 @@ sources_list:
   heading: Sources
   subtitle: Git sources for your applications
   connect_github: Connect GitHub
+  github_owner_help: "Where are the repositories? Pier creates a GitHub App in that account, and it only sees the repositories of that account."
+  github_personal: "Personal account"
+  github_org: "Organization"
+  github_org_label: "Organization name or link"
+  github_org_help: "You have to be an owner of the organization. Each organization becomes a source of its own; the sources you already have stay as they are."
+  github_continue: "Continue to GitHub"
+  err_github_org: "Enter the organization name as in its github.com address"
   add_source: Add Source
   empty_title: No sources configured
   empty_description: Connect your Git repositories to deploy applications directly from source code.

@@ -1170,6 +1170,13 @@ sources_list:
   heading: 来源
   subtitle: 用于您应用程序的 Git 来源
   connect_github: 连接 GitHub
+  github_owner_help: "仓库在哪里？Pier 会在该账户中创建一个 GitHub App，它只能看到该账户的仓库。"
+  github_personal: "个人账户"
+  github_org: "组织"
+  github_org_label: "组织名称或链接"
+  github_org_help: "您必须是该组织的所有者。每个组织都会成为单独的源，已有的源不受影响。"
+  github_continue: "前往 GitHub 继续"
+  err_github_org: "请输入组织名称，与其 github.com 地址中的一致"
   add_source: 添加来源
   empty_title: 尚未配置任何来源
   empty_description: 连接您的 Git 仓库，直接从源代码部署应用程序。
