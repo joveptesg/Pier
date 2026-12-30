@@ -1236,9 +1236,7 @@ sources_list:
   err_github_app_required: "Informe o App ID, o ID da instalação e a chave privada"
   err_url_required: Informe a URL
   err_connect_github: Não foi possível conectar o GitHub
-  confirm_remove: Remover esta fonte?
   toast_added: Fonte adicionada
-  toast_removed: Fonte removida
 
 # Git source detail (sources/detail.html).
 sources_detail:
@@ -1299,8 +1297,9 @@ sources_detail:
   no_resources: Nenhum recurso usa esta fonte ainda
   failed_to_load_source: Não foi possível carregar a fonte
   source_saved: Fonte salva
-  confirm_deletion: 'Digite "%{name}" para confirmar a exclusão:'
-  name_does_not_match: O nome não confere
+  delete_title: "Excluir fonte"
+  delete_warning: "Isso excluirá permanentemente a fonte com suas chaves e tokens. Nada muda no GitHub ou GitLab."
+  delete_services_warning: "Há serviços implantados a partir desta fonte. Eles continuam em execução, mas os próximos deploys vão falhar:"
   source_deleted: Fonte excluída
 
 # Registry credentials (registries/index.html).
@@ -1860,7 +1859,7 @@ settings_index:
   audit_log: Log de auditoria
   delete_confirmation: Confirmação de exclusão
   require_account_password: Exigir a senha da conta
-  require_account_password_desc: Pedir sua senha ao excluir projetos, serviços ou bancos de dados. Vale para todos os administradores desta instância.
+  require_account_password_desc: Pedir sua senha ao excluir projetos, serviços, bancos de dados ou fontes Git. Vale para todos os administradores desta instância.
   danger_zone: Zona de perigo
   reset_data: Redefinir dados
   reset_data_desc: Excluir todos os projetos, recursos e configurações

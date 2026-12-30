@@ -1209,9 +1209,7 @@ sources_list:
   err_github_app_required: "App ID、Installation ID、秘密鍵は必須です"
   err_url_required: URLを入力してください
   err_connect_github: GitHubの接続に失敗しました
-  confirm_remove: このソースを削除しますか？
   toast_added: ソースを追加しました
-  toast_removed: ソースを削除しました
 
 # Git source detail (sources/detail.html).
 sources_detail:
@@ -1272,8 +1270,9 @@ sources_detail:
   no_resources: このソースを使用しているリソースはまだありません
   failed_to_load_source: ソースの読み込みに失敗しました
   source_saved: ソースを保存しました
-  confirm_deletion: '削除するには「%{name}」と入力してください：'
-  name_does_not_match: 名前が一致しません
+  delete_title: "ソースを削除"
+  delete_warning: "このソースは鍵やトークンとともに完全に削除されます。GitHubやGitLab側は変わりません。"
+  delete_services_warning: "このソースからデプロイしているサービスがあります。動作は続きますが、次回のデプロイは失敗します："
   source_deleted: ソースを削除しました
 
 # Registry credentials (registries/index.html).
@@ -1829,7 +1828,7 @@ settings_index:
   audit_log: 監査ログ
   delete_confirmation: 削除の確認
   require_account_password: アカウントのパスワードを要求
-  require_account_password_desc: プロジェクト、サービス、データベースを削除する際にパスワードの入力を求めます。このインスタンスのすべての管理者に適用されます。
+  require_account_password_desc: プロジェクト、サービス、データベース、Gitソースを削除する際にパスワードの入力を求めます。このインスタンスのすべての管理者に適用されます。
   danger_zone: 危険な操作
   reset_data: データをリセット
   reset_data_desc: すべてのプロジェクト、リソース、設定を削除します

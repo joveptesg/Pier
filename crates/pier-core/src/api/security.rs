@@ -1,7 +1,7 @@
 //! Security settings: account-wide preferences that gate destructive actions.
 //!
 //! Currently exposes a single toggle, `security.require_password_on_delete`,
-//! which controls whether project/service/database delete handlers demand
+//! which controls whether project/service/database/source delete handlers demand
 //! re-entering the current user's password. Stored in the global `settings`
 //! key/value table so the preference applies to all admins (Pier is
 //! single-admin in practice — see `account.rs` module doc).

@@ -1230,9 +1230,7 @@ sources_list:
   err_github_app_required: "El ID de la app, el ID de instalación y la clave privada son obligatorios"
   err_url_required: La URL es obligatoria
   err_connect_github: No se pudo conectar con GitHub
-  confirm_remove: ¿Quitar esta fuente?
   toast_added: Fuente añadida
-  toast_removed: Fuente eliminada
 
 # Git source detail (sources/detail.html).
 sources_detail:
@@ -1293,8 +1291,9 @@ sources_detail:
   no_resources: Aún no hay recursos usando esta fuente
   failed_to_load_source: No se pudo cargar la fuente
   source_saved: Fuente guardada
-  confirm_deletion: 'Escribe "%{name}" para confirmar la eliminación:'
-  name_does_not_match: El nombre no coincide
+  delete_title: "Eliminar fuente"
+  delete_warning: "Esto eliminará permanentemente la fuente con sus claves y tokens. En GitHub o GitLab no cambia nada."
+  delete_services_warning: "Hay servicios que se despliegan desde esta fuente. Seguirán funcionando, pero sus próximos despliegues fallarán:"
   source_deleted: Fuente eliminada
 
 # Registry credentials (registries/index.html).
@@ -1851,7 +1850,7 @@ settings_index:
   audit_log: Registro de auditoría
   delete_confirmation: Confirmación de eliminación
   require_account_password: Exigir la contraseña de la cuenta
-  require_account_password_desc: Solicita tu contraseña al eliminar proyectos, servicios o bases de datos. Se aplica a todos los administradores de esta instancia.
+  require_account_password_desc: Solicita tu contraseña al eliminar proyectos, servicios, bases de datos o fuentes Git. Se aplica a todos los administradores de esta instancia.
   danger_zone: Zona de peligro
   reset_data: Restablecer datos
   reset_data_desc: Eliminar todos los proyectos, recursos y ajustes

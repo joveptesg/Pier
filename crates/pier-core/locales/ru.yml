@@ -1289,9 +1289,7 @@ sources_list:
   err_github_app_required: "Укажите App ID, Installation ID и приватный ключ"
   err_url_required: Укажите URL
   err_connect_github: Не удалось подключить GitHub
-  confirm_remove: Удалить этот источник?
   toast_added: Источник добавлен
-  toast_removed: Источник удалён
 
 # Git source detail (sources/detail.html).
 sources_detail:
@@ -1352,8 +1350,9 @@ sources_detail:
   no_resources: Этот источник пока не используется ни одним ресурсом
   failed_to_load_source: Не удалось загрузить источник
   source_saved: Источник сохранён
-  confirm_deletion: 'Введите «%{name}», чтобы подтвердить удаление:'
-  name_does_not_match: Имя не совпадает
+  delete_title: "Удалить источник"
+  delete_warning: "Источник будет удалён безвозвратно вместе с ключами и токенами. На GitHub или GitLab ничего не изменится."
+  delete_services_warning: "Из этого источника развёрнуты сервисы. Они продолжат работать, но следующие деплои завершатся ошибкой:"
   source_deleted: Источник удалён
 
 # Registry credentials (registries/index.html).
@@ -1921,7 +1920,7 @@ settings_index:
   audit_log: Журнал аудита
   delete_confirmation: Подтверждение удаления
   require_account_password: Запрашивать пароль аккаунта
-  require_account_password_desc: Запрашивать ваш пароль при удалении проектов, сервисов или баз данных. Действует для всех администраторов этого экземпляра.
+  require_account_password_desc: Запрашивать ваш пароль при удалении проектов, сервисов, баз данных или Git-источников. Действует для всех администраторов этого экземпляра.
   danger_zone: Опасная зона
   reset_data: Сбросить данные
   reset_data_desc: Удалить все проекты, ресурсы и настройки

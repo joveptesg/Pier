@@ -1203,9 +1203,7 @@ sources_list:
   err_github_app_required: "App ID、Installation ID 和私钥均为必填项"
   err_url_required: URL 为必填项
   err_connect_github: 连接 GitHub 失败
-  confirm_remove: 移除此来源？
   toast_added: 已添加来源
-  toast_removed: 已移除来源
 
 # Git source detail (sources/detail.html).
 sources_detail:
@@ -1266,8 +1264,9 @@ sources_detail:
   no_resources: 尚无资源使用此来源
   failed_to_load_source: 加载来源失败
   source_saved: 已保存来源
-  confirm_deletion: '输入 "%{name}" 以确认删除：'
-  name_does_not_match: 名称不匹配
+  delete_title: "删除源"
+  delete_warning: "这将永久删除该源及其密钥和令牌。GitHub 或 GitLab 上不会有任何变化。"
+  delete_services_warning: "有服务从此源部署。它们会继续运行，但之后的部署将失败："
   source_deleted: 已删除来源
 
 # Registry credentials (registries/index.html).
@@ -1821,7 +1820,7 @@ settings_index:
   audit_log: 审计日志
   delete_confirmation: 删除确认
   require_account_password: 要求账户密码
-  require_account_password_desc: 删除项目、服务或数据库时提示输入密码。适用于此实例上的每个管理员。
+  require_account_password_desc: 删除项目、服务、数据库或 Git 源时提示输入密码。适用于此实例上的每个管理员。
   danger_zone: 危险区域
   reset_data: 重置数据
   reset_data_desc: 删除所有项目、资源和设置

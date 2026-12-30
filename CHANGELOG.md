@@ -9,6 +9,15 @@ Update a running panel from **Settings → Updates**.
 
 ## [Unreleased]
 
+## [1.10.2] - 2026-12-30
+
+### Changed
+- Deleting a Git source opens the same form as deleting a project or a service:
+  type the name and, unless **Settings → Security** says otherwise, your account
+  password. The form lists the services deployed from the source, whose next
+  deploys would fail without it. `DELETE /api/v1/sources/{id}` now takes the
+  password in its JSON body.
+
 ## [1.10.1] - 2026-12-30
 
 ### Added
@@ -592,7 +601,8 @@ Update a running panel from **Settings → Updates**.
 
 First versioned release.
 
-[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.10.1...HEAD
+[Unreleased]: https://github.com/joveptesg/Pier/compare/v1.10.2...HEAD
+[1.10.2]: https://github.com/joveptesg/Pier/compare/v1.10.1...v1.10.2
 [1.10.1]: https://github.com/joveptesg/Pier/compare/v1.10.0...v1.10.1
 [1.10.0]: https://github.com/joveptesg/Pier/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/joveptesg/Pier/compare/v1.8.2...v1.9.0

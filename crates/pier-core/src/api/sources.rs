@@ -3,6 +3,8 @@ use axum::response::IntoResponse;
 use axum::Json;
 use serde::Deserialize;
 
+use super::security::{self, DeleteRequest};
+use crate::auth::middleware::AuthUser;
 use crate::error::{AppError, AppResult};
 use crate::state::SharedState;
 
@@ -188,15 +190,19 @@ fn update_source(db: &rusqlite::Connection, id: &str, body: &UpdateSourceRequest
     Ok(())
 }
 
-/// DELETE /api/v1/sources/{id}
+/// DELETE /api/v1/sources/{id} — asks for the account password like the other
+/// deletions do, unless that is switched off in the security settings.
 pub async fn remove(
     State(state): State<SharedState>,
+    axum::Extension(user): axum::Extension<AuthUser>,
     Path(id): Path<String>,
+    Json(body): Json<DeleteRequest>,
 ) -> AppResult<impl IntoResponse> {
     let db = state
         .db
         .lock()
         .map_err(|e| anyhow::anyhow!("DB lock: {e}"))?;
+    security::verify_delete_password(&db, &user.id, body.password.as_deref())?;
     let rows = db.execute("DELETE FROM git_sources WHERE id = ?1", [&id])?;
     if rows == 0 {
         return Err(AppError::NotFound(crate::i18n::te_args(

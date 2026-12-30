@@ -1241,9 +1241,7 @@ sources_list:
   err_github_app_required: "App ID, Installation ID, and Private Key are required"
   err_url_required: URL is required
   err_connect_github: Failed to connect GitHub
-  confirm_remove: Remove this source?
   toast_added: Source added
-  toast_removed: Source removed
 
 # Git source detail (sources/detail.html).
 sources_detail:
@@ -1304,8 +1302,9 @@ sources_detail:
   no_resources: No resources using this source yet
   failed_to_load_source: Failed to load source
   source_saved: Source saved
-  confirm_deletion: 'Type "%{name}" to confirm deletion:'
-  name_does_not_match: Name does not match
+  delete_title: "Delete source"
+  delete_warning: "This will permanently delete the source with its keys and tokens. Nothing changes on GitHub or GitLab."
+  delete_services_warning: "Services deploy from this source. They keep running, but their next deploys will fail:"
   source_deleted: Source deleted
 
 # Registry credentials (registries/index.html).
@@ -1865,7 +1864,7 @@ settings_index:
   audit_log: Audit log
   delete_confirmation: Delete confirmation
   require_account_password: Require account password
-  require_account_password_desc: Prompt for your password when deleting projects, services, or databases. Applies to every admin on this instance.
+  require_account_password_desc: Prompt for your password when deleting projects, services, databases, or Git sources. Applies to every admin on this instance.
   danger_zone: Danger Zone
   reset_data: Reset Data
   reset_data_desc: Delete all projects, resources, and settings

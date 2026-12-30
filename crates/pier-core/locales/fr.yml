@@ -1236,9 +1236,7 @@ sources_list:
   err_github_app_required: "L’ID de l’app, l’ID d’installation et la clé privée sont requis"
   err_url_required: Indiquez une URL
   err_connect_github: Impossible de connecter GitHub
-  confirm_remove: Supprimer cette source ?
   toast_added: Source ajoutée
-  toast_removed: Source supprimée
 
 # Git source detail (sources/detail.html).
 sources_detail:
@@ -1299,8 +1297,9 @@ sources_detail:
   no_resources: Aucune ressource n’utilise encore cette source
   failed_to_load_source: Impossible de charger la source
   source_saved: Source enregistrée
-  confirm_deletion: 'Saisissez « %{name} » pour confirmer la suppression :'
-  name_does_not_match: Le nom ne correspond pas
+  delete_title: "Supprimer la source"
+  delete_warning: "La source sera définitivement supprimée avec ses clés et ses jetons. Rien ne change sur GitHub ou GitLab."
+  delete_services_warning: "Des services sont déployés depuis cette source. Ils continueront de fonctionner, mais leurs prochains déploiements échoueront :"
   source_deleted: Source supprimée
 
 # Registry credentials (registries/index.html).
@@ -1860,7 +1859,7 @@ settings_index:
   audit_log: Journal d’audit
   delete_confirmation: Confirmation de suppression
   require_account_password: Exiger le mot de passe du compte
-  require_account_password_desc: Demande votre mot de passe lors de la suppression de projets, de services ou de bases de données. S’applique à tous les administrateurs de cette instance.
+  require_account_password_desc: Demande votre mot de passe lors de la suppression de projets, de services, de bases de données ou de sources Git. S’applique à tous les administrateurs de cette instance.
   danger_zone: Zone de danger
   reset_data: Réinitialiser les données
   reset_data_desc: Supprimer tous les projets, ressources et paramètres

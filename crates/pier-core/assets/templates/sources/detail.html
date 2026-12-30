@@ -16,7 +16,7 @@
         </div>
         <div class="flex items-center gap-2">
             <button @click="saveSource()" :disabled="saving" class="px-3 py-1.5 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg">{{ t('sources_detail.save') }}</button>
-            <button @click="deleteSource()" class="px-3 py-1.5 text-sm font-medium bg-red-600 hover:bg-red-700 text-white rounded-lg">{{ t('sources_detail.delete') }}</button>
+            <button @click="$dispatch('delete-source', sourceId)" class="px-3 py-1.5 text-sm font-medium bg-red-600 hover:bg-red-700 text-white rounded-lg">{{ t('sources_detail.delete') }}</button>
         </div>
     </div>
 
@@ -319,9 +319,12 @@
     </div>
 </div>
 
+{% include "partials/delete_source_modal.html" %}
+
 <script>
 function sourceDetail(sourceId) {
     return {
+        sourceId,
         source: {},
         resources: [],
         loadingResources: false,
@@ -398,16 +401,6 @@ function sourceDetail(sourceId) {
                 if (this.listsRepos) this.loadRepos();
             } catch (e) { toast(e.message, 'error'); }
             this.saving = false;
-        },
-        async deleteSource() {
-            const name = this.source.name || '';
-            const input = prompt('{{ t('sources_detail.confirm_deletion') }}'.replace('%{name}', name));
-            if (input !== name) { if (input !== null) toast('{{ t('sources_detail.name_does_not_match') }}', 'error'); return; }
-            try {
-                await api('/api/v1/sources/' + sourceId, { method: 'DELETE' });
-                toast('{{ t('sources_detail.source_deleted') }}');
-                window.location.href = '/sources';
-            } catch (e) { toast(e.message, 'error'); }
         },
     };
 }
